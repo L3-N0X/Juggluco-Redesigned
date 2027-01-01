@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -450,7 +451,7 @@ fun LogEntryEditor(
                         shape = CircleShape,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .heightIn(min = 54.dp)
                     ) {
                         Text(
                             text = saveLabel,
@@ -998,7 +999,7 @@ private fun EntryTimeRow(
     } else {
         remember(customTime, locale) { DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(customTime) }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    SpreadRow(spacing = 8.dp, lineSpacing = 0.dp, spread = false) {
         AssistChip(
             onClick = onPickDate,
             label = { Text(dateLabel) },

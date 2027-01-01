@@ -1470,8 +1470,8 @@
     <string name="loc_alert_snoozed">Snoozed</string>
     <string name="loc_until_time">Until %1$s</string>
     <string name="loc_alert_trigger_section">Trigger</string>
-    <string name="loc_alert_at_or_below">Alert at or below %1$s</string>
-    <string name="loc_alert_at_or_above">Alert at or above %1$s</string>
+    <string name="loc_alert_at_or_below">Alert at or below</string>
+    <string name="loc_alert_at_or_above">Alert at or above</string>
     <string name="loc_alert_predictive">Predictive</string>
     <string name="loc_alert_predictive_within">Also alerts when the trend reaches the level within %1$d min</string>
     <string name="loc_alert_current_value_only">Only the current value counts</string>
@@ -1530,7 +1530,7 @@
     <string name="loc_schedule_all_day">All day</string>
     <string name="loc_schedule_around_clock">Active around the clock</string>
     <string name="loc_schedule_window">Active %1$s - %2$s</string>
-    <string name="loc_schedule_overnight"> (overnight)</string>
+    <string name="loc_schedule_overnight">" (overnight)"</string>
     <string name="loc_from">From</string>
     <string name="loc_until">Until</string>
     <string name="loc_active_from">Active from</string>

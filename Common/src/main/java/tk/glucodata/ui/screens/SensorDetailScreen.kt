@@ -60,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tk.glucodata.R
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.SensorDetail
 import tk.glucodata.ui.model.SensorErrorState
@@ -129,16 +130,11 @@ fun SensorDetailScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            SpreadRow(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.sensor_id, sensor.id),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 val statusColor = when {
@@ -226,11 +222,7 @@ fun SensorDetailScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
 
             // Lifespan & Dates
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            SpreadRow(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(R.string.sensor_lifetime_gauge),
                     style = MaterialTheme.typography.labelLarge,
@@ -631,16 +623,11 @@ private fun InfoKeyValueRow(
     value: String,
     emphasize: Boolean = false
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    SpreadRow(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f, fill = false).padding(end = 12.dp)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,

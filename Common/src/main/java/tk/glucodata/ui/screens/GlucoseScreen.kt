@@ -59,6 +59,7 @@ import tk.glucodata.R
 import tk.glucodata.alerts.AlertStore
 import tk.glucodata.ui.components.CurrentGlucoseHeroCard
 import tk.glucodata.ui.components.GlucoseStatsCard
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.components.shortDisplayName
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.graph.GlucoseGraph
@@ -738,7 +739,7 @@ private fun HomeLogbookPreview(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionTitle(text = stringResource(R.string.tab_logbook))
+            SectionTitle(text = stringResource(R.string.tab_logbook), modifier = Modifier.weight(1f))
             TextButton(onClick = onViewAll) {
                 Text(
                     text = stringResource(R.string.logbook_view_all),
@@ -761,10 +762,7 @@ private fun HomeLogbookPreview(
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.outline
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                SpreadRow(modifier = Modifier.fillMaxWidth()) {
                     DailyTotalPill(
                         label = labels.shortDisplayName(LogType.CARBS),
                         value = stringResource(R.string.log_value_carbs, todayCarbs.toInt().toString()),

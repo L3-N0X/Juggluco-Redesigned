@@ -300,6 +300,7 @@ fun SettingsNavRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
@@ -382,6 +383,7 @@ fun SettingsSwitchRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
@@ -441,6 +443,7 @@ fun SettingsActionRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
             )
@@ -498,6 +501,7 @@ fun SettingsSliderRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 20.sp,
                 fontWeight = FontWeight.Medium,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
                 modifier = Modifier.weight(1f)
@@ -564,6 +568,7 @@ fun SettingsSegmentedRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.Medium,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
                 )

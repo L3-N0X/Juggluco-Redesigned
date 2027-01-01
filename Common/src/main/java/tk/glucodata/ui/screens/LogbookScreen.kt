@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
 import tk.glucodata.ui.components.LogEntryEditor
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.components.icon
 import tk.glucodata.ui.components.shortDisplayName
 import tk.glucodata.ui.components.title
@@ -281,10 +282,7 @@ fun LogbookScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        SpreadRow(modifier = Modifier.fillMaxWidth()) {
                             DailyTotalPill(
                                 label = labels.shortDisplayName(LogType.RAPID_INSULIN),
                                 value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBolus)),
@@ -628,11 +626,7 @@ fun CustomLogbookRangeDialog(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SpreadRow(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = stringResource(R.string.logbook_days_included),
                         style = MaterialTheme.typography.bodyMedium,

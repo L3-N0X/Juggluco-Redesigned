@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveButtonRow
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.SensorDetail
 import tk.glucodata.ui.model.SensorStatus
@@ -253,11 +256,7 @@ private fun ActiveSensorCard(
             }
 
             // Connection Status & Last Reading Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            SpreadRow(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (sensor.isPaused) Icons.Default.BluetoothDisabled
@@ -294,11 +293,7 @@ private fun ActiveSensorCard(
 
             // Lifespan Bar + Days Remaining + Expected End
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SpreadRow(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = formatSensorTimeRemaining(context, sensor.daysRemaining),
                         style = MaterialTheme.typography.titleSmall,
@@ -373,7 +368,7 @@ private fun EmptySensorsHero(
                 shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .heightIn(min = 50.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.QrCodeScanner,
@@ -383,9 +378,7 @@ private fun EmptySensorsHero(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.sensor_scan_qr_button),
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.SemiBold
                 )
             }
 
@@ -400,7 +393,7 @@ private fun EmptySensorsHero(
                 shape = CircleShape,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .heightIn(min = 48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Nfc,
@@ -460,14 +453,10 @@ private fun ConnectSensorPanel(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            AdaptiveButtonRow(modifier = Modifier.fillMaxWidth(), spacing = 10.dp) {
                 FilledTonalButton(
                     onClick = onTriggerQrScan,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.QrCodeScanner,
@@ -476,9 +465,7 @@ private fun ConnectSensorPanel(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = stringResource(R.string.sensor_scan_qr_button),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        text = stringResource(R.string.sensor_scan_qr_button)
                     )
                 }
                 FilledTonalButton(

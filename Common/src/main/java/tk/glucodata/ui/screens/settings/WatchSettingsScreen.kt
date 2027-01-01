@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,9 +35,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,6 +56,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import tk.glucodata.BleMirror
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveButtonRow
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.WearWatchDevice
 import tk.glucodata.ui.screens.ScreenLayout
@@ -188,11 +189,7 @@ fun WatchSettingsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    SpreadRow(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(R.string.loc_phone_app_id),
                             style = MaterialTheme.typography.bodyMedium,
@@ -209,11 +206,7 @@ fun WatchSettingsScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    SpreadRow(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(R.string.loc_sync_mirror_port),
                             style = MaterialTheme.typography.bodyMedium,
@@ -230,11 +223,7 @@ fun WatchSettingsScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    SpreadRow(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(R.string.loc_wearable_receiver_state),
                             style = MaterialTheme.typography.bodyMedium,
@@ -435,14 +424,11 @@ private fun WearDeviceCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Action buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
                 OutlinedButton(
                     onClick = onSync,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -451,8 +437,8 @@ private fun WearDeviceCard(
 
                 OutlinedButton(
                     onClick = onInitWatch,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -461,8 +447,8 @@ private fun WearDeviceCard(
 
                 OutlinedButton(
                     onClick = onResetDefaults,
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Icon(imageVector = Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -497,19 +483,12 @@ private fun WatchTransportRow(
         subtitle = stringResource(description),
         icon = Icons.Default.Sync
     ) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            options.forEachIndexed { index, (value, label) ->
-                SegmentedButton(
-                    selected = transport == value,
-                    onClick = { if (transport != value) onTransportChanged(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    label = { Text(label, maxLines = 1) }
-                )
-            }
-        }
+        AdaptiveSegmentedRow(
+            options = options,
+            selected = options.firstOrNull { it.first == transport },
+            onSelect = { option -> option?.let { if (transport != it.first) onTransportChanged(it.first) } },
+            label = { it?.second.orEmpty() },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }

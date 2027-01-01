@@ -73,9 +73,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -115,6 +112,7 @@ import kotlinx.coroutines.withContext
 import tk.glucodata.Natives
 import tk.glucodata.Notify
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.screens.ScreenLayout
 import tk.glucodata.ui.screens.settings.SettingsActionRow
 import tk.glucodata.ui.screens.settings.SettingsSection
@@ -538,16 +536,7 @@ private fun <T> ChipRow(options: List<T>, selected: T, onSelect: (T) -> Unit, la
 
 @Composable
 private fun <T> Segmented(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(label(option), maxLines = 1) }
-            )
-        }
-    }
+    AdaptiveSegmentedRow(options, selected, onSelect, label, modifier = Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable

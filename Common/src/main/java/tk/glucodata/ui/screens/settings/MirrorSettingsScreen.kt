@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,6 +77,7 @@ import tk.glucodata.MessageSender
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.SensorBridge
+import tk.glucodata.ui.components.AdaptiveButtonRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.MirrorConnection
 import tk.glucodata.ui.model.MirrorImportPreview
@@ -391,7 +393,7 @@ fun MirrorSettingsScreen(
                                 Toast.makeText(context, portInvalidMsg, Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.height(56.dp),
+                        modifier = Modifier.heightIn(min = 56.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(stringResource(R.string.dialog_mirror_save_port))
@@ -476,10 +478,7 @@ fun MirrorSettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
                         onClick = {
                             try {
@@ -490,7 +489,6 @@ fun MirrorSettingsScreen(
                                 Toast.makeText(context, context.getString(R.string.loc_sync_error_with_detail, e.message), Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(imageVector = Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -508,7 +506,6 @@ fun MirrorSettingsScreen(
                                 Toast.makeText(context, context.getString(R.string.loc_reinit_error_with_detail, e.message), Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -566,10 +563,7 @@ fun MirrorSettingsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
                     Button(
                         onClick = {
                             val ok = repository.addLocalReceiverConnection(targetPort, connLabel)
@@ -579,7 +573,6 @@ fun MirrorSettingsScreen(
                                 Toast.makeText(context, context.getString(R.string.loc_failed_add_receiver), Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
@@ -598,7 +591,6 @@ fun MirrorSettingsScreen(
                                 Toast.makeText(context, context.getString(R.string.loc_failed_add_sender), Toast.LENGTH_SHORT).show()
                             }
                         },
-                        modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text(
@@ -680,7 +672,7 @@ fun MirrorSettingsScreen(
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AdaptiveButtonRow {
                         OutlinedButton(
                             onClick = {
                                 importText = readClipboardText(context).orEmpty()
