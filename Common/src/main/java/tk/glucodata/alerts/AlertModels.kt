@@ -314,6 +314,13 @@ data class AlertRule(
             vibrationPattern.timings
         }
 
+    /** Time from firing until sound and vibration have both begun. */
+    val startDelayMs: Long
+        get() = maxOf(
+            if (vibrate) vibrationDelaySec else 0,
+            if (output != AlertOutput.NONE) soundDelaySec else 0
+        ) * 1000L
+
     /**
      * Ordering used for the list and for picking between alerts that match at once:
      * the lowest lows first, then falling, the highest highs, rising and signal loss.
@@ -503,8 +510,10 @@ data class AlertSettings(
 data class AlertRuntime(
     val lastFired: Long = 0L,
     val snoozedUntil: Long = 0L,
-    /** True from the moment the alert fires until a reading no longer meets its condition. */
+    /** True from the moment the alert fires until its condition stayed cleared, see [observed]. */
     val inEpisode: Boolean = false,
+    /** When the condition of the running episode was first seen cleared; 0 while it holds. */
+    val clearedSince: Long = 0L,
 
     // Reminders only
     /** Due time of the latest occurrence that was dealt with; later ones are still to come. */
@@ -516,20 +525,41 @@ data class AlertRuntime(
     /** When a dose was last confirmed, by the user or by a matching logbook entry. */
     val lastTaken: Long = 0L
 ) {
+    /** The alert rang, here or on a connected device, or was covered by one that did. */
+    fun fired(now: Long): AlertRuntime = copy(lastFired = now, inEpisode = true, clearedSince = 0L)
+
+    /**
+     * State after a reading for which the alert's condition [holds] or not. The episode only
+     * ends once the condition stayed cleared for [EPISODE_END_MS]: a value hovering around the
+     * threshold is one episode, for which the repeat interval counts, not a new one per crossing.
+     */
+    fun observed(holds: Boolean, now: Long): AlertRuntime = when {
+        !inEpisode -> this
+        clearedSince > 0L && now - clearedSince >= EPISODE_END_MS -> copy(inEpisode = false, clearedSince = 0L)
+        holds -> if (clearedSince == 0L) this else copy(clearedSince = 0L)
+        clearedSince == 0L -> copy(clearedSince = now)
+        else -> this
+    }
+
     fun toJson(): JSONObject = JSONObject()
         .put("lastFired", lastFired)
         .put("snoozedUntil", snoozedUntil)
         .put("inEpisode", inEpisode)
+        .put("clearedSince", clearedSince)
         .put("handledDue", handledDue)
         .put("pendingDue", pendingDue)
         .put("ringCount", ringCount)
         .put("lastTaken", lastTaken)
 
     companion object {
+        /** How long a condition has to stay cleared before it counts as a new one. */
+        const val EPISODE_END_MS = 15 * 60_000L
+
         fun fromJson(json: JSONObject): AlertRuntime = AlertRuntime(
             lastFired = json.optLong("lastFired", 0L),
             snoozedUntil = json.optLong("snoozedUntil", 0L),
             inEpisode = json.optBoolean("inEpisode", false),
+            clearedSince = json.optLong("clearedSince", 0L),
             handledDue = json.optLong("handledDue", 0L),
             pendingDue = json.optLong("pendingDue", 0L),
             ringCount = json.optInt("ringCount", 0),

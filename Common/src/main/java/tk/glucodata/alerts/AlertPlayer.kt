@@ -204,8 +204,9 @@ object AlertPlayer {
         val alert = _active.value ?: return
         if (alert.isTest || alert.rule.kind == AlertKind.SIGNAL_LOSS || alert.isReminder) return
         val updated = alert.copy(reading = reading)
-        _active.value = updated
-        handler.post { if (_active.value != null) postNotification(updated, silentUpdate = true) }
+        // Dismissed or replaced in the meantime: do not bring it back.
+        if (!_active.compareAndSet(alert, updated)) return
+        handler.post { if (isCurrent(updated)) postNotification(updated, silentUpdate = true) }
     }
 
     private fun start(alert: ActiveAlert) {
@@ -681,7 +682,9 @@ object AlertPlayer {
                 .setShowWhen(true)
                 .setWhen(alert.reading?.timeMillis ?: alert.startedAt)
                 .setOnlyAlertOnce(silentUpdate)
-                .setAutoCancel(true)
+                // Opening the alert does not end it. Cancelled by the tap, it would pop up as a
+                // new notification with the next reading.
+                .setAutoCancel(false)
                 // A watch running Juggluco rings the alert itself; do not bridge a copy there.
                 .setLocalOnly(AlertSync.hasWearPeer())
                 .setDeleteIntent(actionIntent(AlertActionReceiver.ACTION_DISMISS))

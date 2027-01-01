@@ -61,6 +61,8 @@
 
 ## Alerts
 - **Engine, not native levels:** glucose alerts are user-defined `AlertRule`s in `Common/src/main/java/tk/glucodata/alerts/`. `AlertEngine` evaluates every reading (hooked in `SuperGattCallback.dowithglucose`) and signal loss (`GlucoseAlarms.handlealarm`) on both phone and watch; the native alarm codes only still drive the value-available chime.
+- **One episode, one repeat interval:** a rule's episode outlasts dips across the threshold and "recovering" readings; it only ends once the condition stayed cleared for `AlertRuntime.EPISODE_END_MS`. `holds` (condition met) drives the episode, `matches` (and not recovering) decides whether it may ring. Never end an episode on a single reading, or a hovering value rings again minutes later.
+- **Covered alerts:** a ring also counts for every milder rule of the same direction that is met (`AlertEngine.coveredBy`), on the device that rang and on the one that mirrors it. Never mark a more severe rule as fired.
 - **Playback:** `AlertPlayer` owns sound, vibration, notification and the full-screen alert (`AlertActivity` on the phone, `WearAlertActivity` on the watch). Stop alerts through `AlertPlayer.dismiss()/snooze()`, which also sync; `Notify.stopAllAlarms()` is the entry point for legacy user actions.
 - **Phone ↔ watch sync:** `AlertSync` sends ring/stop/snooze events and the phone's alert list over the `/alerts` Wear message path. Received events are applied without being re-sent. Device-local settings (on/off, sound here, mirror alerts, use phone's alerts) are never overwritten by a sync.
 
