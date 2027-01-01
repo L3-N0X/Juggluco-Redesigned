@@ -132,8 +132,8 @@ fun SettingsDetailScaffold(
     }
 }
 
-private val SettingsGroupOuterRadius = 20.dp
-private val SettingsGroupInnerRadius = 4.dp
+private val SettingsGroupOuterRadius = 24.dp
+private val SettingsGroupInnerRadius = 6.dp
 private val SettingsGroupItemGap = 3.dp
 
 private data class SettingsGroupItemBounds(val offset: Offset, val size: Size)
@@ -165,7 +165,7 @@ private fun SettingsGroup(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val itemColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+    val itemColor = MaterialTheme.colorScheme.surfaceContainerLow
     val itemBounds = remember { mutableStateOf(emptyList<SettingsGroupItemBounds>()) }
 
     Layout(
@@ -238,13 +238,13 @@ fun SettingsSection(
 fun SettingsIcon(
     icon: ImageVector,
     tint: Color = MaterialTheme.colorScheme.primary,
-    backgroundColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+    backgroundColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(backgroundColor),
         contentAlignment = Alignment.Center
     ) {

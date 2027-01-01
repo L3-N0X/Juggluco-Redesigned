@@ -21,8 +21,20 @@ data class SensorInfo(
     val sensorType: String = "FreeStyle Libre",
     val isStreaming: Boolean = true,
     val isConnected: Boolean = true,
-    val batteryPercent: Int? = null
+    val batteryPercent: Int? = null,
+    val errorState: SensorErrorState = SensorErrorState.NONE,
+    val warmupMinutes: Int = 60,
+    val isPaused: Boolean = false
 ) {
+    val warmupRemainingMinutes: Int
+        get() {
+            if (startTime <= 0L) return 0
+            val elapsedMinutes = ((System.currentTimeMillis() - startTime) / (60 * 1000L)).coerceAtLeast(0L)
+            return (warmupMinutes - elapsedMinutes).coerceIn(0L, warmupMinutes.toLong()).toInt()
+        }
+
+    val isCurrentlyWarmingUp: Boolean
+        get() = warmupRemainingMinutes > 0 && state != SensorState.EXPIRED && state != SensorState.ENDED
     val daysRemaining: Float
         get() {
             if (endTime <= 0L) return 14f

@@ -846,7 +846,13 @@ static final String setbluetoothon="setbluetoothon";
     protected void onNewIntent(Intent intent) {
         {if(doLog) {Log.d(LOG_ID,"onNewIntent");};};
         super.onNewIntent(intent);
-    handleIntent(intent);
+        if (isWearable) {
+            try {
+                Class<?> bridge = Class.forName("tk.glucodata.ui.WearComposeUiBridge");
+                bridge.getMethod("requestReturnHome").invoke(null);
+            } catch (Throwable ignored) {}
+        }
+        handleIntent(intent);
     }
 
 public static boolean hasnfc=false;
@@ -934,6 +940,12 @@ static boolean tocalendarapp=false;
     protected void onResume() {
     if(doLog) {Log.i(LOG_ID,"onResume");};;
     super.onResume();
+    if(!isWearable && tk.glucodata.ui.ComposeUiBridge.isComposeUiActive) {
+        // Keep NFC reader mode always armed while the app is open, just like the classic view,
+        // so holding the phone near a Libre sensor connects or scans with zero taps.
+        setnfc();
+        return;
+        }
     if(curve!=null) {
         if(!curve.waitnfc) {
             {if(doLog) {Log.d(LOG_ID,"onResume setnfc");};};
@@ -1578,7 +1590,7 @@ static final String[] keys={"privkey.pem","fullchain.pem"};
 public static final int PRIVATE_REQUEST=0x80;
 public static final int CHAIN_REQUEST=0x81;
 private static  final int REQUEST_NOTIFICATION=0x50;
-static  final int REQUEST_BARCODE=0x10;
+public static final int REQUEST_BARCODE=0x10;
 static  final int REQUEST_BARCODE_SIB2=0x11;
 
 /** Extra the barcode scanner puts the scanned text in. */

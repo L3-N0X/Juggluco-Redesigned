@@ -2,6 +2,7 @@ package tk.glucodata.ui.graph
 
 import tk.glucodata.ui.model.GlucoseRange
 import android.graphics.Paint
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -32,69 +33,85 @@ internal fun DrawScope.drawTargetBand(
 }
 
 /**
- * Right-hand value axis with right-aligned labels.
- * Each line (both grid lines and dashed target boundary lines) extends continuously
- * across the chart up to the start of its own number.
+ * Full-bleed horizontal grid lines & dashed target boundary lines spanning edge-to-edge.
+ * Drawn underneath the glucose curve so lines never obscure data.
  */
-internal fun DrawScope.drawValueAxis(
+internal fun DrawScope.drawValueGrid(
     chart: ChartTransform,
     unit: GlucoseUnit,
     range: GlucoseRange,
     gridColor: Color,
-    paints: GraphPaints,
     clinicalColors: ClinicalColors
 ) {
     val metrics = chart.metrics
     val step = if (unit == GlucoseUnit.MMOL_L) 36f else 50f
-    val strokeWidth = chart.px(0.8f)
-    val baseline = paints.axisBaselineOffset
+    val strokeWidth = chart.px(0.75f)
 
     var value = ceil(chart.minValue / step) * step
     if (value == chart.minValue) value += step
     while (value < chart.maxValue) {
         if (abs(value - range.lowMgDl) > step * 0.35f && abs(value - range.highMgDl) > step * 0.35f) {
             val y = chart.y(value)
-            val label = unit.format(value)
-            val labelWidth = paints.axis.measureText(label)
-            val lineEnd = (metrics.labelAnchorX - labelWidth - metrics.labelGap)
-                .coerceAtLeast(metrics.chartLeft + 1f)
-            drawLine(gridColor, Offset(metrics.chartLeft, y), Offset(lineEnd, y), strokeWidth)
-            drawContext.canvas.nativeCanvas.drawText(label, metrics.labelAnchorX, y + baseline, paints.axis)
+            drawLine(gridColor, Offset(metrics.chartLeft, y), Offset(metrics.chartRight, y), strokeWidth)
         }
         value += step
     }
 
-    drawAxisTargetBoundary(chart, range.highMgDl, unit.format(range.highMgDl), paints, clinicalColors)
-    drawAxisTargetBoundary(chart, range.lowMgDl, unit.format(range.lowMgDl), paints, clinicalColors)
+    val dash = PathEffect.dashPathEffect(floatArrayOf(chart.px(6f), chart.px(4f)), 0f)
+    val targetLineColor = clinicalColors.inRange.copy(alpha = 0.58f)
+    val highY = chart.y(range.highMgDl)
+    val lowY = chart.y(range.lowMgDl)
+    drawLine(targetLineColor, Offset(metrics.chartLeft, highY), Offset(metrics.chartRight, highY), chart.px(1.1f), pathEffect = dash)
+    drawLine(targetLineColor, Offset(metrics.chartLeft, lowY), Offset(metrics.chartRight, lowY), chart.px(1.1f), pathEffect = dash)
 }
 
-private fun DrawScope.drawAxisTargetBoundary(
+/**
+ * Floating right-aligned Y-axis labels drawn above the curve with a soft translucent backdrop
+ * so labels stay crisp edge-to-edge even when historical readings scroll underneath them.
+ */
+internal fun DrawScope.drawValueLabels(
     chart: ChartTransform,
-    targetValue: Float,
+    unit: GlucoseUnit,
+    range: GlucoseRange,
+    surfaceColor: Color,
+    paints: GraphPaints
+) {
+    val step = if (unit == GlucoseUnit.MMOL_L) 36f else 50f
+    var value = ceil(chart.minValue / step) * step
+    if (value == chart.minValue) value += step
+    while (value < chart.maxValue) {
+        if (abs(value - range.lowMgDl) > step * 0.35f && abs(value - range.highMgDl) > step * 0.35f) {
+            drawFloatingAxisLabel(chart, chart.y(value), unit.format(value), paints.axis, surfaceColor, paints.axisBaselineOffset)
+        }
+        value += step
+    }
+
+    drawFloatingAxisLabel(chart, chart.y(range.highMgDl), unit.format(range.highMgDl), paints.target, surfaceColor, paints.axisBaselineOffset)
+    drawFloatingAxisLabel(chart, chart.y(range.lowMgDl), unit.format(range.lowMgDl), paints.target, surfaceColor, paints.axisBaselineOffset)
+}
+
+private fun DrawScope.drawFloatingAxisLabel(
+    chart: ChartTransform,
+    y: Float,
     label: String,
-    paints: GraphPaints,
-    clinicalColors: ClinicalColors
+    paint: Paint,
+    surfaceColor: Color,
+    baselineOffset: Float
 ) {
     val metrics = chart.metrics
-    val y = chart.y(targetValue)
-    val labelWidth = paints.target.measureText(label)
-    val lineEnd = (metrics.labelAnchorX - labelWidth - metrics.labelGap).coerceAtLeast(metrics.chartLeft + 1f)
-    val dash = PathEffect.dashPathEffect(floatArrayOf(chart.px(6f), chart.px(4f)), 0f)
-    val targetLineColor = clinicalColors.inRange.copy(alpha = 0.65f)
-
-    drawLine(
-        color = targetLineColor,
-        start = Offset(metrics.chartLeft, y),
-        end = Offset(lineEnd, y),
-        strokeWidth = chart.px(1.2f),
-        pathEffect = dash
+    val labelWidth = paint.measureText(label)
+    val padX = chart.px(4f)
+    val padY = chart.px(2.5f)
+    val boxH = paint.textSize + padY * 2f
+    val left = metrics.labelAnchorX - labelWidth - padX
+    val top = y - boxH / 2f
+    drawRoundRect(
+        color = surfaceColor.copy(alpha = 0.80f),
+        topLeft = Offset(left, top),
+        size = Size(labelWidth + padX * 2f, boxH),
+        cornerRadius = CornerRadius(chart.px(5f), chart.px(5f))
     )
-    drawContext.canvas.nativeCanvas.drawText(
-        label,
-        metrics.labelAnchorX,
-        y + paints.axisBaselineOffset,
-        paints.target
-    )
+    drawContext.canvas.nativeCanvas.drawText(label, metrics.labelAnchorX, y + baselineOffset, paint)
 }
 
 /** Adaptive time grid. Midnight gets a stronger line and a date label instead of "00:00". */
@@ -129,10 +146,18 @@ internal fun DrawScope.drawTimeAxis(
 
     var tick = cal.timeInMillis
     while (tick < chart.startTime) tick += stepMillis
-    val labelY = metrics.chartBottom + paints.timeLabelOffset
+    val labelY = metrics.timeLabelY
     val gridStroke = chart.px(0.8f)
     val dayStroke = chart.px(1.2f)
     var guard = 0
+
+    // Hairline separating glucose plot from the dedicated bottom event lane
+    drawLine(
+        color = gridColor,
+        start = Offset(metrics.chartLeft, metrics.chartBottom),
+        end = Offset(metrics.chartRight, metrics.chartBottom),
+        strokeWidth = gridStroke
+    )
 
     while (tick <= chart.endTime && guard++ < 256) {
         val x = chart.x(tick)
@@ -154,7 +179,8 @@ internal fun DrawScope.drawTimeAxis(
             paint = paints.time
         }
         val half = paint.measureText(label) / 2f
-        val labelX = x.coerceIn(metrics.chartLeft + half, metrics.chartRight - half)
+        val inset = metrics.edgeInset
+        val labelX = x.coerceIn(metrics.chartLeft + half + inset, metrics.chartRight - half - inset)
         drawContext.canvas.nativeCanvas.drawText(label, labelX, labelY, paint)
         tick += stepMillis
     }

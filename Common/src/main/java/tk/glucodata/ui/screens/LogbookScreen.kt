@@ -1,6 +1,7 @@
 package tk.glucodata.ui.screens
 
 import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -21,9 +22,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -83,12 +94,16 @@ fun LogbookScreen(
     repository: GlucoseRepository,
     onOpenAddEntry: () -> Unit,
     modifier: Modifier = Modifier,
-    onClose: (() -> Unit)? = null
+    onClose: (() -> Unit)? = null,
+    onFeedbackWithUndo: ((message: String, undo: () -> Unit) -> Unit)? = null
 ) {
     val logs by repository.logs.collectAsState()
     val unit by repository.unit.collectAsState()
     val displayConfig by repository.displayConfig.collectAsState()
     val labels by repository.labelConfig.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val undoLabel = stringResource(R.string.action_undo)
 
     var selectedTypeFilter by remember { mutableStateOf<LogType?>(null) }
     var selectedTimeFilter by remember { mutableStateOf(LogbookTimeFilter.TODAY) }
@@ -164,16 +179,32 @@ fun LogbookScreen(
         else -> stringResource(R.string.logbook_totals_all)
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    if (onClose != null) {
+        BackHandler(onBack = onClose)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .then(if (onClose != null) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier)
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = ScreenLayout.Gutter, vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .padding(horizontal = if (onClose != null) 4.dp else ScreenLayout.Gutter, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onClose != null) {
+                    IconButton(onClick = onClose) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.loc_action_back)
+                        )
+                    }
+                }
                 Text(
                     text = stringResource(R.string.tab_logbook),
                     style = MaterialTheme.typography.titleLarge,
@@ -181,14 +212,6 @@ fun LogbookScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                if (onClose != null) {
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = stringResource(R.string.closename)
-                        )
-                    }
-                }
             }
 
             // 1. Time Interval Selector Pills (Customizable time intervals)
@@ -241,46 +264,48 @@ fun LogbookScreen(
                 )
             }
 
-            // 2. Summary KPI Row for selected time window
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = ScreenLayout.Gutter, vertical = 6.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
-            ) {
-                Column(modifier = Modifier.padding(ScreenLayout.CardPadding)) {
-                    Text(
-                        text = totalsTitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        DailyTotalPill(
-                            label = labels.shortDisplayName(LogType.RAPID_INSULIN),
-                            value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBolus)),
-                            color = logbookColors.bolus.primary
+            // 2. Summary KPI Row for selected time window (hidden when empty)
+            if (timeFilteredLogs.isNotEmpty()) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = ScreenLayout.Gutter, vertical = 6.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = ScreenLayout.cardContainerColor)
+                ) {
+                    Column(modifier = Modifier.padding(ScreenLayout.CardPadding)) {
+                        Text(
+                            text = totalsTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        DailyTotalPill(
-                            label = labels.shortDisplayName(LogType.BASAL_INSULIN),
-                            value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBasal)),
-                            color = logbookColors.basal.primary
-                        )
-                        DailyTotalPill(
-                            label = labels.shortDisplayName(LogType.CARBS),
-                            value = stringResource(R.string.log_value_carbs, windowCarbs.toInt().toString()),
-                            color = logbookColors.carbs.primary
-                        )
-                        DailyTotalPill(
-                            label = labels.shortDisplayName(LogType.BLOOD_GLUCOSE),
-                            value = windowChecks.toString(),
-                            color = logbookColors.bloodGlucose.primary
-                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            DailyTotalPill(
+                                label = labels.shortDisplayName(LogType.RAPID_INSULIN),
+                                value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBolus)),
+                                color = logbookColors.bolus.primary
+                            )
+                            DailyTotalPill(
+                                label = labels.shortDisplayName(LogType.BASAL_INSULIN),
+                                value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBasal)),
+                                color = logbookColors.basal.primary
+                            )
+                            DailyTotalPill(
+                                label = labels.shortDisplayName(LogType.CARBS),
+                                value = stringResource(R.string.log_value_carbs, windowCarbs.toInt().toString()),
+                                color = logbookColors.carbs.primary
+                            )
+                            DailyTotalPill(
+                                label = labels.shortDisplayName(LogType.BLOOD_GLUCOSE),
+                                value = windowChecks.toString(),
+                                color = logbookColors.bloodGlucose.primary
+                            )
+                        }
                     }
                 }
             }
@@ -335,12 +360,33 @@ fun LogbookScreen(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(R.string.logbook_no_records_range),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.size(56.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = stringResource(R.string.logbook_no_records_range).let {
+                                if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it."
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                    }
                 }
             } else {
                 LazyColumn(
@@ -367,6 +413,13 @@ fun LogbookScreen(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 84.dp)
+        )
 
         FloatingActionButton(
             onClick = onOpenAddEntry,
@@ -395,7 +448,18 @@ fun LogbookScreen(
         LogEntryEditor(
             repository = repository,
             entry = entry,
-            onDismiss = { editingEntry = null }
+            onDismiss = { editingEntry = null },
+            onFeedbackWithUndo = { message, undo ->
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    val result = snackbarHostState.showSnackbar(
+                        message = message,
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) undo()
+                }
+            }
         )
     }
 }
@@ -437,11 +501,11 @@ fun LogItemCard(
             String.format(locale, "%.1f", record.value)
         )
         LogType.CARBS, LogType.MEAL -> stringResource(R.string.log_value_carbs, record.value.toInt().toString())
-        LogType.BLOOD_GLUCOSE -> if (minimalistUnits) {
-            unit.format(record.value)
-        } else {
-            stringResource(R.string.log_glucose_value, unit.format(record.value), stringResource(unit.labelRes))
-        }
+        LogType.BLOOD_GLUCOSE -> stringResource(
+            R.string.log_glucose_value,
+            unit.format(record.value),
+            stringResource(unit.labelRes)
+        )
         LogType.CUSTOM -> if (record.value != 0f) LogRecord.formatCustomAmount(record.value) else ""
     }
 
@@ -454,7 +518,7 @@ fun LogItemCard(
     )
     val subtitle = listOf(whenText, record.mealSummary, record.note)
         .filter { it.isNotBlank() }
-        .joinToString(" · ")
+        .joinToString(", ")
 
     // Flat M3 list row placed directly on the page: no Card container, no
     // elevation. Parents separate rows with HorizontalDivider.

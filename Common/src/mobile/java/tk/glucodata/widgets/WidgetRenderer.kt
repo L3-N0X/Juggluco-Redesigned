@@ -83,9 +83,9 @@ class WidgetRenderer(private val context: Context) {
             String.format(Locale.getDefault(), "%.1f", abs(shown))
         }
         val sign = when {
-            digits.all { it == '0' || it == '.' || it == ',' } -> "±"
+            digits.all { it == '0' || it == '.' || it == ',' } -> "+"
             shown > 0f -> "+"
-            else -> "−"
+            else -> "-"
         }
         return sign + digits
     }
@@ -236,7 +236,7 @@ class WidgetRenderer(private val context: Context) {
          * the minimal widget, and the left half of wide layouts.
          */
         fun drawStack(area: RectF, alignment: WidgetAlignment, maxDetailSize: Float = dp(20f)) {
-            val details = listOfNotNull(deltaLine(), timeLine()).joinToString("  ·  ").takeIf { it.isNotEmpty() }
+            val details = listOfNotNull(deltaLine(), timeLine()).joinToString("  |  ").takeIf { it.isNotEmpty() }
             val ratio = digitRatio(valueTypeface)
             val valueUnitWidth = measure(valueText, valueTypeface, 1f)
             val arrowUnit = if (trend != null) ratio * 1.02f else 0f
@@ -679,13 +679,13 @@ class WidgetRenderer(private val context: Context) {
             val gap = labelCap * 0.9f
             val available = (area.height() - 2 * labelCap - barHeight - 3 * gap).coerceAtLeast(dp(12f))
             val percentDigit = (available * config.rangeScale / 100f).coerceIn(dp(12f), available)
-            val percentText = stats?.let { "${(it.inRange * 100f).roundToInt()}%" } ?: "—"
+            val percentText = stats?.let { "${(it.inRange * 100f).roundToInt()}%" } ?: "--"
             val percentSize = fitSize(percentText, valueTypeface, percentDigit.coerceAtMost(dp(56f)), area.width())
             val realPercent = capHeight(valueTypeface, percentSize)
             val block = labelCap + gap + realPercent + gap + barHeight + gap + labelCap
             var y = area.centerY() - block / 2f
 
-            val title = context.getString(R.string.widget_in_range) + " · " + context.getString(config.statsPeriod.labelRes)
+            val title = context.getString(R.string.widget_in_range) + " (" + context.getString(config.statsPeriod.labelRes) + ")"
             val labelPaint = textPaint(labelTypeface, palette.contentVariant, labelSize)
             y += labelCap
             canvas.drawText(ellipsize(title, labelPaint, area.width()), area.left, y, labelPaint)
@@ -699,7 +699,7 @@ class WidgetRenderer(private val context: Context) {
             if (stats != null) {
                 val lowShare = ((stats.veryLow + stats.low) * 100f).roundToInt()
                 val highShare = ((stats.high + stats.veryHigh) * 100f).roundToInt()
-                val legend = "$lowShare%  ·  $highShare%  ·  ${snapshot.unit.format(stats.averageMgDl)}"
+                val legend = "$lowShare%  |  $highShare%  |  ${snapshot.unit.format(stats.averageMgDl)}"
                 val legendPaint = textPaint(labelTypeface, palette.contentVariant, labelSize).apply {
                     textAlign = Paint.Align.CENTER
                 }

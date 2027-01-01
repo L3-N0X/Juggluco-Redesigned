@@ -159,7 +159,7 @@ fun ReminderEditorScreen(
                     add(context.getString(R.string.loc_reminder_off_desc))
                 }
                 if (runtime.lastTaken > 0L) add(context.getString(R.string.loc_reminder_last_taken, formatReminderTime(context, runtime.lastTaken, now)))
-            }.joinToString(" · ")
+            }.joinToString(", ")
             val (tint, background) = alertColors(rule)
             SettingsSwitchRow(
                 title = stringResource(R.string.loc_reminder_on),
@@ -176,7 +176,7 @@ fun ReminderEditorScreen(
                     title = stringResource(R.string.loc_reminder_open_dose),
                     subtitle = buildString {
                         append(context.getString(R.string.loc_reminder_due_at, formatClock(runtime.pendingDue)))
-                        if (snoozed) append(" · ").append(context.getString(R.string.loc_reminder_again_at, formatClock(runtime.snoozedUntil)))
+                        if (snoozed) append(", ").append(context.getString(R.string.loc_reminder_again_at, formatClock(runtime.snoozedUntil)))
                     },
                     icon = if (snoozed) Icons.Default.Snooze else Icons.Default.HistoryToggleOff,
                     trailingContent = {
@@ -198,7 +198,7 @@ fun ReminderEditorScreen(
             ReminderTimesRow(times = spec.times, onChange = { times -> updateSpec { it.copy(times = times) } })
             SettingsSegmentedRow(
                 title = stringResource(R.string.loc_reminder_repeat),
-                subtitle = reminderSummary(context, rule).substringAfter(" · "),
+                subtitle = reminderSummary(context, rule).substringAfter(" - "),
                 icon = Icons.Default.EventRepeat
             ) {
                 SingleChoiceSegmentedButtonRow(

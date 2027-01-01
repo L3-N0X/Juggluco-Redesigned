@@ -211,7 +211,7 @@ private fun labelSubtitle(label: LogLabel): String? {
         parts += stringResource(R.string.labels_short_shown, label.shortName)
     }
     if (label.weight > 0f) parts += stringResource(R.string.labels_weight_shown, plainAmount(label.weight, 2))
-    return parts.joinToString(" · ").ifEmpty { null }
+    return parts.joinToString(", ").ifEmpty { null }
 }
 
 /** Picks the label an entry type is saved under; labels another type uses can't be picked. */

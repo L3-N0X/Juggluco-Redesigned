@@ -770,7 +770,7 @@
     <string name="help_cv_title" formatted="false">Glycemic Variability (%CV)</string>
     <string name="help_cv_desc" formatted="false">Coefficient of Variation reflects how much your glucose swings. A %CV below 36% indicates stable, low-variability glucose control.</string>
     <string name="help_agp_title">Ambulatory Glucose Profile (AGP)</string>
-    <string name="help_agp_desc" formatted="false">A standardized 24-hour composite visual curve. The solid line is the 50% median; the dark band represents 50% of days (25th–75th percentile); the light outer band encompasses 80% (10th–90th percentile).</string>
+    <string name="help_agp_desc" formatted="false">A standardized 24-hour composite visual curve. The solid line is the 50% median; the inner shaded band represents 50% of days (25th-75th percentile); the outer band encompasses 80% (10th-90th percentile).</string>
     <string name="help_data_sources_title">Stream vs History vs Scans</string>
     <string name="help_data_sources_desc">Stream: live 1-minute Bluetooth values. History: 15-minute values stored inside the sensor memory and backfilled on reconnection. Scans: readings taken by physically holding your phone to the sensor via NFC.</string>
     <string name="help_calibration_title">Sensor Calibration Guidelines</string>
@@ -831,13 +831,13 @@
 
     <!-- Hero & Glucose Readings -->
     <string name="no_reading">No Reading</string>
-    <string name="waiting_for_readings">Waiting for readings…</string>
+    <string name="waiting_for_readings">Waiting for readings</string>
     <string name="just_now">Just now</string>
     <string name="min_ago">%d min ago</string>
     <string name="hours_min_ago">%1$dh %2$dm ago</string>
     <string name="cgm_sensor">CGM Sensor</string>
     <string name="no_sensor_connected">No Sensor Connected</string>
-    <string name="target_label">Target: %1$s–%2$s</string>
+    <string name="target_label">Target: %1$s - %2$s</string>
 
     <!-- Stats & Clinical Targets -->
     <string name="stats_agp_title">Statistics &amp; AGP</string>
@@ -869,7 +869,7 @@
     <string name="tir_guidelines">International Consensus Guidelines</string>
     <string name="tir_no_readings">No readings available for this period</string>
     <string name="tir_range_greater_than">&gt; %s</string>
-    <string name="tir_range_between">%1$s – %2$s</string>
+    <string name="tir_range_between">%1$s - %2$s</string>
     <string name="tir_range_less_than">&lt; %s</string>
     <string name="tir_range_with_target">%1$s, Target: %2$s</string>
     <string name="tir_duration_format">%1$dh %2$dm</string>
@@ -888,8 +888,8 @@
     <string name="btn_web_report">Web Report</string>
     <string name="btn_export_data">Export Data</string>
     <string name="agp_median" formatted="false">50% Median</string>
-    <string name="agp_iqr" formatted="false">25–75% Range</string>
-    <string name="agp_outer_range" formatted="false">10–90% Range</string>
+    <string name="agp_iqr" formatted="false">25-75% Range</string>
+    <string name="agp_outer_range" formatted="false">10-90% Range</string>
     <string name="clinical_target_reached">Target reached</string>
     <string name="clinical_target_unmet">Action needed</string>
     <string name="clinical_stable_cv">Stable</string>
@@ -1026,7 +1026,7 @@
     <string name="settings_language_desc">Select app display language</string>
     <string name="settings_language_system_default">System default</string>
     <string name="settings_language_dialog_title">Select Language</string>
-    <string name="settings_language_search_hint">Search language…</string>
+    <string name="settings_language_search_hint">Search language</string>
     <string name="settings_language_no_results">No matching languages found</string>
     <string name="settings_language_follow_system">Follow device language</string>
     <string name="settings_floating_widget">Floating Glucose Widget</string>
@@ -1174,8 +1174,8 @@
 
     <string name="settings_summary_unit">Unit</string>
     <string name="settings_summary_target_range">Target Range</string>
-    <string name="settings_summary_target_range_value">%1$s–%2$s</string>
-    <string name="settings_summary_target_range_four">%1$s / %2$s – %3$s / %4$s</string>
+    <string name="settings_summary_target_range_value">%1$s - %2$s</string>
+    <string name="settings_summary_target_range_four">%1$s / %2$s - %3$s / %4$s</string>
     <string name="settings_summary_role">Role</string>
     <string name="settings_role_receiver">Receiver</string>
     <string name="settings_role_sender">Sender</string>
@@ -1387,7 +1387,7 @@
     <string name="event_category">Event Category:</string>
     <string name="search_notes_food">Notes or food name</string>
     <string name="search_food_examples">e.g. Pizza, Coffee, Exercise</string>
-    <string name="agp_hour_inspection">Median: %1$s • IQR: %2$s–%3$s</string>
+    <string name="agp_hour_inspection">Median: %1$s, IQR: %2$s - %3$s</string>
     <string name="graph_delta">Δ%1$s%2$s</string>
     <string name="duration_label">Duration</string>
     <string name="duration_hours">Hours</string>
@@ -1402,7 +1402,7 @@
     <string name="sensor_name_libre_2">FreeStyle Libre 2</string>
     <string name="sensor_name_dexcom_g7">Dexcom G7 / ONE+</string>
     <string name="sensor_name_sibionics">SiBionics (GS1 / GS3)</string>
-    <string name="target_range_consensus">Consensus target range is %1$s–%2$s %3$s with a goal of &gt;70%% time in range.</string>
+    <string name="target_range_consensus">Consensus target range is %1$s - %2$s %3$s with a goal of &gt;70%% time in range.</string>
     <string name="alert_threshold_ignored">Ignored while glucose is %1$s %2$s %3$s</string>
     <string name="alert_never_fires">This alert never fires</string>
     <string name="alert_forecast"> in %1$d min</string>
@@ -1421,7 +1421,7 @@
     <string name="alert_detail_falling">Falling %1$s %2$s/min or faster</string>
     <string name="alert_detail_rising">Rising %1$s %2$s/min or faster</string>
     <string name="alert_detail_signal_loss">No reading for %1$d min</string>
-    <string name="alert_test_detail">Test · %1$s</string>
+    <string name="alert_test_detail">Test, %1$s</string>
     <string name="snooze_minutes">Snooze %1$d min</string>
     <string name="dismiss">Dismiss</string>
     <string name="alert_dismiss_named">Dismiss %1$s</string>
@@ -1529,7 +1529,7 @@
     <string name="loc_schedule_active_on">Active on</string>
     <string name="loc_schedule_all_day">All day</string>
     <string name="loc_schedule_around_clock">Active around the clock</string>
-    <string name="loc_schedule_window">Active %1$s–%2$s</string>
+    <string name="loc_schedule_window">Active %1$s - %2$s</string>
     <string name="loc_schedule_overnight"> (overnight)</string>
     <string name="loc_from">From</string>
     <string name="loc_until">Until</string>
@@ -1601,8 +1601,8 @@
     <string name="loc_snoozed_until_row">Snoozed until %1$s</string>
     <string name="loc_delivery_vibrate_only">Vibrate only</string>
     <string name="loc_delivery_silent">Silent</string>
-    <string name="loc_delivery_repeat">%1$s · every %2$s</string>
-    <string name="loc_delivery_once">%1$s · once</string>
+    <string name="loc_delivery_repeat">%1$s, every %2$s</string>
+    <string name="loc_delivery_once">%1$s, once</string>
     <string name="loc_schedule_every_day">Every day</string>
     <string name="loc_schedule_weekdays">Weekdays</string>
     <string name="loc_schedule_weekends">Weekends</string>
@@ -1639,7 +1639,7 @@
     <string name="loc_reminders_section">Medication reminders</string>
     <string name="loc_add_reminder">Add reminder</string>
     <string name="loc_add_reminder_desc">Get reminded to take a medication and confirm with one tap</string>
-    <string name="loc_reminder_waiting">Not confirmed yet · due %1$s</string>
+    <string name="loc_reminder_waiting">Not confirmed yet, due %1$s</string>
     <string name="loc_reminder_next">Next: %1$s</string>
     <string name="loc_reminder_no_next">No upcoming reminder</string>
     <string name="loc_reminder_last_taken">Last taken %1$s</string>
@@ -1703,7 +1703,7 @@
     <string name="loc_alarm_desc_none">No sound, only vibration and the notification</string>
     <string name="loc_alarm_announce_loss">%1$s, %2$d minutes</string>
     <string name="loc_alarm_title_value">%1$s  %2$s %3$s %4$s</string>
-    <string name="loc_alarm_detail_time">%1$s · %2$s</string>
+    <string name="loc_alarm_detail_time">%1$s, %2$s</string>
     <string name="loc_watch_alert_high">HIGH</string>
     <string name="loc_watch_alert_low">LOW</string>
 
@@ -2104,18 +2104,18 @@
     <string name="loc_mirror_import_overwrite_desc">Receiving starts again from the beginning, which replaces the data the other device already has.</string>
     <string name="loc_mirror_code_title">Create a connection code</string>
     <string name="loc_mirror_code_desc">Creates the connection here and shows a code the other device can scan.</string>
-    <string name="loc_mirror_code_local_sender">Local network · sender</string>
+    <string name="loc_mirror_code_local_sender">Local network, sender</string>
     <string name="loc_mirror_code_local_sender_desc">Sends data to a device on this network.</string>
-    <string name="loc_mirror_code_local_receiver">Local network · receiver</string>
+    <string name="loc_mirror_code_local_receiver">Local network, receiver</string>
     <string name="loc_mirror_code_local_receiver_desc">Receives data from a device on this network.</string>
-    <string name="loc_mirror_code_internet_sender">Anywhere · sender</string>
+    <string name="loc_mirror_code_internet_sender">Anywhere, sender</string>
     <string name="loc_mirror_code_internet_sender_desc">Sends data through a relay, even across networks.</string>
-    <string name="loc_mirror_code_internet_receiver">Anywhere · receiver</string>
+    <string name="loc_mirror_code_internet_receiver">Anywhere, receiver</string>
     <string name="loc_mirror_code_internet_receiver_desc">Receives data through a relay, even across networks.</string>
     <string name="loc_mirror_code_failed">Could not create the connection</string>
     <string name="loc_mirror_no_code">No code available for this connection</string>
     <string name="loc_mirror_data_not_all">The other device will not receive all data types.</string>
-    <string name="loc_mirror_connection_summary">%1$s · %2$s · %3$s%4$s</string>
+    <string name="loc_mirror_connection_summary">%1$s, %2$s, %3$s%4$s</string>
     <string name="loc_mirror_hostname_too_long">Hostname too long</string>
     <string name="loc_mirror_database_busy">Database busy, try again</string>
     <string name="loc_mirror_invalid_transport">Connection method and options do not go together</string>
@@ -2127,8 +2127,8 @@
 
     <string name="loc_graph_today">Today</string>
     <string name="loc_graph_yesterday">Yesterday</string>
-    <string name="loc_graph_today_date">Today · %1$s</string>
-    <string name="loc_graph_day_time">%1$s · %2$s</string>
+    <string name="loc_graph_today_date">Today, %1$s</string>
+    <string name="loc_graph_day_time">%1$s, %2$s</string>
 
     <string name="loc_model_alarm_stream">Alarm Stream</string>
     <string name="loc_model_notification_stream">Notification Stream</string>
@@ -2143,7 +2143,7 @@
     <string name="log_entry_time_yesterday">Yesterday, %1$s</string>
     <string name="log_entry_date_yesterday">Yesterday</string>
     <string name="log_entry_time_reset">Back to now</string>
-    <string name="log_entry_usual_basal">Usual basal · %1$s</string>
+    <string name="log_entry_usual_basal">Usual basal, %1$s</string>
     <string name="log_entry_remove_type">Remove %1$s</string>
     <string name="log_entry_note_hint">Add a note</string>
     <string name="log_entry_save_summary">Log %1$s</string>
@@ -2204,7 +2204,7 @@
     <string name="label_default_finger_prick">Finger prick</string>
     <string name="label_default_finger_prick_short">BG</string>
     <string name="meals_section">Meals</string>
-    <string name="meals_ingredients">Ingredients</string>
+    <string name="meals_ingredients">Meals</string>
     <plurals name="ingredient_count"><item quantity="one">%d ingredient</item><item quantity="other">%d ingredients</item></plurals>
     <string name="meals_round">Round meal carbs to</string>
     <string name="meals_round_off">No rounding</string>
@@ -2257,4 +2257,110 @@
     <string name="iob_info">Insulin on board is what earlier doses still have left to do. Each label carries the insulin it holds, and its doses are summed with that insulin\'s own curve. The calculation runs on this device, using the last 16 hours of logbook.</string>
     <string name="iob_read_only">The labels come from another device, so their insulin types are set there.</string>
     <string name="iob_value">%1$s %2$s</string>
+    <string name="sensor_error_temporary">Sensor error</string>
+    <string name="sensor_error_temporary_desc">Temporary reading issue. Readings usually resume within 10 minutes.</string>
+    <string name="sensor_error_replace">Replace sensor</string>
+    <string name="sensor_error_replace_desc">This sensor can no longer provide readings and needs to be replaced.</string>
+    <string name="sensor_error_receiving_history">Syncing past readings</string>
+    <string name="sensor_error_receiving_history_desc">Downloading buffered readings from your sensor.</string>
+    <string name="sensor_error_not_ready">Sensor starting up</string>
+    <string name="sensor_error_not_ready_desc">Your sensor is initializing and will send readings soon.</string>
+    <string name="sensor_error_ended">Sensor session ended</string>
+    <string name="sensor_error_ended_desc">This sensor has reached the end of its wear period.</string>
+    <string name="sensor_error_no_signal">Signal lost</string>
+    <string name="sensor_error_no_signal_desc">No recent reading received. Keep your phone close to the sensor.</string>
+    <string name="home_today_summary">Last 24 hours</string>
+    <string name="home_view_insights">Insights</string>
+    <string name="home_range_low_high">Range</string>
+    <string name="home_no_sensor_cta">Hold phone to a Libre sensor or add one in Sensors</string>
+    <string name="home_more_sensors_count">+%1$d more</string>
+    <string name="home_log_action">Log</string>
+    <string name="graph_options_title">Graph layers</string>
+    <string name="graph_more_actions">More actions</string>
+    <string name="stats_insufficient_data_gmi">Needs 24h+</string>
+    <string name="stats_short_window_note">GMI and AGP profile require at least 24 hours of sensor readings to be accurate.</string>
+    <string name="metrics_guide_title">Metrics guide</string>
+    <string name="sensor_nfc_always_ready_title">Hold phone to Libre sensor</string>
+    <string name="sensor_nfc_always_ready_desc">NFC listens automatically while Juggluco is open. Hold the back of your phone to any Libre sensor to connect or scan with zero taps.</string>
+    <string name="sensor_scan_qr_button">Scan QR or barcode</string>
+    <string name="sensor_scan_qr_desc">For Dexcom G7, SiBionics, Accu-Chek SmartGuide, and CareSens Air</string>
+    <string name="sensor_primary_label">Primary</string>
+    <string name="sensor_secondary_label">Secondary</string>
+    <string name="sensor_manage_action">Manage sensor</string>
+    <string name="sensor_detail_title">Sensor details</string>
+    <string name="sensor_actions_section">Actions</string>
+    <string name="sensor_active_count">%1$d active sensors</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_no_matches">No matching settings</string>
+    <string name="log_entry_quick_values">Recent amounts</string>
+    <string name="log_entry_add_type">Add another</string>
+    <string name="log_entry_clear_field">Clear</string>
+    <string name="sensor_reconnect_desc">Refresh the Bluetooth connection for this sensor</string>
+    <string name="sensor_forget_desc">Clear saved Bluetooth pairing and scan for this sensor again</string>
+    <string name="sensor_forget_confirm_title">Forget Bluetooth pairing?</string>
+    <string name="sensor_forget_confirm_body">Juggluco will clear the saved Bluetooth address for %1$s and scan for it again.</string>
+    <string name="action_undo">Undo</string>
+    <string name="calibration_warning_sensor_error">This sensor is currently reporting an error. Wait until readings stabilize before calibrating.</string>
+    <string name="calibration_warning_trend">Your glucose is changing rapidly. Calibration is most accurate when your trend is steady.</string>
+    <string name="log_entry_high_dose_title">Unusually high dose</string>
+    <string name="log_entry_high_dose_body">Are you sure you want to log %1$s?</string>
+    <string name="date_navigated_clamped">Earliest available data: %1$s</string>
+    <string name="status_stale">Stale</string>
+    <string name="hero_delta_window">in %1$d min</string>
+    <string name="home_today_title">Today</string>
+    <string name="home_stat_cv">Variability</string>
+    <string name="home_last_bolus">Last bolus</string>
+    <string name="home_last_carbs">Last carbs</string>
+    <string name="home_ago_hours_min">%1$dh %2$dm ago</string>
+    <string name="home_ago_min">%1$dm ago</string>
+    <string name="stats_tod_title">Time of day</string>
+    <string name="stats_tod_subtitle">Typical median and middle 50% range</string>
+    <string name="stats_tod_overnight">Overnight</string>
+    <string name="stats_tod_morning">Morning</string>
+    <string name="stats_tod_afternoon">Afternoon</string>
+    <string name="stats_tod_evening">Evening</string>
+    <string name="stats_tod_hours_overnight">00:00 - 06:00</string>
+    <string name="stats_tod_hours_morning">06:00 - 12:00</string>
+    <string name="stats_tod_hours_afternoon">12:00 - 18:00</string>
+    <string name="stats_tod_hours_evening">18:00 - 24:00</string>
+    <string name="stats_tod_iqr_label">Typical %1$s - %2$s</string>
+    <string name="settings_live_glucose">%1$s, target %2$s - %3$s</string>
+    <string name="settings_live_alerts_on">%1$d active alerts</string>
+    <string name="settings_live_alerts_off">All alerts paused</string>
+    <string name="settings_live_logbook">%1$d labels configured</string>
+    <string name="settings_live_iob_on">Active on home and watch</string>
+    <string name="settings_live_iob_off">Off</string>
+    <string name="settings_live_display">%1$s, %2$s</string>
+    <string name="settings_live_voice_on">Speaking readings</string>
+    <string name="settings_live_voice_off">Off</string>
+    <string name="settings_live_watch_connected">%1$d watch connected</string>
+    <string name="settings_live_watch_none">No watch connected</string>
+    <string name="settings_live_broadcasts_active">%1$d active integrations</string>
+    <string name="settings_live_broadcasts_none">No integrations active</string>
+    <string name="settings_live_mirror_active">%1$d active connections</string>
+    <string name="settings_live_mirror_standalone">Standalone device</string>
+    <string name="settings_live_hardware_nfc_on">NFC ready, Bluetooth sensors</string>
+    <string name="settings_live_hardware_nfc_off">NFC disabled in system settings</string>
+    <string name="settings_live_data_summary">%1$s readings, %2$s log entries</string>
+    <string name="settings_live_about">Version %1$s</string>
+    <string name="settings_targets_preview_title">Zone preview</string>
+    <string name="settings_nfc_status_title">NFC status</string>
+    <string name="settings_nfc_status_enabled">Enabled and listening automatically</string>
+    <string name="settings_nfc_status_disabled">Turned off. Tap to open Android NFC settings</string>
+    <string name="settings_nfc_status_unavailable">This device has no NFC hardware</string>
+    <string name="settings_watch_diagnostics_toggle">Diagnostics and app IDs</string>
+    <string name="settings_watch_diagnostics_desc">Technical details for troubleshooting watch sync</string>
+    <string name="settings_broadcast_apps_count">%1$d apps selected</string>
+    <string name="settings_broadcast_all_apps">Sending to all receiver apps</string>
+    <string name="settings_data_readings_count">Stored readings</string>
+    <string name="settings_data_logs_count">Logbook entries</string>
+    <string name="settings_about_version_label">App version</string>
+    <string name="target_slider_very_low">Very low threshold</string>
+    <string name="target_slider_low">Target range low</string>
+    <string name="target_slider_high">Target range high</string>
+    <string name="target_slider_very_high">Very high threshold</string>
+    <string name="home_empty_connect_sensor">Connect sensor</string>
+    <string name="home_totals_today_label">Today totals</string>
+    <string name="target_slider_low_desc">Low below %1$s</string>
+    <string name="target_slider_high_desc">High above %1$s</string>
 </resources>

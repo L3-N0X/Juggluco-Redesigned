@@ -27,6 +27,7 @@ internal fun handleTap(
     touchY: Float,
     metrics: ChartMetrics,
     viewportState: GraphViewportState,
+    effectiveEndTime: Long,
     data: GraphRenderData,
     config: DisplayConfig,
     currentSelection: InspectedReading?,
@@ -35,19 +36,19 @@ internal fun handleTap(
 ) {
     val fraction = ((touchX - metrics.chartLeft) / metrics.chartWidth).coerceIn(0f, 1f)
     val start = viewportState.startTimeMillis
-    val span = (viewportState.endTimeMillis - start).coerceAtLeast(1L)
+    val span = (effectiveEndTime - start).coerceAtLeast(1L)
     val touchTime = start + (fraction * span).toLong()
 
-    if (config.showAmounts && touchY > metrics.chartBottom - metrics.chartHeight * 0.14f) {
-        val log = findNearestEvent(data.events, touchTime, (span * 0.04f).toLong())
+    if (config.showAmounts && touchY >= metrics.chartBottom - metrics.chartHeight * 0.08f) {
+        val log = findNearestEvent(data.events, touchTime, (span * 0.045f).toLong())
         if (log != null) {
             onLogTapped(log)
             return
         }
     }
 
-    if (config.showMeals && touchY > metrics.chartBottom - metrics.chartHeight * 0.14f) {
-        val meal = findNearestMeal(data.meals, touchTime, (span * 0.04f).toLong())
+    if (config.showMeals && touchY >= metrics.chartBottom - metrics.chartHeight * 0.08f) {
+        val meal = findNearestMeal(data.meals, touchTime, (span * 0.045f).toLong())
         if (meal != null) {
             onLogTapped(meal)
             return

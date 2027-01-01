@@ -28,6 +28,11 @@ object ComposeUiBridge {
         val repo = GlucoseRepository(activity.lifecycleScope)
         repo.followVisibility(activity.lifecycle)
         repository = repo
+        if (tk.glucodata.BuildConfig.DEBUG &&
+            activity.intent?.getBooleanExtra("debug_demo_data", false) == true
+        ) {
+            repo.enableDebugDemoData()
+        }
         tk.glucodata.alerts.AlertStore.ensureLoaded(activity)
         tk.glucodata.alerts.AlertSync.pushConfig()
         tk.glucodata.ui.sync.DisplaySync.request()
@@ -46,6 +51,15 @@ object ComposeUiBridge {
                     } catch (e: Throwable) {
                         repo.reportSensorActivationFailure(e.message)
                         Applic.argToaster(activity, activity.getString(R.string.nfc_unavailable_error, e.message), Toast.LENGTH_SHORT)
+                    }
+                },
+                onTriggerQrScan = {
+                    try {
+                        val photoScan = Class.forName("tk.glucodata.PhotoScan")
+                        val scanMethod = photoScan.getMethod("scan", MainActivity::class.java, Int::class.javaPrimitiveType)
+                        scanMethod.invoke(null, activity, MainActivity.REQUEST_BARCODE)
+                    } catch (e: Throwable) {
+                        Applic.argToaster(activity, activity.getString(R.string.sensor_pairing_compose_nfc_only), Toast.LENGTH_SHORT)
                     }
                 },
                 onOpenLegacyView = {

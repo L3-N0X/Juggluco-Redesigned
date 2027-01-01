@@ -4,16 +4,27 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 
-/** Plot rectangle. The right gutter holds the value axis; grid lines run into its labels. */
+/**
+ * Edge-to-edge full-bleed plot rectangle with floating right-edge Y-axis labels and a dedicated
+ * bottom event lane between [chartBottom] and [timeLabelY], so insulin/carb markers never sit
+ * inside the low-glucose zone and curves span the full screen width.
+ */
 internal class ChartMetrics(val width: Float, val height: Float, density: Density) {
-    val gutterWidth = with(density) { 42.dp.toPx() }
-    val chartLeft = with(density) { 8.dp.toPx() }
+    val chartLeft = 0f
     val chartTop = with(density) { 10.dp.toPx() }
-    val chartRight = width - gutterWidth
-    val chartBottom = height - with(density) { 26.dp.toPx() }
+    val chartRight = width
+    val eventLaneHeight = with(density) { 28.dp.toPx() }
+    val timeAxisHeight = with(density) { 20.dp.toPx() }
+    val chartBottom = (height - eventLaneHeight - timeAxisHeight).coerceAtLeast(chartTop + 1f)
+    val eventLaneTop get() = chartBottom
+    val eventLaneBottom get() = chartBottom + eventLaneHeight
+    val eventDotY = eventLaneBottom - with(density) { 5.dp.toPx() }
+    val eventLabelY = eventLaneTop + with(density) { 12.dp.toPx() }
+    val timeLabelY = eventLaneBottom + with(density) { 14.dp.toPx() }
     val chartWidth get() = (chartRight - chartLeft).coerceAtLeast(1f)
     val chartHeight get() = (chartBottom - chartTop).coerceAtLeast(1f)
-    val labelAnchorX = width - with(density) { 6.dp.toPx() }
+    val edgeInset = with(density) { 8.dp.toPx() }
+    val labelAnchorX = width - edgeInset
     val labelGap = with(density) { 4.dp.toPx() }
 }
 

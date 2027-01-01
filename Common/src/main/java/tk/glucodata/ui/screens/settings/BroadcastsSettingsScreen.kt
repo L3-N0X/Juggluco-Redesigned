@@ -88,7 +88,11 @@ fun BroadcastsSettingsScreen(
         SettingsSection(title = stringResource(R.string.loc_local_app_broadcasts)) {
             SettingsNavRow(
                 title = stringResource(R.string.settings_glucodata_broadcast),
-                subtitle = stringResource(R.string.settings_glucodata_broadcast_desc),
+                subtitle = when {
+                    !exchanges.glucodataBroadcast -> stringResource(R.string.settings_glucodata_broadcast_desc)
+                    exchanges.glucodataReceiverPackages.isEmpty() -> stringResource(R.string.settings_broadcast_all_apps)
+                    else -> stringResource(R.string.settings_broadcast_apps_count, exchanges.glucodataReceiverPackages.size)
+                },
                 icon = Icons.Default.CloudSync,
                 checked = exchanges.glucodataBroadcast,
                 onCheckedChange = { showGlucodataReceiverDialog = true },
@@ -97,7 +101,11 @@ fun BroadcastsSettingsScreen(
 
             SettingsNavRow(
                 title = stringResource(R.string.settings_xdrip_broadcast),
-                subtitle = stringResource(R.string.settings_xdrip_broadcast_desc),
+                subtitle = when {
+                    !exchanges.xdripBroadcast -> stringResource(R.string.settings_xdrip_broadcast_desc)
+                    exchanges.xdripReceiverPackages.isEmpty() -> stringResource(R.string.settings_broadcast_all_apps)
+                    else -> stringResource(R.string.settings_broadcast_apps_count, exchanges.xdripReceiverPackages.size)
+                },
                 icon = Icons.Default.CloudSync,
                 checked = exchanges.xdripBroadcast,
                 onCheckedChange = { showXdripReceiverDialog = true },

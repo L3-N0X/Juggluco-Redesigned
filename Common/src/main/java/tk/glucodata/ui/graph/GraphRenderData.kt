@@ -152,10 +152,12 @@ class GraphRenderData(
     val alertEvents: GraphAlertEvents,
     val oldestTime: Long,
     val newestTime: Long,
-    /** Sensor that owns the newest reading; its curve keeps the full colours. */
+    /** Sensor that owns the newest stream reading; its curve keeps the full colours. */
     val primarySensorId: Int,
-    /** First timestamp of [primarySensorId]; older sensors are dimmed from here on. */
-    val primaryStartTime: Long
+    /** First timestamp of [primarySensorId]; older sensors are muted only when they overlap this. */
+    val primaryStartTime: Long,
+    /** True only when two or more sensors actually overlap in time in the stream layer. */
+    val hasOverlappingSensors: Boolean = false
 ) {
     val isEmpty: Boolean
         get() = stream.isEmpty && calibratedStream.isEmpty && history.isEmpty &&
@@ -177,7 +179,7 @@ class GraphRenderData(
         val Empty = GraphRenderData(
             GraphSeries.Empty, GraphSeries.Empty, GraphSeries.Empty,
             GraphSeries.Empty, GraphSeries.Empty, GraphSeries.Empty,
-            GraphEvents.Empty, GraphMeals.Empty, GraphAlertEvents.Empty, 0L, 0L, 0, 0L
+            GraphEvents.Empty, GraphMeals.Empty, GraphAlertEvents.Empty, 0L, 0L, 0, 0L, false
         )
 
         fun build(
@@ -224,24 +226,32 @@ class GraphRenderData(
                 sortedAlerts.lastOrNull()?.timestamp ?: 0L
             )
 
-            // The primary sensor is the one holding the newest reading. Every other sensor is an
-            // older one whose curve is dimmed from the moment the primary sensor started, so the
-            // two can be told apart while they overlap.
+            // Determine primary sensor strictly from stream readings (never let an old scan or
+            // history entry hijack primarySensorId and falsely dim the entire live curve).
+            val primarySource = if (stream.isNotEmpty()) stream else readings
             var primarySensorId = 0
             var newestReadingTime = Long.MIN_VALUE
-            for (pt in readings) {
+            for (pt in primarySource) {
                 if (pt.timestamp > newestReadingTime) {
                     newestReadingTime = pt.timestamp
                     primarySensorId = pt.sensorIndex
                 }
             }
             var primaryStartTime = Long.MAX_VALUE
-            for (pt in readings) {
+            for (pt in primarySource) {
                 if (pt.sensorIndex == primarySensorId && pt.timestamp < primaryStartTime) {
                     primaryStartTime = pt.timestamp
                 }
             }
             if (primaryStartTime == Long.MAX_VALUE) primaryStartTime = 0L
+
+            var hasOverlap = false
+            for (pt in stream) {
+                if (pt.sensorIndex != primarySensorId && pt.timestamp >= primaryStartTime) {
+                    hasOverlap = true
+                    break
+                }
+            }
 
             return GraphRenderData(
                 stream = toSeries(stream),
@@ -256,7 +266,8 @@ class GraphRenderData(
                 oldestTime = oldest,
                 newestTime = newest,
                 primarySensorId = primarySensorId,
-                primaryStartTime = primaryStartTime
+                primaryStartTime = primaryStartTime,
+                hasOverlappingSensors = hasOverlap
             )
         }
 

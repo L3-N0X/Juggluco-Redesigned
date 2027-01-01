@@ -26,8 +26,8 @@ fun JugglucoBottomNavBar(
 ) {
     NavigationBar(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 6.dp
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp
     ) {
         NavigationTab.entries.forEach { tab ->
             val isSelected = tab == selectedTab
@@ -73,7 +73,7 @@ fun JugglucoNavigationRail(
 ) {
     NavigationRail(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         header = header
     ) {
         NavigationTab.entries.forEach { tab ->

@@ -1,14 +1,21 @@
 package tk.glucodata.ui.screens.settings
 
+import android.content.Intent
+import android.nfc.NfcAdapter
+import android.provider.Settings
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -23,7 +30,18 @@ fun HardwareSettingsScreen(
     repository: GlucoseRepository,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val hardwareConfig by repository.hardwareConfig.collectAsState()
+    val nfcAdapter = remember(context) {
+        try {
+            NfcAdapter.getDefaultAdapter(context)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+    val nfcAvailable = nfcAdapter != null
+    val nfcEnabled = nfcAdapter?.isEnabled == true
+
     val nfcActivation = stringResource(R.string.loc_nfc_activation)
     val nfcActivationDesc = stringResource(R.string.loc_nfc_activation_desc)
     val bleHeading = stringResource(R.string.loc_ble_heading)
@@ -33,8 +51,41 @@ fun HardwareSettingsScreen(
         title = stringResource(R.string.settings_group_hardware_title),
         onNavigateBack = onNavigateBack
     ) {
-        // NFC SCANNING OPTIONS
+        // LIVE NFC HARDWARE STATUS & OPTIONS
         SettingsSection(title = stringResource(R.string.loc_nfc_scanner_options)) {
+            SettingsActionRow(
+                title = stringResource(R.string.settings_nfc_status_title),
+                subtitle = stringResource(
+                    when {
+                        !nfcAvailable -> R.string.settings_nfc_status_unavailable
+                        nfcEnabled -> R.string.settings_nfc_status_enabled
+                        else -> R.string.settings_nfc_status_disabled
+                    }
+                ),
+                icon = when {
+                    nfcEnabled -> Icons.Default.CheckCircle
+                    nfcAvailable -> Icons.Default.WarningAmber
+                    else -> Icons.Default.Nfc
+                },
+                iconTint = when {
+                    nfcEnabled -> MaterialTheme.colorScheme.primary
+                    nfcAvailable -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                },
+                iconBackground = when {
+                    nfcEnabled -> MaterialTheme.colorScheme.primaryContainer
+                    nfcAvailable -> MaterialTheme.colorScheme.errorContainer
+                    else -> MaterialTheme.colorScheme.surfaceContainerHighest
+                },
+                onClick = if (nfcAvailable && !nfcEnabled) {
+                    {
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_NFC_SETTINGS))
+                        } catch (_: Throwable) {}
+                    }
+                } else null
+            )
+
             SettingsSwitchRow(
                 title = stringResource(R.string.settings_nfc_sound),
                 subtitle = stringResource(R.string.settings_nfc_sound_desc),
@@ -68,9 +119,10 @@ fun HardwareSettingsScreen(
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                        append(nfcActivation)
+                        append(nfcActivation.trimEnd())
                     }
-                    append(nfcActivationDesc)
+                    append(" ")
+                    append(nfcActivationDesc.trimStart())
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -80,9 +132,10 @@ fun HardwareSettingsScreen(
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)) {
-                        append(bleHeading)
+                        append(bleHeading.trimEnd())
                     }
-                    append(bleDesc)
+                    append(" ")
+                    append(bleDesc.trimStart())
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

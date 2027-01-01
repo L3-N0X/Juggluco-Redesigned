@@ -81,7 +81,7 @@ fun VoiceSettingsScreen(
         SettingsSection(title = stringResource(R.string.loc_voice_modulation)) {
             SettingsSliderRow(
                 title = stringResource(R.string.dialog_speech_rate),
-                valueText = String.format(java.util.Locale.getDefault(), "%.1f×", speechSpeed),
+                valueText = String.format(java.util.Locale.getDefault(), "%.1fx", speechSpeed),
                 icon = Icons.Default.Speed,
                 value = speechSpeed,
                 onValueChange = {
@@ -93,7 +93,7 @@ fun VoiceSettingsScreen(
 
             SettingsSliderRow(
                 title = stringResource(R.string.dialog_voice_pitch),
-                valueText = String.format(java.util.Locale.getDefault(), "%.1f×", speechPitch),
+                valueText = String.format(java.util.Locale.getDefault(), "%.1fx", speechPitch),
                 icon = Icons.Default.MusicNote,
                 value = speechPitch,
                 onValueChange = {

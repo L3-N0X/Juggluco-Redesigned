@@ -33,21 +33,27 @@ internal fun DrawScope.drawCurveLayer(
     scratch: GraphScratch,
     showHead: Boolean,
     primarySensorId: Int,
-    primaryStartTime: Long
+    primaryStartTime: Long,
+    hasOverlappingSensors: Boolean = false
 ) {
     if (series.isEmpty) return
     val from = (series.firstIndexAtOrAfter(chart.startTime) - 1).coerceAtLeast(0)
     val to = (series.lastIndexAtOrBefore(chart.endTime) + 1).coerceAtMost(series.size - 1)
     if (to < from) return
 
-    val brushes = scratch.zoneBrushes(chart, clinicalColors, range)
-    val dimmedBrushes = scratch.zoneBrushes(chart, clinicalColors, range, dimmed = true)
+    val brushes = scratch.zoneBrushes(chart, clinicalColors, range, dimmed = false)
+    val dimmedBrushes = if (hasOverlappingSensors) {
+        scratch.zoneBrushes(chart, clinicalColors, range, dimmed = true)
+    } else {
+        brushes
+    }
+    val effectiveStartTime = if (hasOverlappingSensors) primaryStartTime else Long.MAX_VALUE
     val visibleCount = to - from + 1
 
     if (visibleCount > chart.metrics.chartWidth * 1.2f) {
-        drawEnvelope(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, primaryStartTime, scratch)
+        drawEnvelope(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, effectiveStartTime, scratch)
     } else {
-        drawSpline(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, primaryStartTime, scratch)
+        drawSpline(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, effectiveStartTime, scratch)
     }
 
     if (showHead && to == series.size - 1) {
@@ -56,11 +62,68 @@ internal fun DrawScope.drawCurveLayer(
             val hx = chart.x(headTime)
             val hy = chart.y(series.values[to])
             val color = statusColor(series.statuses[to].toInt(), clinicalColors)
-            drawCircle(color.copy(alpha = 0.20f), chart.px(6f), Offset(hx, hy))
-            drawCircle(surfaceColor, chart.px(3.2f), Offset(hx, hy))
-            drawCircle(color, chart.px(2.2f), Offset(hx, hy))
+            // Subtle vertical "now" guide line from live head down to chart bottom
+            drawLine(
+                color = color.copy(alpha = 0.20f),
+                start = Offset(hx, hy + chart.px(5f)),
+                end = Offset(hx, chart.metrics.chartBottom),
+                strokeWidth = chart.px(1f)
+            )
+            drawCircle(color.copy(alpha = 0.22f), chart.px(8.5f), Offset(hx, hy))
+            drawCircle(surfaceColor, chart.px(4.5f), Offset(hx, hy))
+            drawCircle(color, chart.px(3.2f), Offset(hx, hy))
         }
     }
+}
+
+private const val PROJECTION_MINUTES = 15
+private const val PROJECTION_MILLIS = PROJECTION_MINUTES * 60 * 1000L
+
+/**
+ * Subtle 15-minute trend projection forward from the live reading using the sensor's current
+ * rate of change (mg/dL/min), helping the user anticipate imminent highs or lows.
+ */
+internal fun DrawScope.drawTrendProjection(
+    chart: ChartTransform,
+    headTime: Long,
+    headValueMgDl: Float,
+    ratePerMinute: Float,
+    range: GlucoseRange,
+    clinicalColors: ClinicalColors,
+    surfaceColor: Color
+) {
+    if (!ratePerMinute.isFinite() || headTime < chart.startTime || headTime > chart.endTime) return
+    val projectedTime = headTime + PROJECTION_MILLIS
+    if (projectedTime > chart.endTime) return
+
+    val projectedValue = (headValueMgDl + ratePerMinute * PROJECTION_MINUTES)
+        .coerceIn(chart.minValue, chart.maxValue)
+
+    val startX = chart.x(headTime)
+    val startY = chart.y(headValueMgDl)
+    val endX = chart.x(projectedTime)
+    val endY = chart.y(projectedValue)
+    if (endX - startX < chart.px(6f)) return
+
+    val projectedStatus = range.statusOf(projectedValue)
+    val color = statusColor(projectedStatus.ordinal, clinicalColors)
+    val dash = PathEffect.dashPathEffect(floatArrayOf(chart.px(3.5f), chart.px(3.5f)), 0f)
+
+    drawLine(
+        color = color.copy(alpha = 0.65f),
+        start = Offset(startX, startY),
+        end = Offset(endX, endY),
+        strokeWidth = chart.px(1.8f),
+        cap = StrokeCap.Round,
+        pathEffect = dash
+    )
+    drawCircle(surfaceColor, chart.px(3.2f), Offset(endX, endY))
+    drawCircle(
+        color = color.copy(alpha = 0.78f),
+        radius = chart.px(2.8f),
+        center = Offset(endX, endY),
+        style = Stroke(width = chart.px(1.4f))
+    )
 }
 
 /**
@@ -144,7 +207,7 @@ private fun DrawScope.drawSpline(
         drawPath(
             path = line,
             brush = if (lineDimmed) dimmedBrushes.line else brushes.line,
-            style = Stroke(width = chart.px(2.2f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            style = Stroke(width = chart.px(2.6f), cap = StrokeCap.Round, join = StrokeJoin.Round)
         )
         line.reset()
         lineOpen = false

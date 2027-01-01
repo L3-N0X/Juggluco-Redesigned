@@ -489,11 +489,11 @@ private fun AlertRuleRow(
     val snoozedUntil = runtime?.snoozedUntil ?: 0L
     val subtitle = buildString {
         append(triggerSummary(context, rule, unit))
-        append(" · ")
+        append(", ")
         append(deliverySummary(rule))
-        if (!rule.schedule.isAlways) append(" · ").append(scheduleSummary(rule.schedule))
+        if (!rule.schedule.isAlways) append(", ").append(scheduleSummary(rule.schedule))
         if (snoozedUntil > now) {
-            append(" · ")
+            append(", ")
             append(context.getString(R.string.loc_until_time, formatClock(snoozedUntil)))
         }
     }
@@ -521,12 +521,12 @@ private fun ReminderRow(
     val pending = runtime?.pendingDue ?: 0L
     val subtitle = buildString {
         append(reminderSummary(context, rule))
-        rule.reminder.dose.trim().takeIf { it.isNotEmpty() }?.let { append(" · ").append(it) }
+        rule.reminder.dose.trim().takeIf { it.isNotEmpty() }?.let { append(", ").append(it) }
         if (rule.enabled) {
             if (pending > 0L) {
-                append(" · ").append(context.getString(R.string.loc_reminder_waiting, formatClock(pending)))
+                append(", ").append(context.getString(R.string.loc_reminder_waiting, formatClock(pending)))
             } else {
-                Reminders.nextDue(rule, now)?.let { append(" · ").append(context.getString(R.string.loc_reminder_next, formatReminderTime(context, it, now))) }
+                Reminders.nextDue(rule, now)?.let { append(", ").append(context.getString(R.string.loc_reminder_next, formatReminderTime(context, it, now))) }
             }
         }
     }
@@ -649,7 +649,7 @@ internal fun triggerSummary(context: Context, rule: AlertRule, unit: GlucoseUnit
     }
 }
 
-/** Times and recurrence of a reminder, e.g. "08:00, 20:00 · Every day". */
+/** Times and recurrence of a reminder, e.g. "08:00, 20:00 - Every day". */
 internal fun reminderSummary(context: Context, rule: AlertRule): String {
     val spec = rule.reminder
     val times = spec.times.joinToString(", ") { formatMinuteOfDay(it) }
@@ -658,7 +658,7 @@ internal fun reminderSummary(context: Context, rule: AlertRule): String {
         ReminderRepeat.EVERY_N_DAYS -> context.getString(R.string.loc_reminder_every_n_days, spec.intervalDays)
         ReminderRepeat.ONCE -> formatEpochDay(spec.startDay)
     }
-    return "$times · $repeat"
+    return "$times - $repeat"
 }
 
 internal fun formatEpochDay(epochDay: Long): String =
@@ -705,7 +705,7 @@ internal fun scheduleSummary(schedule: tk.glucodata.alerts.AlertSchedule): Strin
             .joinToString(" ") { it.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) }
     }
     if (schedule.allDay) return days
-    return "$days ${formatMinuteOfDay(schedule.startMinute)}–${formatMinuteOfDay(schedule.endMinute)}"
+    return "$days ${formatMinuteOfDay(schedule.startMinute)} - ${formatMinuteOfDay(schedule.endMinute)}"
 }
 
 internal fun formatMinuteOfDay(minute: Int): String {
