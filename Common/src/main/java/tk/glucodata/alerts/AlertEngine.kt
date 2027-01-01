@@ -10,6 +10,10 @@ import java.time.LocalDateTime
  * due, the most severe one (see [AlertRule.priority]) rings; the milder rules of the
  * same direction that also match are marked as fired with it, so a drop through 70
  * and 55 in one reading rings once, while a later drop from 70 into 55 still escalates.
+ *
+ * From its first ring on a rule is in an episode, during which only its repeat interval makes
+ * it ring again. The episode outlasts short dips across the threshold and readings that are
+ * merely heading back, see [AlertRuntime.observed].
  */
 object AlertEngine {
     private const val LOG_ID = "AlertEngine"
@@ -57,18 +61,24 @@ object AlertEngine {
         val rules = AlertStore.rules.value.filterNot { it.kind.isReminder }
         val matching = rules.filter { it.enabled && matches(it, reading) }.toSet()
 
-        // A fresh reading ends any signal loss episode, and closes episodes of rules
-        // whose condition cleared, stopping them if they are still ringing.
+        // A fresh reading ends any signal loss episode at once. Other episodes end when their
+        // condition stays cleared; an alert still up is stopped on the first such reading.
         rules.forEach { rule ->
-            val runtime = AlertStore.runtimeOf(rule.id)
-            val cleared = rule.kind == AlertKind.SIGNAL_LOSS || rule !in matching
-            if (cleared && runtime.inEpisode) {
-                AlertStore.updateRuntime(rule.id) { it.copy(inEpisode = false) }
+            val isLoss = rule.kind == AlertKind.SIGNAL_LOSS
+            val before = AlertStore.runtimeOf(rule.id)
+            var after = if (isLoss) before.copy(inEpisode = false, clearedSince = 0L) else before.observed(rule.enabled && holds(rule, reading), now)
+            if ((isLoss || rule !in matching) && rule.stopWhenResolved) {
+                AlertPlayer.active.value?.takeIf { !it.isTest && it.rule.id == rule.id }?.let { shown ->
+                    Log.i(LOG_ID, "resolved ${rule.name}")
+                    AlertPlayer.stop(AlertPlayer.StopReason.RESOLVED)
+                    // Cut off before its delayed sound or vibration began, it reached nobody:
+                    // if the value crosses again that has to ring, not wait for the repeat.
+                    if (shown.ringing && now - shown.startedAt < rule.startDelayMs) {
+                        after = after.copy(inEpisode = false, clearedSince = 0L)
+                    }
+                }
             }
-            if (cleared && AlertPlayer.shownRuleId == rule.id && rule.stopWhenResolved) {
-                Log.i(LOG_ID, "resolved ${rule.name}")
-                AlertPlayer.stop(AlertPlayer.StopReason.RESOLVED)
-            }
+            if (after != before) AlertStore.updateRuntime(rule.id) { after }
         }
         // Keep the ringing alert's notification current with the new value.
         AlertPlayer.updateReading(reading)
@@ -83,7 +93,7 @@ object AlertEngine {
             ?: return false
         if (!AlertPlayer.canPlay(candidate)) return false
 
-        fire(candidate, reading, now, sameDirectionAs(candidate, matching))
+        fire(candidate, reading, now, coveredBy(candidate, reading, rules))
         return true
     }
 
@@ -122,17 +132,25 @@ object AlertEngine {
         }
     }
 
-    fun matches(rule: AlertRule, reading: Reading): Boolean {
+    /** True when [rule] may ring for [reading]: its condition holds and is not clearly recovering. */
+    fun matches(rule: AlertRule, reading: Reading): Boolean = holds(rule, reading) && !isRecovering(rule, reading.rate)
+
+    private fun isRecovering(rule: AlertRule, rate: Float): Boolean = rule.skipWhenRecovering && rate.isFinite() && when (rule.kind) {
+        AlertKind.LOW -> rate >= RECOVERING_RATE
+        AlertKind.HIGH -> rate <= -RECOVERING_RATE
+        else -> false
+    }
+
+    /** True while the condition of [rule] is met, recovering or not. */
+    fun holds(rule: AlertRule, reading: Reading): Boolean {
         val rate = reading.rate
         val hasRate = rate.isFinite()
         return when (rule.kind) {
             AlertKind.LOW -> {
-                if (rule.skipWhenRecovering && hasRate && rate >= RECOVERING_RATE) return false
                 val predicted = if (rule.forecastMinutes > 0 && hasRate) reading.mgdl + rate * rule.forecastMinutes else reading.mgdl
                 minOf(reading.mgdl, predicted) <= rule.thresholdMgdl
             }
             AlertKind.HIGH -> {
-                if (rule.skipWhenRecovering && hasRate && rate <= -RECOVERING_RATE) return false
                 val predicted = if (rule.forecastMinutes > 0 && hasRate) reading.mgdl + rate * rule.forecastMinutes else reading.mgdl
                 maxOf(reading.mgdl, predicted) >= rule.thresholdMgdl
             }
@@ -146,9 +164,13 @@ object AlertEngine {
 
     private fun isDue(rule: AlertRule, now: Long, localNow: LocalDateTime): Boolean {
         if (!rule.schedule.isActive(localNow)) return false
-        val runtime = AlertStore.runtimeOf(rule.id)
-        if (runtime.snoozedUntil > now) return false
         if (AlertPlayer.activeRuleId == rule.id) return false
+        return isDue(rule, AlertStore.runtimeOf(rule.id), now)
+    }
+
+    /** True when snooze and repeat interval allow [rule] to ring. */
+    fun isDue(rule: AlertRule, runtime: AlertRuntime, now: Long): Boolean {
+        if (runtime.snoozedUntil > now) return false
         val sinceLast = now - runtime.lastFired
         if (sinceLast < MIN_REFIRE_MS) return false
         return if (rule.repeatMinutes <= 0) {
@@ -165,21 +187,24 @@ object AlertEngine {
         return maxOf(repeatAt, runtime.snoozedUntil, now + 60_000L)
     }
 
-    /** Rules that fire together with [rule]: same direction, all currently matching. */
-    private fun sameDirectionAs(rule: AlertRule, matching: Set<AlertRule>): Set<AlertRule> =
-        matching.filter { other ->
-            when (rule.kind) {
+    /**
+     * Rules that need not ring themselves when [rule] rings for [reading]: same direction, met
+     * as well, and no more severe. A more severe one keeps its own timing, or a milder alert
+     * with a shorter repeat interval would put it off again and again.
+     */
+    fun coveredBy(rule: AlertRule, reading: Reading, rules: List<AlertRule>): Set<AlertRule> =
+        rules.filter { other ->
+            other.enabled && other.priority >= rule.priority && holds(other, reading) && when (rule.kind) {
                 AlertKind.LOW, AlertKind.FALLING -> other.kind == AlertKind.LOW || other.kind == AlertKind.FALLING
                 AlertKind.HIGH, AlertKind.RISING -> other.kind == AlertKind.HIGH || other.kind == AlertKind.RISING
-                AlertKind.SIGNAL_LOSS -> other.kind == AlertKind.SIGNAL_LOSS
-                AlertKind.REMINDER -> false
+                AlertKind.SIGNAL_LOSS, AlertKind.REMINDER -> false
             }
         }.toSet()
 
     private fun fire(rule: AlertRule, reading: Reading?, now: Long, covered: Set<AlertRule>, lostMinutes: Int = 0) {
         Log.i(LOG_ID, "fire ${rule.name} value=${reading?.displayValue}")
         (covered + rule).forEach { other ->
-            AlertStore.updateRuntime(other.id) { it.copy(lastFired = now, inEpisode = true) }
+            AlertStore.updateRuntime(other.id) { it.fired(now) }
         }
         val event = AlertEvent(
             timestamp = now,

@@ -27,6 +27,9 @@ object AlertSync {
     const val PATH = "/alerts"
     private const val CONFIG_DEBOUNCE_MS = 1500L
 
+    /** A ring for an alert that rang here this recently is about the same event. */
+    private const val SAME_EVENT_MS = 3 * 60_000L
+
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private val pushRunnable = Runnable { pushConfig() }
 
@@ -145,6 +148,13 @@ object AlertSync {
             receiveReminderRing(json, remoteRule, isTest)
             return
         }
+        // Both devices judge the same readings. What just rang here, or was covered by a more
+        // severe alert, must not come back from the other device after it was dismissed.
+        val local = AlertStore.rule(remoteRule.id)
+        if (!isTest && local != null && now - AlertStore.runtimeOf(local.id).lastFired in 0 until SAME_EVENT_MS) {
+            Log.i(LOG_ID, "${local.name} already rang here")
+            return
+        }
         if (!isTest) {
             AlertStore.recordEvent(
                 AlertEvent(
@@ -158,19 +168,6 @@ object AlertSync {
         }
         if (!settings.mirrorAlerts || !settings.enabled || (!isTest && settings.isSnoozed(now))) return
 
-        // The same alert when the lists are synced; otherwise the local alerts of that kind.
-        val local = AlertStore.rule(remoteRule.id)
-        val related = if (local != null) listOf(local) else AlertStore.rules.value.filter { it.kind == remoteRule.kind }
-        if (!isTest) {
-            if (related.any { AlertStore.runtimeOf(it.id).snoozedUntil > now }) return
-            // Counts as fired here as well, so this device's own engine does not ring it again.
-            related.forEach { rule -> AlertStore.updateRuntime(rule.id) { it.copy(lastFired = now, inEpisode = true) } }
-        }
-        val rule = local ?: remoteRule
-        val shown = AlertPlayer.active.value
-        if (shown != null && shown.ringing && shown.rule.id == rule.id) return
-        if (!isTest && !AlertPlayer.canPlay(rule)) return
-
         val reading = json.optJSONObject("reading")?.let { r ->
             AlertEngine.Reading(
                 mgdl = r.optDouble("mgdl", 0.0).toFloat(),
@@ -179,6 +176,20 @@ object AlertSync {
                 displayValue = r.optString("display")
             )
         }
+        // The same alert when the lists are synced; otherwise the local alerts of that kind.
+        val related = if (local != null) listOf(local) else AlertStore.rules.value.filter { it.kind == remoteRule.kind }
+        if (!isTest) {
+            if (related.any { AlertStore.runtimeOf(it.id).snoozedUntil > now }) return
+            // Counts as fired here as well, together with the milder alerts it covers, so this
+            // device's own engine does not ring any of them for the same readings.
+            val covered = reading?.let { AlertEngine.coveredBy(remoteRule, it, AlertStore.rules.value) } ?: related.toSet()
+            (covered + listOfNotNull(local)).map { it.id }.toSet().forEach { id -> AlertStore.updateRuntime(id) { it.fired(now) } }
+        }
+        val rule = local ?: remoteRule
+        val shown = AlertPlayer.active.value
+        if (shown != null && shown.ringing && shown.rule.id == rule.id) return
+        if (!isTest && !AlertPlayer.canPlay(rule)) return
+
         AlertPlayer.play(
             rule,
             reading,
