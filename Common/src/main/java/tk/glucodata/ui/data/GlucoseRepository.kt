@@ -3525,7 +3525,7 @@ class GlucoseRepository(
         _wearDiagnosticInfo.value = WearDiagnosticInfo(
             phoneAppId = appId,
             phoneVersion = version,
-            mirrorPort = if (port.isNotBlank()) port else if (BuildConfig.DEBUG) "9113" else "8795",
+            mirrorPort = if (port.isNotBlank()) port else if (BuildConfig.isReleaseID == 1) "8795" else "9113",
             isReceiverServiceEnabled = isReceiverEnabled,
             reachableWearNodesCount = reachableNodesCount
         )

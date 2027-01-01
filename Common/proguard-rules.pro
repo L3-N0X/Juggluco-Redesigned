@@ -33,7 +33,16 @@
 #}
 
 
-# Called by name from MainActivity.onNewIntent, which is shared with the phone and can't see it.
+# Called by name, because the caller is shared by phone and watch and the class isn't.
 -keep class tk.glucodata.ui.WearComposeUiBridge {
     public static void requestReturnHome();
+}
+-keep class tk.glucodata.PhotoScan {
+    public static *** scan(tk.glucodata.MainActivity,int);
+}
+-keep class tk.glucodata.watchdrip {
+    public static *** set(boolean);
+}
+-keep class tk.glucodata.glucosecomplication.GlucoseValue {
+    public static *** updateall();
 }

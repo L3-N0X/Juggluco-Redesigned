@@ -128,4 +128,6 @@ Before finalizing UI or logic changes, always verify both Mobile and Wear OS bui
 cd Common/build/outputs/apk/wearLibre3SiDexGoogle/release2
 adb install-multiple -r *.apk baselineProfiles/0/*.dm
 ```
+The same goes for the phone (`assembleMobileLibre3SiDexGoogleRelease2`). A plain `Release` has another application id and would start as an empty second app. Minified builds rename what is only called by name: anything reached through `Class.forName(...).getMethod(...)` needs a `-keep` rule in `proguard-rules.pro`, or it silently stops working outside debug builds.
+
 `--ez debug_demo_data true` starts a debug build on made-up data, where logging an entry never reaches the real logbook.
