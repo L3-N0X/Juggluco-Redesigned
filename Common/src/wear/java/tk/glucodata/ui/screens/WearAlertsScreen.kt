@@ -185,7 +185,7 @@ fun WearAlertsScreen(
                 item {
                     TitleCard(
                         onClick = { if (!settings.syncFromPhone) onEditRule(rule.id) },
-                        title = { Text(rule.name, maxLines = 1) },
+                        title = { Text(rule.name, maxLines = 2) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
