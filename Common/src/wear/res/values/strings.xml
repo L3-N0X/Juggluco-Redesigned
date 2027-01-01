@@ -29,15 +29,15 @@
 <string name="default_wf_token" translatable="false">hYp+D3PbJnviufTMTvtiPPC+vQeCfJKHnZRz8OFAfH8=:MS4wLjA=</string>
 
 
-    <string name="wear_sensors_status_title">Sensors &amp; Status</string>
-    <string name="wear_scan_sensor">Scan Sensor</string>
+    <string name="wear_sensors_status_title">Sensors</string>
+    <string name="wear_scan_sensor">Scan sensor</string>
     <string name="wear_scan_or_pair_sensor">Scan or pair sensor</string>
     <string name="wear_no_active_sensor">No active sensor</string>
-    <string name="wear_sensor_days_remaining">%1$.1f d left</string>
+    <string name="wear_sensor_days_remaining">%1$.1f days left</string>
     <string name="wear_phone_connection">Phone connection</string>
-    <string name="wear_sync_with_phone">Sync with phone</string>
-    <string name="wear_phone_receiving">Receiving sensor data</string>
-    <string name="wear_phone_unavailable">Unavailable • Tap to retry</string>
+    <string name="wear_sync_with_phone">Sync now</string>
+    <string name="wear_phone_receiving">Receiving data</string>
+    <string name="wear_phone_unavailable">Not connected</string>
     <string name="wear_phone_no_link">No phone link</string>
     <string name="wear_sync_requested">Requesting fresh data…</string>
     <string name="wear_phone_sync_started">Phone sync requested</string>
@@ -48,14 +48,12 @@
     <string name="wear_ui_alerts">Alerts</string>
     <string name="wear_ui_voice">Voice</string>
     <string name="wear_ui_speak_readings">Speak readings</string>
-    <string name="wear_ui_appearance">Appearance</string>
     <string name="wear_ui_color">Color</string>
     <string name="wear_ui_display">Display</string>
     <string name="wear_ui_24h_clock">24-hour clock</string>
     <string name="wear_ui_nfc_sound">NFC sound</string>
     <string name="wear_ui_glucose_unit">Glucose Unit</string>
     <string name="wear_ui_complications">Complications</string>
-    <string name="wear_ui_watch_face">Watch Face</string>
     <string name="wear_ui_watch_face_desc">Add glucose complications via your watch face customization menu.</string>
     <string name="wear_ui_on">On</string>
     <string name="wear_ui_off">Off</string>
@@ -68,12 +66,9 @@
     <string name="wear_color_green">Green</string>
     <string name="wear_color_pink">Pink</string>
 
-    <string name="wear_ui_quick_log">Quick Log</string>
+    <string name="wear_ui_quick_log">Quick log</string>
     <string name="wear_ui_graph">Graph</string>
     <string name="wear_ui_sensors">Sensors</string>
-    <string name="wear_ui_trend_tap_for_graph">%1$s Trend • Tap for graph</string>
-    <string name="wear_ui_history_hours">History (%1$dh)</string>
-    <string name="wear_ui_now">NOW</string>
     <string name="wear_ui_hours_short">%1$dh</string>
     <string name="wear_ui_minutes_short">%1$dm</string>
     <string name="wear_ui_minutes_unit">min</string>
@@ -121,9 +116,8 @@
     <string name="wear_ui_more_options_hint">More options (schedule, sounds, delays) are in the phone app.</string>
     <string name="wear_ui_dismiss_named">Dismiss %1$s</string>
     <string name="wear_ui_just_now">just now</string>
-    <string name="wear_ui_mins_ago">%1$dm ago</string>
-    <string name="wear_ui_hours_ago">%1$dh ago</string>
+    <string name="wear_ui_mins_ago">%1$d min ago</string>
+    <string name="wear_ui_hours_ago">%1$d h ago</string>
     <string name="wear_ui_delta">Δ %1$s</string>
-    <string name="wear_ui_unit_and_subtitle">%1$s • %2$s</string>
 
 </resources>

@@ -16,7 +16,9 @@
 - **One editor:** `ui/components/LogEntryEditor.kt` is a full-screen editor in its own window (so it also opens above the logbook sheet). It handles new entries, edits and deletes; list rows and graph markers open it on tap instead of carrying edit/delete icons.
 - **Built around real usage:** carbs + bolus sit side by side and save together at one timestamp; basal and finger-pricks are one tap away. When basal is usually taken around the current time, the usual dose is offered as a one-tap chip.
 - **No fixed presets:** quick values and note suggestions come from the user's own history (computed on `Dispatchers.Default`). Never add hardcoded amounts.
-- **Wear keeps the dial** (`WearQuickLogScreen`), tinted with the same type colors and starting from the last logged amount.
+- **Wear: pick a label, then dial it.** The home screen offers the two labels used most (`WearQuickLogRow`), "More" lists every label with its last entry (`WearQuickLogScreen`), and both open the dial (`WearQuickLogDialScreen`, route `log/{label index}`). Anything that can be logged goes through the native label index, so custom labels need no special case.
+- **The dial is grabbed, not spun** (`WearQuickLogDial`): the knob stays under the finger, a tap on the ring brings it there, quick movements land on round amounts and slow ones go step by step; the crown and a vertical drag inside the ring go one step at a time. No plus/minus buttons. A swipe across the ring still closes the screen, so only touches along it are consumed.
+- **Scale and step come from the user's entries** (`dialSpec`): the smallest scale that covers the usual amounts, widened once the end is reached. It starts at the last logged amount, a finger-prick at the current reading.
 
 ## Logbook Labels
 - **Full name + short name:** native keeps a label's name in a `char[12]` of the mmapped `settings.dat`, read by the classic view, Garmin, Nightscout and every mirroring Juggluco. That field stays and holds the **short name** (≤ 11 bytes of *modified* UTF-8, an emoji takes 6). The full name, of any length (`LabelNames.MAX_NAME_LENGTH`, 64, never noticeable), lives in `ui/data/LabelNames.kt` next to the short name it was saved with and only applies while native still holds that short name, so a rename made elsewhere shows up instead of being covered.
@@ -34,6 +36,8 @@
 - **One curve per sensor:** `GraphRenderData.streamCurves`. An older sensor is muted only where a newer one was measuring too.
 - **Readings come from the sensor streams:** `GlucoseRepository.loadRecentReadings` rereads the last hours of the active sensors. Never append `Natives.lastglucose()` to the history: it has no sensor index and may be calibrated, which cut and dimmed the whole curve.
 - **The grid is counted from local midnight**, and entries are clustered independently of the window's edges, so nothing regroups while panning.
+- **Wear draws a thinned curve** (`WearSeries.thinned`): the lowest and the highest reading of each time bucket, so every peak and low stays while noise below a pixel goes. Inspecting by tap or crown still uses every reading. `panOffset` is read only while drawing, never in composition.
+- **Wear's header says what is on screen:** the current reading with its age, the span scrolled back to, or the inspected reading. There is no "now" button or label: swiping forward, tapping the selected range again or reopening the graph leads back.
 
 ---
 
@@ -117,3 +121,11 @@ Before finalizing UI or logic changes, always verify both Mobile and Wear OS bui
 # Wear OS target compilation
 ./gradlew compileWearLibre3SiDexGoogleDebugSources
 ```
+
+**Never judge the watch's speed on a debug build, and don't leave one on a watch that is worn.** Android doesn't compile a debuggable app ahead of time, and interpreted Compose on a 32-bit watch means a start frozen for two seconds and stuttering lists. `Release2` has the same application id and signature, installs over the debug build, and is what belongs on the watch; the `.dm` file carries the profile it is compiled with at install:
+```bash
+./gradlew assembleWearLibre3SiDexGoogleRelease2
+cd Common/build/outputs/apk/wearLibre3SiDexGoogle/release2
+adb install-multiple -r *.apk baselineProfiles/0/*.dm
+```
+`--ez debug_demo_data true` starts a debug build on made-up data, where logging an entry never reaches the real logbook.

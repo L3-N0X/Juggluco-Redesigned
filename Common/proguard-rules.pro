@@ -32,3 +32,8 @@
 #	void summaryready() ;
 #}
 
+
+# Called by name from MainActivity.onNewIntent, which is shared with the phone and can't see it.
+-keep class tk.glucodata.ui.WearComposeUiBridge {
+    public static void requestReturnHome();
+}

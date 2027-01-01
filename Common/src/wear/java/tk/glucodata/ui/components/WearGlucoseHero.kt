@@ -1,23 +1,17 @@
 package tk.glucodata.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +29,7 @@ import tk.glucodata.ui.model.GlucoseUnit
 import tk.glucodata.ui.model.TrendArrow
 import tk.glucodata.ui.theme.LocalClinicalColors
 import tk.glucodata.ui.theme.LocalLogbookColors
+import kotlin.math.roundToInt
 
 @Composable
 fun WearGlucoseHero(
@@ -68,8 +63,8 @@ fun WearGlucoseHero(
             val diff = currentReading.valueMgDl - deltaReference.reading.valueMgDl
             val prefix = if (diff > 0) "+" else ""
             when (unit) {
-                GlucoseUnit.MG_DL -> "$prefix${diff.toInt()}"
-                GlucoseUnit.MMOL_L -> "$prefix${String.format(java.util.Locale.US, "%.1f", unit.toDisplay(diff))}"
+                GlucoseUnit.MG_DL -> "$prefix${diff.roundToInt()}"
+                GlucoseUnit.MMOL_L -> "$prefix${String.format(java.util.Locale.getDefault(), "%.1f", unit.toDisplay(diff))}"
             }
         } else null
     }
@@ -126,19 +121,12 @@ fun WearGlucoseHero(
             horizontalArrangement = Arrangement.Center
         ) {
             if (deltaText != null && !isStale) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.wear_ui_delta, deltaText.orEmpty()),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.wear_ui_delta, deltaText),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Spacer(modifier = Modifier.width(6.dp))
             }
 

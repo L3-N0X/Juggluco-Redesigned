@@ -410,7 +410,7 @@ buildTypes {
         }
         release2 {
          manifestPlaceholders["requireWatch"] = "false"
-         manifestPlaceholders["debuggable"] = "true"
+         manifestPlaceholders["debuggable"] = "false"
             versionNameSuffix 'release2'
         applicationIdSuffix ".debug"
 
