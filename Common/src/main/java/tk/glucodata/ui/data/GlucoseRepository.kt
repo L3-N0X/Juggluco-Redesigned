@@ -193,7 +193,10 @@ class GlucoseRepository(
             val bundle = DebugDemoData.generate(_range.value)
             _currentReading.value = bundle.currentReading
             publishReadings(bundle.readings)
-            _logs.value = bundle.logs
+            // The labels are the real ones, which takes the native library to be there.
+            while (!Applic.Nativesloaded) delay(50)
+            val labels = currentLabels()
+            _logs.value = bundle.logs.map { it.copy(nativeLabel = labels.labelFor(it.type)) }
             publishSensors(bundle.sensors, bundle.sensorDetails)
             _previousSensors.value = bundle.previousSensors
             _insulinOnboardEnabled.value = true
@@ -3522,7 +3525,7 @@ class GlucoseRepository(
         _wearDiagnosticInfo.value = WearDiagnosticInfo(
             phoneAppId = appId,
             phoneVersion = version,
-            mirrorPort = if (port.isNotBlank()) port else if (BuildConfig.DEBUG) "9113" else "8795",
+            mirrorPort = if (port.isNotBlank()) port else if (BuildConfig.isReleaseID == 1) "8795" else "9113",
             isReceiverServiceEnabled = isReceiverEnabled,
             reachableWearNodesCount = reachableNodesCount
         )
@@ -4226,6 +4229,9 @@ class GlucoseRepository(
      * a single reading arrives was by far the most expensive thing this class did.
      */
     private fun recalculateStats() {
+        // No statistics on the watch, and sorting days of readings into a profile for nobody is one
+        // of the more expensive things this does there.
+        if (Applic.isWearable) return
         val all = _readings.value
         val period = _statsPeriod.value
         val range = _range.value

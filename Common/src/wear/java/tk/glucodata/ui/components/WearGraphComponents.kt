@@ -1,23 +1,23 @@
 package tk.glucodata.ui.components
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ButtonDefaults
@@ -33,81 +33,68 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/**
+ * What the graph is showing right now: an inspected reading and its time, the hours scrolled back
+ * to, or the current reading and its age.
+ */
 @Composable
 internal fun WearGraphHeader(
     selectedPoint: GlucosePoint?,
+    currentReading: GlucosePoint?,
     unit: GlucoseUnit,
-    selectedHours: Int,
-    windowEnd: Long,
-    isLive: Boolean,
-    clinicalColors: ClinicalColors,
-    onNow: () -> Unit
+    /** Start and end of the window while it is scrolled back, null while it ends at now. */
+    window: LongRange?,
+    clinicalColors: ClinicalColors
 ) {
-    // The formatted timestamp is the only thing here that is not cheap, and the header recomposes
-    // whenever the inspected point or the settled window changes - so memoise it rather than
-    // allocating a Date and running a SimpleDateFormat on every pass.
-    val subtitle = remember(selectedPoint?.timestamp, windowEnd, isLive) {
-        val stamp = when {
-            selectedPoint != null -> selectedPoint.timestamp
-            !isLive -> windowEnd
-            else -> 0L
-        }
-        if (stamp <= 0L) null else timeLabel(stamp)
-    }
-
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
-            .padding(top = 18.dp, bottom = 2.dp),
-        contentAlignment = Alignment.Center
+            .height(42.dp)
+            .padding(top = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
     ) {
-        if (selectedPoint != null) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = selectedPoint.formatted(unit),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = glucoseStatusColor(selectedPoint.status, clinicalColors)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.wear_ui_unit_and_subtitle, unit.symbol, subtitle.orEmpty()),
-                    fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = if (isLive) {
-                        stringResource(R.string.wear_ui_history_hours, selectedHours)
-                    } else {
-                        subtitle.orEmpty()
+        when {
+            selectedPoint != null -> HeaderReading(
+                value = selectedPoint.formatted(unit),
+                color = glucoseStatusColor(selectedPoint.status, clinicalColors),
+                detail = remember(selectedPoint.timestamp) { timeLabel(selectedPoint.timestamp) }
+            )
+            window != null -> Text(
+                text = remember(window) { windowLabel(window) },
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            currentReading != null -> {
+                val age = rememberReadingAge(currentReading.timestamp)
+                HeaderReading(
+                    value = currentReading.formatted(unit),
+                    color = if (age.isStale) MaterialTheme.colorScheme.onSurfaceVariant
+                    else glucoseStatusColor(currentReading.status, clinicalColors),
+                    detail = when {
+                        age.minutes < 1 -> stringResource(R.string.wear_ui_just_now)
+                        age.minutes < 60 -> stringResource(R.string.wear_ui_mins_ago, age.minutes)
+                        else -> stringResource(R.string.wear_ui_hours_ago, age.minutes / 60)
                     },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    struckThrough = age.isStale
                 )
-                if (!isLive) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.wear_ui_now),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .clickable(role = Role.Button, onClick = onNow)
-                    )
-                }
             }
         }
     }
+}
+
+@Composable
+private fun HeaderReading(value: String, color: Color, detail: String, struckThrough: Boolean = false) {
+    Text(
+        text = value,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.Bold,
+        color = color,
+        textDecoration = if (struckThrough) TextDecoration.LineThrough else null
+    )
+    Spacer(modifier = Modifier.width(6.dp))
+    Text(text = detail, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 private val TIME_RANGE_HOURS = intArrayOf(1, 3, 6, 12)
@@ -122,6 +109,13 @@ private val headerTimeFormatter = SimpleDateFormat("HH:mm", Locale.getDefault())
 
 private fun timeLabel(timestamp: Long): String = headerTimeFormatter.format(Date(timestamp))
 
+/** "14:05 – 17:05", with the day in front once the window starts before today. */
+private fun windowLabel(window: LongRange): String {
+    val times = "${timeLabel(window.first)} – ${timeLabel(window.last)}"
+    if (DateUtils.isToday(window.first)) return times
+    return "${SimpleDateFormat("EEE", Locale.getDefault()).format(Date(window.first))} $times"
+}
+
 @Composable
 internal fun WearTimeRangeSelector(
     selectedHours: Int,
@@ -130,17 +124,17 @@ internal fun WearTimeRangeSelector(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            // Low on a round screen, so the row has to be narrower than the graph above it.
+            .padding(start = 22.dp, end = 22.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         for (hours in TIME_RANGE_HOURS) {
             WearTimeRangePill(
                 hours = hours,
                 isSelected = selectedHours == hours,
-                onClick = { onSelected(hours) }
+                onClick = { onSelected(hours) },
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -150,10 +144,13 @@ internal fun WearTimeRangeSelector(
 private fun WearTimeRangePill(
     hours: Int,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     CompactButton(
         onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(0.dp),
         colors = if (isSelected) {
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
@@ -169,7 +166,10 @@ private fun WearTimeRangePill(
         Text(
             text = stringResource(R.string.wear_ui_hours_short, hours),
             fontSize = 13.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }

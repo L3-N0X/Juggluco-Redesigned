@@ -167,7 +167,7 @@
   <string name="lowglucose">" Niedriger Glukosewert!"</string>
   <string name="highglucose">" Hoher Glukosewert!"</string>
   <string name="sendto">Senden an</string>
-  <string name="resenddata">Daten erneut senden</string>
+  <string name="resenddata">Erneut senden</string>
   <string name="minimum">Minimum</string>
   <string name="minuteddeactivated">Minuten deaktiviert:</string>
   <string name="duractionsec">Dauer (Sek.):</string>
@@ -374,13 +374,13 @@
  <string name="last">"Letzte: "</string>
  <string name="bloodafter">"Nur Glukosewerte hinzufügen ab:"</string>
 <string name="specifyblood">Zuerst das Etikett für Blutzucker angeben"</string>
-<string name="meterlist">"Blutzuckermessgeräte"</string>
+<string name="meterlist">Messgeräte</string>
 <string name="finddevices">"Geräte suchen"</string>
 <string name="nonewdata">"Keine neuen Daten"</string>
 <string name="newdata">"Neue Daten"</string>
 <string name="isconnected">Verbunden</string>
 <string name="isdisconnected">Getrennt</string>
-<string name="phone">Telephon</string>
+<string name="phone">Telefon</string>
 <string name="watch">Uhr</string>
 <string name="directsensor">Direkte Sensor-</string>
 <string name="enternums">Mengen eingeben auf</string>
@@ -461,9 +461,9 @@
 <string name="rotateText">Text drehen</string>
 
     <string name="mirror_transport">Verbindungsmethode:</string>
-    <string name="transport_automatic">Automatisch</string>
+    <string name="transport_automatic">Auto</string>
     <string name="transport_tcp">TCP/IP</string>
-    <string name="transport_bluetooth">Direkte Bluetooth</string>
+    <string name="transport_bluetooth">Bluetooth</string>
     <string name="transport_messages">Messages</string>
 <string name="transport_needs_label">Direktes Bluetooth und Messages benötigen ein Etikett</string>
 <string name="transport_needs_password">Direktes Bluetooth benötigt ein passwort</string>
@@ -606,7 +606,7 @@
     <string name="realtime_stream">Echtzeit-Stream</string>
     <string name="sensor_history">Sensorverlauf</string>
     <string name="kpi_average_glucose">Durchschnittsglukose</string>
-    <string name="kpi_gmi">GMI (geschätzter HbA1c)</string>
+    <string name="kpi_gmi">GMI (≈ HbA1c)</string>
     <string name="kpi_cv">Variabilität (CV)</string>
     <string name="kpi_active_time">Aktive CGM-Zeit</string>
     <string name="target_average_sub">Zielwert: &lt; %s</string>
@@ -947,7 +947,7 @@
     <string name="sensor_scan_pair_title">Neuen Sensor scannen oder koppeln</string>
     <string name="sensor_scan_pair_desc">Halte das Telefon direkt an den Sensor oder kopple es per Bluetooth</string>
     <string name="sensor_scan_start">Sensor scannen / starten</string>
-    <string name="sensor_connected_streaming">Verbunden &amp; Streaming</string>
+    <string name="sensor_connected_streaming">Empfängt Werte</string>
     <string name="sensor_bluetooth_connected">Bluetooth verbunden</string>
     <string name="sensor_reading_at">Messwert: %1$s</string>
     <plurals name="sensor_warmup_minutes_remaining"><item quantity="one">Sensor-Aufwärmphase: %d Min. verbleibend</item><item quantity="other">Sensor-Aufwärmphase: %d Min. verbleibend</item></plurals>
@@ -1047,7 +1047,7 @@
     <string name="log_value_amount">Menge</string>
     <string name="log_note_example">Notiz (z. B. Haferflocken, Salat, Training)</string>
 
-    <string name="sensor_status_connected_streaming">Verbunden &amp; Streaming</string>
+    <string name="sensor_status_connected_streaming">Empfängt Werte</string>
     <string name="sensor_status_connected">Verbunden</string>
     <string name="sensor_status_connecting">Verbindung wird hergestellt</string>
     <string name="sensor_status_warming_up">Aufwärmphase</string>
@@ -1137,19 +1137,19 @@
     <string name="target_range_consensus">Der Konsens-Zielbereich liegt bei %1$s - %2$s %3$s mit einem Ziel von &gt;70%% Zeit im Zielbereich.</string>
     <string name="alert_threshold_ignored">Wird ignoriert, solange der Glukosewert %1$s %2$s %3$s liegt</string>
     <string name="alert_never_fires">Dieser Alarm wird nie ausgelöst</string>
-    <string name="alert_forecast"> in %1$d Min.</string>
+    <string name="alert_forecast">" in %1$d Min."</string>
     <string name="alert_trigger_below">Unter %1$s</string>
     <string name="alert_trigger_above">Über %1$s</string>
     <string name="alert_trigger_falling">Fällt %1$s %2$s/Min. oder schneller</string>
     <string name="alert_trigger_rising">Steigt %1$s %2$s/Min. oder schneller</string>
-    <string name="alert_trigger_under"> unter %1$s</string>
-    <string name="alert_trigger_over"> über %1$s</string>
+    <string name="alert_trigger_under">" unter %1$s"</string>
+    <string name="alert_trigger_over">" über %1$s"</string>
     <string name="alert_trigger_signal_loss">Kein Messwert für %1$s</string>
     <string name="alert_channel_title">Glukosealarme</string>
     <string name="alert_channel_description">Alarme für niedrige, hohe und trendbedingte Werte sowie Signalverlust. Ton und Vibration werden durch jeden Alarm gesteuert.</string>
     <string name="alert_detail_below">Unter %1$s %2$s</string>
     <string name="alert_detail_above">Über %1$s %2$s</string>
-    <string name="alert_detail_within"> innerhalb von %1$d Min.</string>
+    <string name="alert_detail_within">" innerhalb von %1$d Min."</string>
     <string name="alert_detail_falling">Fällt %1$s %2$s/Min. oder schneller</string>
     <string name="alert_detail_rising">Steigt %1$s %2$s/Min. oder schneller</string>
     <string name="alert_detail_signal_loss">Kein Messwert für %1$d Min.</string>
@@ -1202,8 +1202,8 @@
     <string name="loc_alert_snoozed">Schlummernd</string>
     <string name="loc_until_time">Bis %1$s</string>
     <string name="loc_alert_trigger_section">Auslöser</string>
-    <string name="loc_alert_at_or_below">Alarm bei %1$s oder darunter</string>
-    <string name="loc_alert_at_or_above">Alarm bei %1$s oder darüber</string>
+    <string name="loc_alert_at_or_below">Alarm ab</string>
+    <string name="loc_alert_at_or_above">Alarm ab</string>
     <string name="loc_alert_predictive">Vorausschauend</string>
     <string name="loc_alert_predictive_within">Alarmiert auch, wenn der Trend den Wert innerhalb von %1$d Min. erreicht</string>
     <string name="loc_alert_current_value_only">Nur der aktuelle Wert zählt</string>
@@ -1231,7 +1231,7 @@
     <string name="loc_alert_sound_delay">Zeit vom Alarm bis zum Ton</string>
     <string name="loc_alert_override_dnd">Nicht-stören-Modus übergehen</string>
     <string name="loc_alert_override_dnd_desc">Klingelt und vibriert auch im Silent-Modus oder bei „Nicht stören“</string>
-    <string name="loc_alert_override_dnd_needed"> (Zugriff auf „Nicht stören“ erforderlich)</string>
+    <string name="loc_alert_override_dnd_needed">" (Zugriff auf „Nicht stören“ erforderlich)"</string>
     <string name="loc_alert_behavior">Verhalten</string>
     <string name="loc_alert_repeat">Wiederholen</string>
     <string name="loc_alert_repeat_desc">Alarmiert während der gesamten Bedingung alle %1$s erneut</string>
@@ -1262,7 +1262,7 @@
     <string name="loc_schedule_all_day">Ganztägig</string>
     <string name="loc_schedule_around_clock">Rund um die Uhr aktiv</string>
     <string name="loc_schedule_window">Aktiv %1$s - %2$s</string>
-    <string name="loc_schedule_overnight"> (über Nacht)</string>
+    <string name="loc_schedule_overnight">" (über Nacht)"</string>
     <string name="loc_from">Von</string>
     <string name="loc_until">Bis</string>
     <string name="loc_active_from">Aktiv von</string>
@@ -1427,7 +1427,7 @@
     <string name="loc_alert_default_going_low">Tiefwert in nächster Zeit</string>
     <string name="loc_alert_default_going_high">Hochwert in nächster Zeit</string>
     <string name="loc_alarm_stream">Wecker</string>
-    <string name="loc_alarm_notification_stream">Benachrichtigung</string>
+    <string name="loc_alarm_notification_stream">Hinweis</string>
     <string name="loc_alarm_media_stream">Medien</string>
     <string name="loc_alarm_desc_alarm">Wecklautstärke; spielt im Vibrationsmodus wie ein Wecker</string>
     <string name="loc_alarm_desc_notification">Benachrichtigungslautstärke; im Silent- und Vibrationsmodus stummgeschaltet</string>
@@ -1477,8 +1477,8 @@
     <string name="loc_phone_sensor_stream_desc">Telefon verbindet sich mit dem Sensor und streamt Daten an die Uhr</string>
     <string name="loc_enter_insulin_meals_watch">Insulindosen und Mahlzeiten auf der Uhr eingeben</string>
     <string name="loc_enter_amounts_phone">Mengen auf dem Telefon eingeben</string>
-    <string name="loc_init_app">App initialisieren</string>
-    <string name="loc_defaults">Standards</string>
+    <string name="loc_init_app">Initialisieren</string>
+    <string name="loc_defaults">Standard</string>
     <string name="loc_init_watch_app">Watch-App wird initialisiert…</string>
     <string name="loc_trigger_watch_sync">Sync mit der Uhr wird ausgelöst…</string>
     <string name="loc_reset_watch_defaults">Uhr-Einstellungen auf Standards zurücksetzen</string>
@@ -1504,9 +1504,9 @@
     <string name="loc_data_privacy_info">Juggluco speichert alle Sensordaten lokal in performanten binären Datenbankdateien auf dem internen Speicher. Gesundheitsdaten verlassen dein Telefon nur, wenn du dies ausdrücklich einrichtest.</string>
     <string name="loc_nfc_scanner_options">NFC-Scanner-Optionen</string>
     <string name="loc_hardware_protocols">Protokolle für die Hardwareanbindung</string>
-    <string name="loc_nfc_activation">NFC-Sensoraktivierung: </string>
+    <string name="loc_nfc_activation">"NFC-Sensoraktivierung: "</string>
     <string name="loc_nfc_activation_desc">Halte das Telefon an den Sensor, um die Aufwärmphase zu starten und Verschlüsselungsschlüssel zu übertragen.</string>
-    <string name="loc_ble_heading">Bluetooth Low Energy (BLE): </string>
+    <string name="loc_ble_heading">"Bluetooth Low Energy (BLE): "</string>
     <string name="loc_ble_desc">Kontinuierliche Messwerte werden direkt von Juggluco minütlich entschlüsselt, ohne erneut zu scannen.</string>
     <string name="loc_nfc_troubleshoot">Wenn NFC-Scans nicht erfasst werden, prüfe, ob NFC in den Android-Systemeinstellungen aktiviert ist, und entferne dicke Metallhüllen, die die interne Antenne abschirmen könnten.</string>
     <string name="loc_local_app_broadcasts">Lokale App-Broadcasts</string>
@@ -2220,7 +2220,7 @@
     <string name="metrics_guide_title">Kennzahlen-Übersicht</string>
     <string name="sensor_nfc_always_ready_title">Smartphone an Libre-Sensor halten</string>
     <string name="sensor_nfc_always_ready_desc">NFC ist automatisch aktiv, solange Juggluco geöffnet ist. Halte die Rückseite einfach an einen Libre-Sensor.</string>
-    <string name="sensor_scan_qr_button">QR- oder Barcode scannen</string>
+    <string name="sensor_scan_qr_button">Code scannen</string>
     <string name="sensor_scan_qr_desc">Für Dexcom G7, SiBionics, Accu-Chek SmartGuide und CareSens Air</string>
     <string name="sensor_primary_label">Primär</string>
     <string name="sensor_secondary_label">Zweitsensor</string>
@@ -2240,7 +2240,7 @@
     <string name="action_undo">Rückgängig</string>
     <string name="calibration_warning_sensor_error">Dieser Sensor meldet derzeit einen Fehler. Warte auf stabile Messwerte vor der Kalibrierung.</string>
     <string name="calibration_warning_trend">Dein Glukosewert ändert sich schnell. Kalibrierungen sind bei stabilem Trend am genauesten.</string>
-    <string name="settings_group_meters_desc">Messwerte von einem Bluetooth-Blutzuckermessgerät importieren</string>
+    <string name="settings_group_meters_desc">Blutzuckerwerte per Bluetooth übernehmen</string>
     <string name="log_entry_high_dose_title">Ungewöhnlich hohe Dosis</string>
     <string name="log_entry_high_dose_body">Möchtest du wirklich %1$s eintragen?</string>
     <string name="date_navigated_clamped">Früheste verfügbare Daten: %1$s</string>
@@ -2304,5 +2304,55 @@
     <string name="home_totals_today_label">Heute gesamt</string>
     <string name="target_slider_low_desc">Niedrig unter %1$s</string>
     <string name="target_slider_high_desc">Hoch über %1$s</string>
+
+    <!-- Glucose meters and Nightscout uploader -->
+    <string name="meters_enable">Bluetooth-Messgeräte</string>
+    <string name="meters_enable_desc">Nur nötig, wenn du ein Messgerät nutzt</string>
+    <string name="meters_off_info">Nur nötig, wenn du Fingerstich-Messungen mit einem Bluetooth-Messgerät machst. Wer nur einen Sensor nutzt, kann das ausgeschaltet lassen.</string>
+    <string name="meters_static_info">In dieser Version sind die Einträge unveränderlich, daher können keine Werte von einem Messgerät übernommen werden.</string>
+    <string name="meters_section_feature">Funktion</string>
+    <string name="meters_section_add">Messgerät hinzufügen</string>
+    <string name="meters_section_yours">Deine Messgeräte</string>
+    <string name="meters_find_desc">Schalte das Messgerät ein und halte es während der Suche in der Nähe.</string>
+    <string name="meters_none">Noch keine Messgeräte. Starte die Suche, um eins hinzuzufügen.</string>
+    <string name="meters_bonded">Gekoppelt</string>
+    <string name="meters_not_bonded">Nicht gekoppelt</string>
+    <string name="meters_was_bonded">War gekoppelt</string>
+    <string name="meters_was_not_bonded">War nicht gekoppelt</string>
+    <string name="meters_not_connected">Nicht verbunden</string>
+    <string name="meters_all_readings">Alle Messwerte</string>
+    <string name="meters_pick_date">Datum wählen</string>
+    <string name="meters_searching">Suche nach Messgeräten…</string>
+    <string name="meters_search_stopped">Die Suche wurde beendet.</string>
+    <string name="meters_search_again">Erneut suchen</string>
+    <string name="meters_unsupported">Dieses Gerät kann nicht nach Messgeräten suchen.</string>
+    <string name="loc_uploader_server">Nightscout-Server</string>
+    <string name="loc_uploader_url_label">Nightscout-URL</string>
+    <string name="loc_uploader_url_help">Adresse deiner Seite, zum Beispiel https://nightscout.example.com</string>
+    <string name="loc_uploader_configured_url">Lädt hoch zu %1$s</string>
+    <string name="loc_uploader_url_invalid">Gib eine Adresse mit http:// oder https:// ein</string>
+    <string name="loc_uploader_secret_help">Das api_secret aus den Zugangseinstellungen von Nightscout</string>
+    <string name="loc_uploader_active_desc">Glukosewerte im Hintergrund zu Nightscout hochladen</string>
+    <string name="loc_uploader_v3">V3-API verwenden</string>
+    <string name="loc_uploader_v3_desc">Über die neueren V3-Endpunkte von Nightscout hochladen; das api_secret braucht dafür Berechtigungen</string>
+    <string name="loc_uploader_treatments">Behandlungen</string>
+    <string name="loc_uploader_treatments_desc">Eingetragene Kohlenhydrate und Insulindosen als Nightscout-Behandlungen hochladen</string>
+    <string name="loc_uploader_label_mapping">Label-Zuordnung</string>
+    <string name="loc_uploader_label_mapping_desc">Lege fest, was deine Tagebuch-Labels in Nightscout bedeuten</string>
+    <string name="loc_uploader_label_unset">Nicht festgelegt</string>
+    <string name="loc_uploader_weight">Multiplizieren mit</string>
+    <string name="loc_uploader_status">Status</string>
+    <string name="loc_uploader_actions">Aktionen</string>
+    <string name="loc_uploader_test">Testen</string>
+    <string name="loc_uploader_testing">Teste…</string>
+    <string name="loc_uploader_test_ok">Nightscout hat die Verbindung akzeptiert</string>
+    <string name="loc_uploader_sendnow">Jetzt senden</string>
+    <string name="loc_uploader_resend_desc">Vergisst, was bereits hochgeladen wurde, und sendet alles noch einmal</string>
+    <string name="loc_uploader_resend_confirm">Bereits hochgeladene Daten werden erneut gesendet. Dadurch können in Nightscout Duplikate entstehen.</string>
+    <string name="loc_uploader_resend_done">Alles wird erneut gesendet</string>
+    <string name="loc_uploader_saved">Uploader-Einstellungen gespeichert</string>
+    <string name="loc_uploader_secret_invalid">Das api_secret darf keine Leerzeichen oder ungewöhnlichen Zeichen enthalten</string>
+    <string name="loc_uploader_info">Messwerte werden im Hintergrund hochgeladen, sobald sie eintreffen, rückwirkend bis zu einem Monat. Hochgeladen wird nur, solange der Uploader aktiv ist; ein Test sendet keine Glukosedaten.</string>
+    <string name="loc_mirror_bluetooth_status">Bluetooth-Mirror: %1$s</string>
 </resources>
 

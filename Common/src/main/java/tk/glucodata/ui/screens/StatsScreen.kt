@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -69,7 +70,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -78,6 +78,8 @@ import kotlinx.coroutines.withContext
 import tk.glucodata.Applic
 import tk.glucodata.Natives
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveButtonRow
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.graph.AgpGraph
 import tk.glucodata.ui.model.GlucoseRange
@@ -309,10 +311,7 @@ fun StatsScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+            AdaptiveButtonRow(modifier = Modifier.fillMaxWidth(), spacing = 10.dp) {
                 Button(
                     onClick = {
                         if (Applic.Nativesloaded && Natives.getusexdripwebserver()) {
@@ -321,7 +320,6 @@ fun StatsScreen(
                             showWebServerActivationDialog = true
                         }
                     },
-                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     shape = CircleShape
                 ) {
@@ -329,15 +327,12 @@ fun StatsScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.btn_web_report),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
 
                 OutlinedButton(
                     onClick = onExportData,
-                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                     shape = CircleShape
                 ) {
@@ -345,9 +340,7 @@ fun StatsScreen(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.btn_export_data),
-                        style = MaterialTheme.typography.labelLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
@@ -443,7 +436,7 @@ private fun ClinicalKpiCards(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             val unitLabel = stringResource(unit.labelRes)
@@ -453,7 +446,7 @@ private fun ClinicalKpiCards(
                 subtitle = stringResource(R.string.target_average_sub, unit.format(GOAL_AVERAGE_MGDL)),
                 valueColor = avgColor,
                 onClick = onOpenGuide,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             KpiTile(
                 title = stringResource(R.string.kpi_gmi),
@@ -466,11 +459,11 @@ private fun ClinicalKpiCards(
                 subtitle = stringResource(R.string.target_gmi_sub),
                 valueColor = gmiColor,
                 onClick = onOpenGuide,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             KpiTile(
@@ -479,7 +472,7 @@ private fun ClinicalKpiCards(
                 subtitle = stringResource(R.string.target_cv_sub),
                 valueColor = cvColor,
                 onClick = onOpenGuide,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
             KpiTile(
                 title = stringResource(R.string.kpi_active_time),
@@ -487,7 +480,7 @@ private fun ClinicalKpiCards(
                 subtitle = stringResource(R.string.target_active_sub),
                 valueColor = activeColor,
                 onClick = onOpenGuide,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
     }
@@ -511,26 +504,20 @@ private fun KpiTile(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = valueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = valueColor
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                color = MaterialTheme.colorScheme.outline
             )
         }
     }
@@ -759,10 +746,7 @@ private fun AgpLegend() {
     val iqrColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.65f) else Color(0xFF3B82F6).copy(alpha = 0.58f)
     val outerColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.28f) else Color(0xFF60A5FA).copy(alpha = 0.28f)
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceAround
-    ) {
+    SpreadRow(modifier = Modifier.fillMaxWidth()) {
         // Line swatch for 50% median curve
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(

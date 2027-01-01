@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import tk.glucodata.ui.model.GlucosePoint
 import tk.glucodata.ui.model.GlucoseStatus
 
@@ -32,7 +33,8 @@ internal class WearSeries(
     val times: LongArray,
     val values: FloatArray,
     /** Ordinal of [GlucoseStatus] per point. */
-    val statuses: ByteArray
+    val statuses: ByteArray,
+    private val breaks: BooleanArray? = null
 ) {
     val size: Int get() = times.size
     val isEmpty: Boolean get() = times.isEmpty()
@@ -74,6 +76,46 @@ internal class WearSeries(
         return result
     }
 
+    /** Whether readings are missing right before [index], so the curve must not be joined there. */
+    fun startsSegment(index: Int): Boolean =
+        index == 0 || (breaks?.get(index) ?: (times[index] - times[index - 1] > GAP_MILLIS))
+
+    /**
+     * The same curve with no more points than a watch can show: of every [bucketMillis] only the
+     * lowest and the highest reading are kept. So no peak and no low is ever smoothed away, while
+     * the noise between them, smaller than a pixel, is not drawn at all. Both ends of every segment
+     * stay too, and the buckets are counted from the epoch, so the shape doesn't change while panning.
+     */
+    fun thinned(bucketMillis: Long): WearSeries {
+        if (size <= 2 || bucketMillis <= 0L) return this
+        val keep = BooleanArray(size)
+        var start = 0
+        while (start < size) {
+            val bucket = times[start] / bucketMillis
+            var end = start + 1
+            while (end < size && times[end] / bucketMillis == bucket && !startsSegment(end)) end++
+            var low = start
+            var high = start
+            for (i in start until end) {
+                if (values[i] < values[low]) low = i
+                if (values[i] > values[high]) high = i
+            }
+            keep[low] = true
+            keep[high] = true
+            if (startsSegment(start)) keep[start] = true
+            if (end == size || startsSegment(end)) keep[end - 1] = true
+            start = end
+        }
+        val kept = (0 until size).filter { keep[it] }
+        return WearSeries(
+            times = LongArray(kept.size) { times[kept[it]] },
+            values = FloatArray(kept.size) { values[kept[it]] },
+            statuses = ByteArray(kept.size) { statuses[kept[it]] },
+            // Points are further apart now, so where the real gaps are has to be written down.
+            breaks = BooleanArray(kept.size) { startsSegment(kept[it]) }
+        )
+    }
+
     fun statusAt(index: Int): GlucoseStatus = STATUS_BY_ORDINAL[statuses[index].toInt()]
 
     /**
@@ -87,6 +129,15 @@ internal class WearSeries(
     )
 
     companion object {
+        /** Readings further apart than this are not joined: the sensor was not there in between. */
+        private const val GAP_MILLIS = 25 * 60 * 1000L
+
+        /** About this many points make up a curve across the watch, one every few pixels. */
+        private const val CURVE_POINTS = 60
+
+        /** The bucket for [thinned] when [hours] fill the width of the graph. */
+        fun bucketFor(hours: Int): Long = hours * 3_600_000L * 2 / CURVE_POINTS
+
         val Empty = WearSeries(LongArray(0), FloatArray(0), ByteArray(0))
 
         private val STATUS_BY_ORDINAL: Array<GlucoseStatus> = GlucoseStatus.entries.toTypedArray()
@@ -177,22 +228,12 @@ internal class WearSeries(
 }
 
 /**
- * A built series, tagged with the exact readings list and window it came from.
+ * A built series, tagged with the exact readings list it came from.
  *
  * Keyed on identity rather than equality on purpose: the repository publishes a fresh list only
  * when a reading genuinely changed, so identity is both a correct key and a field comparison.
  */
-private class CachedSeries(
-    val source: List<GlucosePoint>,
-    val windowMillis: Long,
-    val series: WearSeries
-) {
-    fun matches(readings: List<GlucosePoint>, windowMillis: Long): Boolean =
-        source === readings && this.windowMillis == windowMillis
-}
-
-/** Stands in for "the whole history", which [WearSeries.build] builds and [WearSeries.buildTail] does not. */
-private const val FULL_HISTORY = 0L
+private class CachedSeries(val source: List<GlucosePoint>, val series: WearSeries)
 
 /**
  * Process-wide memo, so a series is built once per data change instead of once per composition.
@@ -204,29 +245,22 @@ private const val FULL_HISTORY = 0L
  * over, for data that had not changed at all. Now the second composition of the same data is a
  * field read, and the arrays outlive the item that drew them.
  *
- * One slot per shape rather than a map: the full graph needs the whole history, the sparkline needs
- * a window, and nothing else builds a series.
+ * One slot per window: the graph and the sparkline show different ones, and going back and forth
+ * between them must not throw either away.
  */
 private object WearSeriesCache {
-    @Volatile
-    private var full: CachedSeries? = null
+    private val entries = ConcurrentHashMap<Long, CachedSeries>()
 
-    @Volatile
-    private var tail: CachedSeries? = null
-
-    fun get(readings: List<GlucosePoint>, windowMillis: Long): WearSeries? {
-        val entry = if (windowMillis == FULL_HISTORY) full else tail
-        return entry?.takeIf { it.matches(readings, windowMillis) }?.series
-    }
+    fun get(readings: List<GlucosePoint>, windowMillis: Long): WearSeries? =
+        entries[windowMillis]?.takeIf { it.source === readings }?.series
 
     fun put(readings: List<GlucosePoint>, windowMillis: Long, series: WearSeries) {
-        val entry = CachedSeries(readings, windowMillis, series)
-        if (windowMillis == FULL_HISTORY) full = entry else tail = entry
+        entries[windowMillis] = CachedSeries(readings, series)
     }
 }
 
 /**
- * The [State] both entry points below hand back.
+ * The [State] [rememberWearSeriesTail] hands back.
  *
  * Two publication paths, because they cost different things. A cache hit is published into a plain
  * field that the composition already running reads back on the same pass, so scrolling a graph back
@@ -251,22 +285,12 @@ private class WearSeriesBox : State<WearSeries> {
 }
 
 /**
- * Builds the whole history off the main thread, keeping the previous series on screen while the new
- * one is prepared. Used by the full graph, which pans back through days of data.
+ * The newest [hoursToShow] of readings, built off the main thread while the previous series stays on
+ * screen.
  */
 @Composable
-internal fun rememberWearSeries(readings: List<GlucosePoint>): State<WearSeries> =
-    rememberWearSeries(readings, FULL_HISTORY)
-
-/**
- * Same series, but prepared from only the newest [hoursToShow] of readings. Used by the sparkline.
- */
-@Composable
-internal fun rememberWearSeriesTail(readings: List<GlucosePoint>, hoursToShow: Int): State<WearSeries> =
-    rememberWearSeries(readings, hoursToShow.coerceAtLeast(1) * 3_600_000L)
-
-@Composable
-private fun rememberWearSeries(readings: List<GlucosePoint>, windowMillis: Long): State<WearSeries> {
+internal fun rememberWearSeriesTail(readings: List<GlucosePoint>, hoursToShow: Int): State<WearSeries> {
+    val windowMillis = hoursToShow.coerceAtLeast(1) * 3_600_000L
     val box = remember { WearSeriesBox() }
     val cached = remember(readings, windowMillis) { WearSeriesCache.get(readings, windowMillis) }
     if (cached != null) {
@@ -274,8 +298,7 @@ private fun rememberWearSeries(readings: List<GlucosePoint>, windowMillis: Long)
     } else {
         LaunchedEffect(readings, windowMillis) {
             val built = withContext(Dispatchers.Default) {
-                if (windowMillis == FULL_HISTORY) WearSeries.build(readings)
-                else WearSeries.buildTail(readings, windowMillis)
+                WearSeries.buildTail(readings, windowMillis)
             }
             WearSeriesCache.put(readings, windowMillis, built)
             box.publish(built)

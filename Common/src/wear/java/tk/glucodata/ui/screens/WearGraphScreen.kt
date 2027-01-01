@@ -1,5 +1,10 @@
 package tk.glucodata.ui.screens
 
+import androidx.compose.animation.core.AnimationState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateDecay
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.splineBasedDecay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -12,11 +17,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,6 +33,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -31,33 +41,33 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.TimeText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import tk.glucodata.ui.components.WearGraphChartRenderer
 import tk.glucodata.ui.components.WearGraphChartSpec
 import tk.glucodata.ui.components.WearGraphHeader
+import tk.glucodata.ui.components.WearSeries
 import tk.glucodata.ui.components.WearTimeRangeSelector
 import tk.glucodata.ui.components.rememberWearSeriesTail
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.theme.LocalClinicalColors
 import kotlin.math.abs
 
+/** How far back the graph can be scrolled, which is all the watch loads. */
+private const val HISTORY_HOURS = 48
+
+/** The header follows a pan in steps of this, rather than on every frame. */
+private const val HEADER_STEP_MILLIS = 5 * 60_000L
+
 /**
  * Wear glucose graph.
  *
- * The window is split in two on purpose.
+ * [panOffset], how far the window is scrolled back from the latest reading, is read by the canvas'
+ * draw lambda, so dragging it redraws the chart and recomposes nothing. The header
+ * reads it through `derivedStateOf`, which only lets a change through that it shows.
  *
- * [panOffset] is read **only** by the canvas' draw lambda, so dragging it invalidates drawing alone -
- * no recomposition of this screen, no rebuilt reading list, no per-frame allocations. It is a
- * snapshot state specifically so that Compose can track that narrow dependency.
- *
- * [settledOffset] is published once when the gesture ends, and that is what the header and the
- * pan limits react to, so the text above the chart updates once per interaction instead of sixty
- * times a second.
- *
- * The visible points are addressed as a binary-searched index range over the prepared
- * `WearSeries` rather than a filtered `List<GlucosePoint>`, so the amount of work in a frame is
- * proportional to what is actually on screen.
+ * Two versions of the readings are at hand: the thinned curve that is drawn, and all of them for
+ * inspecting, so a tap or the crown still reaches every single one.
  */
 @Composable
 fun WearGraphScreen(
@@ -65,55 +75,55 @@ fun WearGraphScreen(
     onBack: () -> Unit
 ) {
     val readings by repository.readings.collectAsState()
+    val currentReading by repository.currentReading.collectAsState()
     val unit by repository.unit.collectAsState()
     val glucoseRange by repository.range.collectAsState()
 
-    var selectedHours by remember { mutableIntStateOf(3) }
+    var selectedHours by rememberSaveable { mutableIntStateOf(3) }
 
-    // Index of the inspected point, or -1. Kept as an index so scrubbing does not have to search the
-    // window for the point it already has.
-    var scrubIndex by remember { mutableIntStateOf(-1) }
+    // Time of the inspected reading, or 0. A time rather than an index, which a new reading shifts.
+    var inspectedTime by remember { mutableLongStateOf(0L) }
     val panOffset = remember { mutableLongStateOf(0L) }
-    var settledOffset by remember { mutableLongStateOf(0L) }
+    val scope = rememberCoroutineScope()
+    var glide by remember { mutableStateOf<Job?>(null) }
 
     val clinicalColors = LocalClinicalColors.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
 
-    // Keep the watch series scoped to the recent tail (at least 24h) for instant opening & updates
-    val series by rememberWearSeriesTail(readings, maxOf(24, selectedHours * 2))
+    val series by rememberWearSeriesTail(readings, HISTORY_HOURS)
+    val curve = remember(series, selectedHours) { series.thinned(WearSeries.bucketFor(selectedHours)) }
 
-    val windowDurationMillis = remember(selectedHours) { selectedHours * 3600 * 1000L }
-    val newestTime = remember(series) { series.lastTime }
-    val oldestTime = remember(series) { series.firstTime }
-    val maxOffsetMillis = remember(newestTime, oldestTime, windowDurationMillis) {
-        (newestTime - windowDurationMillis - oldestTime).coerceAtLeast(0L)
-    }
-
-    fun resetToLive() {
-        panOffset.longValue = 0L
-        settledOffset = 0L
-        scrubIndex = -1
-    }
-
-    LaunchedEffect(selectedHours) {
-        resetToLive()
-    }
+    val windowDurationMillis = selectedHours * 3600 * 1000L
+    val newestTime = series.lastTime
+    val maxOffsetMillis = (newestTime - windowDurationMillis - series.firstTime).coerceAtLeast(0L)
 
     LaunchedEffect(maxOffsetMillis) {
-        if (panOffset.longValue > maxOffsetMillis) {
-            panOffset.longValue = maxOffsetMillis
-            settledOffset = maxOffsetMillis
-        }
+        if (panOffset.longValue > maxOffsetMillis) panOffset.longValue = maxOffsetMillis
+    }
+
+    // A reading arriving while scrolled back must not push the hours on screen along.
+    val previousNewest = remember { longArrayOf(0L) }
+    LaunchedEffect(newestTime) {
+        val before = previousNewest[0]
+        previousNewest[0] = newestTime
+        if (before in 1 until newestTime && panOffset.longValue > 0L) panOffset.longValue += newestTime - before
     }
 
     LaunchedEffect(Unit) {
         try {
             focusRequester.requestFocus()
         } catch (_: Throwable) {}
-        withContext(Dispatchers.IO) {
-            repository.refreshAll()
+    }
+
+    fun backToNow() {
+        inspectedTime = 0L
+        glide?.cancel()
+        glide = scope.launch {
+            val from = panOffset.longValue
+            animate(1f, 0f, animationSpec = tween(350)) { left, _ -> panOffset.longValue = (from * left).toLong() }
+            panOffset.longValue = 0L
         }
     }
 
@@ -137,10 +147,15 @@ fun WearGraphScreen(
         )
     }
 
-    val settledWindowEnd = newestTime - settledOffset
-    val isLive = settledOffset <= 0L
-    val inspectedPoint = remember(series, scrubIndex) {
-        if (scrubIndex >= 0 && scrubIndex < series.size) series.pointAt(scrubIndex) else null
+    val shownWindow by remember(newestTime, windowDurationMillis) {
+        derivedStateOf {
+            if (panOffset.longValue <= 0L) return@derivedStateOf null
+            val end = (newestTime - panOffset.longValue) / HEADER_STEP_MILLIS * HEADER_STEP_MILLIS
+            end - windowDurationMillis..end
+        }
+    }
+    val inspectedPoint = remember(series, inspectedTime) {
+        if (inspectedTime > 0L && !series.isEmpty) series.pointAt(series.nearestIndexTo(inspectedTime)) else null
     }
 
     ScreenScaffold(
@@ -158,14 +173,15 @@ fun WearGraphScreen(
                         val last = data.lastIndexAtOrBefore(currentNewest - panOffset.longValue)
                         if (last >= 0) {
                             // Start from the newest point, then walk from wherever the crown left us.
-                            val current = if (scrubIndex < 0) last else scrubIndex.coerceIn(0, last)
+                            val current = if (inspectedTime <= 0L) last
+                            else data.nearestIndexTo(inspectedTime).coerceIn(0, last)
                             val next = if (event.verticalScrollPixels > 0) {
                                 (current + 1).coerceAtMost(last)
                             } else {
                                 (current - 1).coerceAtLeast(0)
                             }
-                            if (next != current || scrubIndex < 0) {
-                                scrubIndex = next
+                            if (next != current || inspectedTime <= 0L) {
+                                inspectedTime = data.times[next]
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         }
@@ -176,12 +192,10 @@ fun WearGraphScreen(
         ) {
             WearGraphHeader(
                 selectedPoint = inspectedPoint,
+                currentReading = currentReading,
                 unit = unit,
-                selectedHours = selectedHours,
-                windowEnd = settledWindowEnd,
-                isLive = isLive,
-                clinicalColors = clinicalColors,
-                onNow = { resetToLive() }
+                window = shownWindow,
+                clinicalColors = clinicalColors
             )
 
             Box(
@@ -194,6 +208,8 @@ fun WearGraphScreen(
                             val touchSlopPx = with(density) { 12.dp.toPx() }
                             val edgeBackPx = with(density) { 40.dp.toPx() }
                             if (down.position.x < edgeBackPx) return@awaitEachGesture
+                            glide?.cancel()
+                            val velocity = VelocityTracker()
 
                             val plotLeftPx = with(density) { 2.dp.toPx() }
                             val plotRightPx = size.width - with(density) { 30.dp.toPx() }
@@ -207,6 +223,7 @@ fun WearGraphScreen(
                                 val event = awaitPointerEvent()
                                 if (event.changes.size != 1) break
                                 val change = event.changes[0]
+                                velocity.addPosition(change.uptimeMillis, change.position)
                                 val deltaX = change.position.x - change.previousPosition.x
                                 val deltaY = change.position.y - change.previousPosition.y
                                 totalDragX += abs(deltaX)
@@ -214,7 +231,7 @@ fun WearGraphScreen(
 
                                 if (!isPan && totalDragX > touchSlopPx && totalDragX > totalDragY * 1.15f) {
                                     isPan = true
-                                    scrubIndex = -1
+                                    inspectedTime = 0L
                                 }
                                 if (isPan) {
                                     val maxOffset = currentMaxOffset
@@ -230,9 +247,18 @@ fun WearGraphScreen(
                             } while (event.changes.any { it.pressed })
 
                             if (isPan) {
-                                // Publish once the gesture has settled, so the header catches up
-                                // without the drag having recomposed the screen on every frame.
-                                settledOffset = panOffset.longValue
+                                val millisPerPx = currentDuration / plotWidth
+                                val speed = velocity.calculateVelocity().x
+                                glide = scope.launch {
+                                    var last = 0f
+                                    AnimationState(0f, speed).animateDecay(splineBasedDecay(density)) {
+                                        val moved = ((value - last) * millisPerPx).toLong()
+                                        last = value
+                                        val next = (panOffset.longValue + moved).coerceIn(0L, currentMaxOffset)
+                                        panOffset.longValue = next
+                                        if (next == 0L || next == currentMaxOffset) cancelAnimation()
+                                    }
+                                }
                             } else if (totalDragX < touchSlopPx && totalDragY < touchSlopPx) {
                                 val data = currentSeries
                                 if (!data.isEmpty && size.width > 0) {
@@ -243,10 +269,10 @@ fun WearGraphScreen(
                                     val touchedTime = windowStart + (progress * currentDuration).toLong()
                                     val nearest = data.nearestIndexTo(touchedTime)
                                     if (nearest >= 0) {
-                                        if (nearest == scrubIndex) {
-                                            scrubIndex = -1
+                                        if (data.times[nearest] == inspectedTime) {
+                                            inspectedTime = 0L
                                         } else {
-                                            scrubIndex = nearest
+                                            inspectedTime = data.times[nearest]
                                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         }
                                     }
@@ -256,7 +282,7 @@ fun WearGraphScreen(
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val data = series
+                    val data = curve
                     val windowEnd = newestTime - panOffset.longValue
                     val windowStart = windowEnd - windowDurationMillis
                     val from = data.firstIndexAtOrAfter(windowStart)
@@ -275,7 +301,8 @@ fun WearGraphScreen(
                     chartSpec.surfaceColor = graphSurfaceColor
                     chartSpec.crosshairColor = graphCrosshairColor
                     chartSpec.highlightColor = graphHighlightColor
-                    chartSpec.selectedIndex = scrubIndex
+                    chartSpec.selectedTime = inspectedPoint?.timestamp ?: 0L
+                    chartSpec.selectedValue = inspectedPoint?.valueMgDl ?: 0f
                     chartSpec.axisMax = renderer.axisCeiling(
                         data.maxValueBetween(windowStart, windowEnd).coerceAtLeast(glucoseRange.veryHighMgDl)
                     )
@@ -285,7 +312,8 @@ fun WearGraphScreen(
 
             WearTimeRangeSelector(
                 selectedHours = selectedHours,
-                onSelected = { selectedHours = it }
+                // Tapping the range that is already shown brings it back to now.
+                onSelected = { if (it == selectedHours) backToNow() else selectedHours = it }
             )
         }
     }

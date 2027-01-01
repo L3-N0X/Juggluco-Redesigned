@@ -58,9 +58,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,6 +88,7 @@ import tk.glucodata.alerts.AlertSchedule
 import tk.glucodata.alerts.AlertSounds
 import tk.glucodata.alerts.AlertStore
 import tk.glucodata.alerts.VibrationPattern
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.model.GlucoseUnit
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -162,8 +160,7 @@ fun AlertEditorScreen(
                 AlertKind.LOW, AlertKind.HIGH -> {
                     LevelRow(
                         title = stringResource(
-                            if (rule.kind == AlertKind.LOW) R.string.loc_alert_at_or_below else R.string.loc_alert_at_or_above,
-                            "${unit.format(rule.thresholdMgdl)} ${stringResource(unit.labelRes)}"
+                            if (rule.kind == AlertKind.LOW) R.string.loc_alert_at_or_below else R.string.loc_alert_at_or_above
                         ),
                         valueMgdl = rule.thresholdMgdl,
                         range = if (rule.kind == AlertKind.LOW) 40f..150f else 110f..400f,
@@ -353,26 +350,19 @@ internal fun AlertSoundSection(rule: AlertRule, onChange: ((AlertRule) -> AlertR
             subtitle = outputDescription(rule.output),
             icon = Icons.AutoMirrored.Filled.VolumeUp
         ) {
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            ) {
-                val outputs = listOf(
-                    AlertOutput.ALARM to stringResource(R.string.loc_alarm_stream),
-                    AlertOutput.NOTIFICATION to stringResource(R.string.loc_alarm_notification_stream),
-                    AlertOutput.MEDIA to stringResource(R.string.loc_alarm_media_stream),
-                    AlertOutput.NONE to stringResource(R.string.loc_common_off)
-                )
-                outputs.forEachIndexed { index, (output, label) ->
-                    SegmentedButton(
-                        selected = rule.output == output,
-                        onClick = { onChange { it.copy(output = output) } },
-                        shape = SegmentedButtonDefaults.itemShape(index, outputs.size),
-                        label = { Text(label, maxLines = 1) }
-                    )
-                }
-            }
+            val outputs = listOf(
+                AlertOutput.ALARM to stringResource(R.string.loc_alarm_stream),
+                AlertOutput.NOTIFICATION to stringResource(R.string.loc_alarm_notification_stream),
+                AlertOutput.MEDIA to stringResource(R.string.loc_alarm_media_stream),
+                AlertOutput.NONE to stringResource(R.string.loc_common_off)
+            )
+            AdaptiveSegmentedRow(
+                options = outputs,
+                selected = outputs.firstOrNull { it.first == rule.output },
+                onSelect = { option -> option?.let { (output, _) -> onChange { it.copy(output = output) } } },
+                label = { it?.second.orEmpty() },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
         val soundOn = rule.output != AlertOutput.NONE
         SettingsActionRow(

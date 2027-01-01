@@ -23,7 +23,6 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.ListHeader
-import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.ScreenScaffold
@@ -55,9 +54,7 @@ fun WearAppearanceScreen() {
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            item { ListHeader { Text(stringResource(R.string.wear_ui_appearance)) } }
-
-            item { ListSubHeader { Text(stringResource(R.string.wear_ui_color)) } }
+            item { ListHeader { Text(stringResource(R.string.wear_ui_color)) } }
             WearColorPreset.values().forEach { preset ->
                 item {
                     RadioButton(

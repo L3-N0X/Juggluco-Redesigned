@@ -1,6 +1,7 @@
 package tk.glucodata.ui
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -8,7 +9,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -16,15 +16,15 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.screens.WearAlertEditScreen
 import tk.glucodata.ui.screens.WearAlertsScreen
 import tk.glucodata.ui.screens.WearAppearanceScreen
 import tk.glucodata.ui.screens.WearGraphScreen
 import tk.glucodata.ui.screens.WearHomeScreen
+import tk.glucodata.ui.screens.WearQuickLogDialScreen
 import tk.glucodata.ui.screens.WearQuickLogScreen
 import tk.glucodata.ui.screens.WearSensorsScreen
 import tk.glucodata.ui.screens.WearSettingsScreen
@@ -52,7 +52,6 @@ fun WearApp(
 ) {
     val navController = rememberSwipeDismissableNavController()
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val resetHomeNonce by WearComposeUiBridge.resetHomeNonce.collectAsState()
     var lastStoppedElapsed by remember { mutableLongStateOf(0L) }
 
@@ -73,11 +72,11 @@ fun WearApp(
     LaunchedEffect(resetHomeNonce) {
         if (resetHomeNonce > 0L) {
             returnToHome()
-            scope.launch(Dispatchers.IO) { repository.refreshAll() }
         }
     }
 
-    // Auto-return to Home after inactivity in background & refresh readings immediately on resume
+    // Auto-return to Home after inactivity in background. The repository reloads by itself when the
+    // app comes back (GlucoseRepository.followVisibility), so nothing is refreshed from here.
     DisposableEffect(lifecycleOwner, navController, repository) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -91,7 +90,6 @@ fun WearApp(
                         if (elapsed >= WEAR_INACTIVITY_RESET_MS) {
                             returnToHome()
                         }
-                        scope.launch(Dispatchers.IO) { repository.refreshAll() }
                     }
                 }
                 else -> Unit
@@ -101,6 +99,13 @@ fun WearApp(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
+    }
+
+    // The activity sends the whole app to the background on back (button, or a gesture the system
+    // turns into one), which is only right on the home screen.
+    val currentEntry by navController.currentBackStackEntryAsState()
+    BackHandler(enabled = currentEntry != null && currentEntry?.destination?.route != WearNavRoutes.HOME) {
+        navController.popBackStack()
     }
 
     WearJugglucoTheme {
@@ -113,7 +118,8 @@ fun WearApp(
                     WearHomeScreen(
                         repository = repository,
                         onNavigateToGraph = { navigateSingleTop(WearNavRoutes.GRAPH) },
-                        onNavigateToLog = { navigateSingleTop(WearNavRoutes.LOG) },
+                        onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") },
+                        onLogOther = { navigateSingleTop(WearNavRoutes.LOG) },
                         onNavigateToSensors = { navigateSingleTop(WearNavRoutes.SENSORS) },
                         onNavigateToSettings = { navigateSingleTop(WearNavRoutes.SETTINGS) },
                         onNavigateToAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) }
@@ -130,7 +136,15 @@ fun WearApp(
                 composable(WearNavRoutes.LOG) {
                     WearQuickLogScreen(
                         repository = repository,
-                        onSaved = { navController.popBackStack() }
+                        onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") }
+                    )
+                }
+
+                composable("${WearNavRoutes.LOG}/{label}") { entry ->
+                    WearQuickLogDialScreen(
+                        repository = repository,
+                        labelIndex = entry.arguments?.getString("label")?.toIntOrNull() ?: -1,
+                        onDone = { returnToHome() }
                     )
                 }
 

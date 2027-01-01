@@ -61,6 +61,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tk.glucodata.Applic
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveButtonRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.TreatmentMapping
 import java.text.DateFormat
@@ -221,12 +222,7 @@ fun UploaderSettingsScreen(
 
         // ACTIONS
         SettingsSection(title = stringResource(R.string.loc_uploader_actions)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            AdaptiveButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Button(
                     onClick = {
                         if (!urlValid) {
@@ -240,7 +236,6 @@ fun UploaderSettingsScreen(
                         repository.saveUploaderConfig(trimmedUrl, secret, active, v3)
                         Toast.makeText(context, R.string.loc_uploader_saved, Toast.LENGTH_SHORT).show()
                     },
-                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -269,7 +264,6 @@ fun UploaderSettingsScreen(
                         }
                     },
                     enabled = !testing,
-                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     if (testing) {
@@ -288,15 +282,9 @@ fun UploaderSettingsScreen(
         }
 
         SettingsSection {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            AdaptiveButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 OutlinedButton(
                     onClick = { repository.sendUploaderNow() },
-                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(
@@ -310,7 +298,6 @@ fun UploaderSettingsScreen(
 
                 OutlinedButton(
                     onClick = { showResendConfirm = true },
-                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(

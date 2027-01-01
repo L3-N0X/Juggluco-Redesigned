@@ -43,7 +43,6 @@ import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.SwitchButtonDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
-import androidx.wear.compose.material3.TitleCard
 import androidx.annotation.StringRes
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
@@ -117,7 +116,7 @@ private fun stepPreset(current: Int, presets: List<Int>, direction: Int): Int {
 @Composable
 internal fun AlarmSwitchRow(
     title: String,
-    summary: String,
+    summary: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
@@ -129,7 +128,7 @@ internal fun AlarmSwitchRow(
         onCheckedChange = onCheckedChange,
         modifier = Modifier.fillMaxWidth(),
         label = { Text(title) },
-        secondaryLabel = { Text(summary) },
+        secondaryLabel = summary?.let { { Text(it) } },
         colors = SwitchButtonDefaults.switchButtonColors(
             checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -141,7 +140,7 @@ internal fun AlarmSwitchRow(
 
 private fun ScalingLazyListScope.wearAlarmToggle(
     @StringRes titleRes: Int,
-    summary: String,
+    summary: String?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
@@ -313,8 +312,6 @@ fun WearSettingsScreen(
     val lowLabel = stringResource(R.string.status_low)
     val highLabel = stringResource(R.string.status_high)
     val veryHighLabel = stringResource(R.string.status_very_high)
-    val onLabel = stringResource(R.string.wear_ui_on)
-    val offLabel = stringResource(R.string.wear_ui_off)
     val iobOnLabel = stringResource(R.string.iob_show_on)
     val iobOffLabel = stringResource(R.string.iob_show_off)
     val iobRefusedLabel = stringResource(R.string.iob_needs_type)
@@ -363,40 +360,34 @@ fun WearSettingsScreen(
             }
             wearAlarmToggle(
                 titleRes = R.string.wear_ui_speak_readings,
-                summary = if (voiceAnnounce) onLabel else offLabel,
+                summary = null,
                 checked = voiceAnnounce,
                 onCheckedChange = { enabled -> tap { repository.setVoiceAnnounce(enabled) } }
             )
-            // Color preset lives on its own screen to keep this list short.
-            item {
-                TitleCard(
-                    onClick = onOpenAppearance,
-                    title = { Text(stringResource(R.string.wear_ui_appearance)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(colorPreset.labelRes),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
             // Display & device
             item {
                 ListSubHeader {
                     Text(stringResource(R.string.wear_ui_display))
                 }
             }
+            item {
+                FilledTonalButton(
+                    onClick = onOpenAppearance,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.wear_ui_color)) },
+                    secondaryLabel = { Text(stringResource(colorPreset.labelRes)) }
+                )
+            }
             wearAlarmToggle(
                 titleRes = R.string.wear_ui_24h_clock,
-                summary = if (displayConfig.use24Hour) onLabel else offLabel,
+                summary = null,
                 checked = displayConfig.use24Hour,
                 onCheckedChange = { enabled -> tap { repository.setHour24(enabled) } }
             )
             if (hardwareConfig.hasNfc) {
                 wearAlarmToggle(
                     titleRes = R.string.wear_ui_nfc_sound,
-                    summary = if (hardwareConfig.nfcSound) onLabel else offLabel,
+                    summary = null,
                     checked = hardwareConfig.nfcSound,
                     onCheckedChange = { enabled -> tap { repository.setNfcSound(enabled) } }
                 )
@@ -507,17 +498,13 @@ fun WearSettingsScreen(
                 }
             }
             item {
-                TitleCard(
-                    onClick = {},
-                    title = { Text(stringResource(R.string.wear_ui_watch_face)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.wear_ui_watch_face_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.wear_ui_watch_face_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                )
             }
         }
     }

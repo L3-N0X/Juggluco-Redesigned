@@ -20,9 +20,6 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -45,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.GlucoseRange
 import tk.glucodata.ui.model.GlucoseUnit
@@ -101,20 +100,12 @@ fun GlucoseTargetsSettingsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = unit == GlucoseUnit.MG_DL,
-                        onClick = { repository.setUnit(GlucoseUnit.MG_DL) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        label = { Text(stringResource(R.string.mgdL), maxLines = 1) }
-                    )
-                    SegmentedButton(
-                        selected = unit == GlucoseUnit.MMOL_L,
-                        onClick = { repository.setUnit(GlucoseUnit.MMOL_L) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        label = { Text(stringResource(R.string.mmolL), maxLines = 1) }
-                    )
-                }
+                AdaptiveSegmentedRow(
+                    options = listOf(GlucoseUnit.MG_DL, GlucoseUnit.MMOL_L),
+                    selected = unit,
+                    onSelect = { repository.setUnit(it) },
+                    label = { stringResource(if (it == GlucoseUnit.MG_DL) R.string.mgdL else R.string.mmolL) }
+                )
             }
         }
 
@@ -238,11 +229,7 @@ private fun LiveZonePreviewBar(
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        SpreadRow(modifier = Modifier.fillMaxWidth()) {
             Text(
                 text = stringResource(R.string.settings_targets_preview_title),
                 style = MaterialTheme.typography.labelLarge,

@@ -1,12 +1,14 @@
 package tk.glucodata.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -26,16 +28,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
-import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.Card
-import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
@@ -60,6 +60,8 @@ fun WearSensorsScreen(
     val sensors by repository.sensors.collectAsState()
     val sensorDetails by repository.sensorDetails.collectAsState()
     val mirrorConnections by repository.mirrorConnections.collectAsState()
+    val hardwareConfig by repository.hardwareConfig.collectAsState()
+    val hasNfc = hardwareConfig.hasNfc
     val clinical = LocalClinicalColors.current
     var syncRequested by remember { mutableStateOf(false) }
 
@@ -98,29 +100,6 @@ fun WearSensorsScreen(
             item {
                 ListHeader {
                     Text(stringResource(R.string.wear_sensors_status_title))
-                }
-            }
-
-            item {
-                Button(
-                    onClick = onTriggerNfcScan,
-                    modifier = Modifier.fillMaxWidth(),
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Default.Nfc,
-                            contentDescription = null,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                    },
-                    label = {
-                        Text(stringResource(R.string.wear_scan_sensor))
-                    }
-                )
-            }
-
-            item {
-                ListSubHeader {
-                    Text(stringResource(R.string.sensors))
                 }
             }
 
@@ -169,21 +148,16 @@ fun WearSensorsScreen(
                         detail.errorState == SensorErrorState.ENDED ||
                         detail.errorState == SensorErrorState.SENSOR_ERROR
 
-                    Card(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isCriticalError) {
+                    SensorPanel(
+                        containerColor = if (isCriticalError) {
                                 MaterialTheme.colorScheme.errorContainer
                             } else {
                                 MaterialTheme.colorScheme.surfaceContainer
                             }
-                        )
                     ) {
                         Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 58.dp),
+                                .fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
                             Row(
@@ -233,17 +207,12 @@ fun WearSensorsScreen(
                         null
                     }
 
-                    Card(
-                        onClick = {},
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer
-                        )
+                    SensorPanel(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
                     ) {
                         Row(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 58.dp),
+                                .fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
@@ -266,6 +235,23 @@ fun WearSensorsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (hasNfc && (sensorDetails.isNotEmpty() || sensors.isNotEmpty())) {
+                item {
+                    FilledTonalButton(
+                        onClick = onTriggerNfcScan,
+                        modifier = Modifier.fillMaxWidth(),
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Nfc,
+                                contentDescription = null,
+                                modifier = Modifier.size(ButtonDefaults.IconSize)
+                            )
+                        },
+                        label = { Text(stringResource(R.string.wear_scan_sensor)) }
+                    )
                 }
             }
 
@@ -312,6 +298,17 @@ fun WearSensorsScreen(
             }
         }
     }
+}
+
+/** What is known about one sensor. Nothing happens on a tap, so it isn't a card that reacts to one. */
+@Composable
+private fun SensorPanel(containerColor: Color, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(containerColor, MaterialTheme.shapes.large)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) { content() }
 }
 
 private val MARKUP_PATTERN = Regex("<[^>]+>")

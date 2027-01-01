@@ -514,16 +514,35 @@ static     void explicit(Context context) {
             }
         }
     }
-private boolean netstarted=false;
+private volatile boolean netstarted=false;
 public static boolean isNetStarted() {
     return Applic.app != null && Applic.app.netstarted;
 }
 public static void ensureNetStarted() {
-    if(Applic.app != null && !Applic.app.netstarted) {
-        Applic.app.initializeNet();
-        Applic.app.netstarted = true;
-    }
+    if(Applic.app != null)
+        Applic.app.startNetOnce();
 }
+private final Object netLock=new Object();
+private boolean netstarting=false;
+/**
+ * The Compose repository starts this from a background thread while the main thread does so for
+ * Bluetooth. Starting twice replaces the native host table under the running message
+ * threads, which crashes them, so the second caller waits for the first.
+ */
+private void startNetOnce() {
+    synchronized(netLock) {
+        if(netstarted||netstarting)
+            return;
+        netstarting=true;
+        try {
+            initializeNet();
+            netstarted=true;
+            }
+        finally {
+            netstarting=false;
+            }
+        }
+    }
 void initbluetooth(boolean usebluetooth,Context context,boolean frommain) {
     // Establish the permission snapshot before BleMirror.init()/SensorBluetooth
     // can start Bluetooth work. Normally finepermission() already populated it,
@@ -533,10 +552,7 @@ void initbluetooth(boolean usebluetooth,Context context,boolean frommain) {
         refreshBluetoothPermissions(context);
     else
         ensureBluetoothPermissions(context);
-    if(!netstarted) {
-        initializeNet(); 
-        netstarted=true;
-        }
+    startNetOnce();
     usingbluetooth=usebluetooth;
     if(doLog) {Log.i(LOG_ID,"initbluetooth "+usebluetooth);};
     if(!isWearable) {

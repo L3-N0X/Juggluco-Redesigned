@@ -78,7 +78,8 @@ fun GlucoseStatsCard(
                 text = timeRangeLabel.ifEmpty { stringResource(R.string.home_today_summary) },
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
             )
 
             if (onOpenInsights != null) {
@@ -109,11 +110,7 @@ fun GlucoseStatsCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             // Big In-Range Hero Percentage + concise 3-zone breakdown
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
+            SpreadRow(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = "${stats.timeInRangePercent}%",
@@ -241,10 +238,7 @@ private fun TreatmentRecencyItem(
             )
         }
         Spacer(modifier = Modifier.height(2.dp))
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
+        SpreadRow(spacing = 6.dp, lineSpacing = 0.dp, spread = false, verticalAlignment = Alignment.Bottom) {
             Text(
                 text = amount,
                 style = MaterialTheme.typography.titleSmall,

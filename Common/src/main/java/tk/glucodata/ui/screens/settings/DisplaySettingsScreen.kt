@@ -4,9 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,12 +23,8 @@ import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Widgets
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import tk.glucodata.Applic
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.DeltaCalculation
 import tk.glucodata.ui.theme.AppThemePreferences
@@ -82,67 +77,28 @@ fun DisplaySettingsScreen(
                 subtitle = stringResource(R.string.settings_theme_pref_desc),
                 icon = Icons.Default.Palette
             ) {
-                @OptIn(ExperimentalMaterial3Api::class)
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    SegmentedButton(
-                        selected = darkThemeOverride == null,
-                        onClick = { onDarkThemeChanged(null) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.BrightnessAuto,
-                                contentDescription = null,
-                                modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.settings_theme_system),
-                                maxLines = 1
-                            )
+                AdaptiveSegmentedRow(
+                    options = listOf(null, false, true),
+                    selected = darkThemeOverride,
+                    onSelect = onDarkThemeChanged,
+                    label = {
+                        stringResource(
+                            when (it) {
+                                null -> R.string.settings_theme_system
+                                false -> R.string.settings_theme_light
+                                true -> R.string.settings_theme_dark
+                            }
+                        )
+                    },
+                    icon = {
+                        when (it) {
+                            null -> Icons.Default.BrightnessAuto
+                            false -> Icons.Default.LightMode
+                            true -> Icons.Default.DarkMode
                         }
-                    )
-                    SegmentedButton(
-                        selected = darkThemeOverride == false,
-                        onClick = { onDarkThemeChanged(false) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.LightMode,
-                                contentDescription = null,
-                                modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.settings_theme_light),
-                                maxLines = 1
-                            )
-                        }
-                    )
-                    SegmentedButton(
-                        selected = darkThemeOverride == true,
-                        onClick = { onDarkThemeChanged(true) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.DarkMode,
-                                contentDescription = null,
-                                modifier = Modifier.size(SegmentedButtonDefaults.IconSize)
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = stringResource(R.string.settings_theme_dark),
-                                maxLines = 1
-                            )
-                        }
-                    )
-                }
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
 
             SettingsActionRow(
@@ -227,35 +183,17 @@ fun DisplaySettingsScreen(
                 subtitle = stringResource(R.string.settings_delta_calculation_desc),
                 icon = Icons.AutoMirrored.Filled.TrendingUp
             ) {
-                @OptIn(ExperimentalMaterial3Api::class)
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    SegmentedButton(
-                        selected = displayConfig.deltaCalculation == DeltaCalculation.ONE_MINUTE,
-                        onClick = { repository.setDeltaCalculation(DeltaCalculation.ONE_MINUTE) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        label = {
-                            Text(
-                                text = stringResource(R.string.settings_delta_1min),
-                                maxLines = 1
-                            )
-                        }
-                    )
-                    SegmentedButton(
-                        selected = displayConfig.deltaCalculation == DeltaCalculation.FIVE_MINUTES,
-                        onClick = { repository.setDeltaCalculation(DeltaCalculation.FIVE_MINUTES) },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        label = {
-                            Text(
-                                text = stringResource(R.string.settings_delta_5min),
-                                maxLines = 1
-                            )
-                        }
-                    )
-                }
+                AdaptiveSegmentedRow(
+                    options = listOf(DeltaCalculation.ONE_MINUTE, DeltaCalculation.FIVE_MINUTES),
+                    selected = displayConfig.deltaCalculation,
+                    onSelect = { repository.setDeltaCalculation(it) },
+                    label = {
+                        stringResource(
+                            if (it == DeltaCalculation.ONE_MINUTE) R.string.settings_delta_1min else R.string.settings_delta_5min
+                        )
+                    },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
         }
 

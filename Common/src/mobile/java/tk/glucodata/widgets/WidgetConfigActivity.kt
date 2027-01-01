@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -69,9 +70,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -101,6 +99,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
+import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.screens.ScreenLayout
 import tk.glucodata.ui.screens.settings.ColorPickerDialog
 import tk.glucodata.ui.screens.settings.SettingsSection
@@ -407,7 +407,7 @@ private fun WidgetEditor(
                             .fillMaxWidth()
                             .navigationBarsPadding()
                             .padding(horizontal = ScreenLayout.Gutter, vertical = 12.dp)
-                            .height(52.dp)
+                            .heightIn(min = 52.dp)
                     ) {
                         Icon(if (addToHomeScreen) Icons.Default.Add else Icons.Default.Check, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
@@ -424,7 +424,7 @@ private fun WidgetEditor(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 WidgetPreview(kind, config, snapshot, previewSize, backdrop)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpreadRow(spacing = 8.dp, lineSpacing = 0.dp, spread = false) {
                     Backdrop.entries.forEach { option ->
                         FilterChip(
                             selected = backdrop == option,
@@ -481,16 +481,7 @@ private fun <T> ChipRow(options: List<T>, selected: T, onSelect: (T) -> Unit, la
 
 @Composable
 private fun <T> Segmented(options: List<T>, selected: T, onSelect: (T) -> Unit, label: @Composable (T) -> String) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = { Text(label(option), maxLines = 1) }
-            )
-        }
-    }
+    AdaptiveSegmentedRow(options, selected, onSelect, label, modifier = Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable

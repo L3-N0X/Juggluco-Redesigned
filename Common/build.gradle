@@ -410,11 +410,12 @@ buildTypes {
         }
         release2 {
          manifestPlaceholders["requireWatch"] = "false"
-         manifestPlaceholders["debuggable"] = "true"
+         manifestPlaceholders["debuggable"] = "false"
             versionNameSuffix 'release2'
         applicationIdSuffix ".debug"
 
-            buildConfigField 'int', 'isReleaseID', '1'
+            // Decides the default mirror port, 9113 like MIRRORPORT below.
+            buildConfigField 'int', 'isReleaseID', '0'
             buildConfigField 'int', 'doLog', '0'
 
             jniDebuggable false

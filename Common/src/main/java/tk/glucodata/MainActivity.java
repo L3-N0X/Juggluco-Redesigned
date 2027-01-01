@@ -1866,6 +1866,8 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
     {if(doLog) {Log.v(LOG_ID,"OnKeyDown");};};
   if(isWearable) {
+    // Back goes through the dispatcher, where a Compose screen closes before the whole app does.
+    if(keyCode==KeyEvent.KEYCODE_BACK) return super.onKeyDown(keyCode, event);
     if(!backinapp()) moveTaskToBack(true);
     return true;
     }    

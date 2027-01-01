@@ -28,9 +28,6 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,6 +49,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.GarminLibre3Result
 import tk.glucodata.ui.model.GarminStatus
@@ -423,21 +421,14 @@ private fun GarminTransportRow(
         icon = Icons.Default.Sync,
         enabled = enabled
     ) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            options.forEachIndexed { index, (value, label) ->
-                SegmentedButton(
-                    selected = mode == value,
-                    enabled = enabled,
-                    onClick = { if (mode != value) onChange(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
-                    label = { Text(stringResource(label), maxLines = 1) }
-                )
-            }
-        }
+        AdaptiveSegmentedRow(
+            options = options,
+            selected = options.firstOrNull { it.first == mode },
+            enabled = enabled,
+            onSelect = { option -> option?.let { if (mode != it.first) onChange(it.first) } },
+            label = { option -> option?.let { stringResource(it.second) }.orEmpty() },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }
 
@@ -458,26 +449,14 @@ private fun GarminLibre3Row(
         icon = Icons.Default.Bluetooth,
         enabled = editable
     ) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            SegmentedButton(
-                selected = !watch.libre3Direct,
-                enabled = editable,
-                onClick = { if (watch.libre3Direct) onChange(false) },
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
-                label = { Text(stringResource(R.string.phone), maxLines = 1) }
-            )
-            SegmentedButton(
-                selected = watch.libre3Direct,
-                enabled = editable,
-                onClick = { if (!watch.libre3Direct) onChange(true) },
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
-                label = { Text(stringResource(R.string.watch), maxLines = 1) }
-            )
-        }
+        AdaptiveSegmentedRow(
+            options = listOf(false, true),
+            selected = watch.libre3Direct,
+            enabled = editable,
+            onSelect = { if (watch.libre3Direct != it) onChange(it) },
+            label = { stringResource(if (it) R.string.watch else R.string.phone) },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
     }
 }
 

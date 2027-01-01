@@ -84,6 +84,7 @@ import tk.glucodata.Applic
 import tk.glucodata.BleMirror
 import tk.glucodata.QRmake
 import tk.glucodata.R
+import tk.glucodata.ui.components.AdaptiveButtonRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.MirrorConnectionDraft
 import tk.glucodata.ui.model.MirrorDataStart
@@ -696,14 +697,10 @@ fun MirrorConnectionEditScreen(
                         }
                     }
                 } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                    AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
                         if (isEditing) {
                             OutlinedButton(
                                 onClick = { showDeleteConfirm = true },
-                                modifier = Modifier.weight(0.8f),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
                                 Icon(
@@ -753,7 +750,6 @@ fun MirrorConnectionEditScreen(
                                 }
                             },
                             enabled = !saving,
-                            modifier = Modifier.weight(1.2f),
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Icon(

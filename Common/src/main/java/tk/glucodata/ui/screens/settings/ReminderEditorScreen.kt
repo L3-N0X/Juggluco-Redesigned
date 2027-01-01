@@ -2,6 +2,7 @@ package tk.glucodata.ui.screens.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -47,9 +48,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -80,6 +78,8 @@ import tk.glucodata.alerts.AlertStore
 import tk.glucodata.alerts.ReminderRepeat
 import tk.glucodata.alerts.ReminderSpec
 import tk.glucodata.alerts.Reminders
+import tk.glucodata.ui.components.AdaptiveButtonRow
+import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.data.NativeLabels
 import tk.glucodata.ui.model.LabelConfig
 import tk.glucodata.ui.model.LogType
@@ -172,24 +172,24 @@ fun ReminderEditorScreen(
             )
             if (rule.enabled && runtime.pendingDue > 0L) {
                 val snoozed = runtime.snoozedUntil > now
-                SettingsActionRow(
-                    title = stringResource(R.string.loc_reminder_open_dose),
-                    subtitle = buildString {
-                        append(context.getString(R.string.loc_reminder_due_at, formatClock(runtime.pendingDue)))
-                        if (snoozed) append(", ").append(context.getString(R.string.loc_reminder_again_at, formatClock(runtime.snoozedUntil)))
-                    },
-                    icon = if (snoozed) Icons.Default.Snooze else Icons.Default.HistoryToggleOff,
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { Reminders.skip(rule.id, runtime.pendingDue) }) {
-                                Text(stringResource(R.string.loc_reminder_skip))
-                            }
-                            FilledTonalButton(onClick = { Reminders.taken(rule.id, runtime.pendingDue) }) {
-                                Text(stringResource(R.string.loc_reminder_taken))
-                            }
+                Column {
+                    SettingsActionRow(
+                        title = stringResource(R.string.loc_reminder_open_dose),
+                        subtitle = buildString {
+                            append(context.getString(R.string.loc_reminder_due_at, formatClock(runtime.pendingDue)))
+                            if (snoozed) append(", ").append(context.getString(R.string.loc_reminder_again_at, formatClock(runtime.snoozedUntil)))
+                        },
+                        icon = if (snoozed) Icons.Default.Snooze else Icons.Default.HistoryToggleOff
+                    )
+                    AdaptiveButtonRow(modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                        TextButton(onClick = { Reminders.skip(rule.id, runtime.pendingDue) }) {
+                            Text(stringResource(R.string.loc_reminder_skip))
+                        }
+                        FilledTonalButton(onClick = { Reminders.taken(rule.id, runtime.pendingDue) }) {
+                            Text(stringResource(R.string.loc_reminder_taken))
                         }
                     }
-                )
+                }
             }
         }
 
@@ -201,32 +201,26 @@ fun ReminderEditorScreen(
                 subtitle = reminderSummary(context, rule).substringAfter(" - "),
                 icon = Icons.Default.EventRepeat
             ) {
-                SingleChoiceSegmentedButtonRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                ) {
-                    val choices = listOf(
-                        ReminderRepeat.DAYS_OF_WEEK to stringResource(R.string.loc_reminder_repeat_days),
-                        ReminderRepeat.EVERY_N_DAYS to stringResource(R.string.loc_reminder_repeat_interval),
-                        ReminderRepeat.ONCE to stringResource(R.string.loc_common_once)
-                    )
-                    choices.forEachIndexed { index, (repeat, label) ->
-                        SegmentedButton(
-                            selected = spec.repeat == repeat,
-                            onClick = {
-                                updateSpec {
-                                    // A single or first reminder in the past would never ring.
-                                    val today = LocalDate.now().toEpochDay()
-                                    val start = if (repeat != ReminderRepeat.DAYS_OF_WEEK && it.startDay < today) today else it.startDay
-                                    it.copy(repeat = repeat, startDay = start)
-                                }
-                            },
-                            shape = SegmentedButtonDefaults.itemShape(index, choices.size),
-                            label = { Text(label, maxLines = 1) }
-                        )
-                    }
-                }
+                val choices = listOf(
+                    ReminderRepeat.DAYS_OF_WEEK to stringResource(R.string.loc_reminder_repeat_days),
+                    ReminderRepeat.EVERY_N_DAYS to stringResource(R.string.loc_reminder_repeat_interval),
+                    ReminderRepeat.ONCE to stringResource(R.string.loc_common_once)
+                )
+                AdaptiveSegmentedRow(
+                    options = choices,
+                    selected = choices.firstOrNull { it.first == spec.repeat },
+                    onSelect = { choice ->
+                        val repeat = choice?.first ?: return@AdaptiveSegmentedRow
+                        updateSpec {
+                            // A single or first reminder in the past would never ring.
+                            val today = LocalDate.now().toEpochDay()
+                            val start = if (repeat != ReminderRepeat.DAYS_OF_WEEK && it.startDay < today) today else it.startDay
+                            it.copy(repeat = repeat, startDay = start)
+                        }
+                    },
+                    label = { it?.second.orEmpty() },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
             }
             when (spec.repeat) {
                 ReminderRepeat.DAYS_OF_WEEK -> {

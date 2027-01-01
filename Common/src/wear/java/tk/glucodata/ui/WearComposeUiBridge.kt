@@ -47,6 +47,11 @@ object WearComposeUiBridge {
         if (reusable != null) {
             activity.lifecycleScope.launch(Dispatchers.IO) { repo.refreshAll() }
         }
+        if (tk.glucodata.BuildConfig.DEBUG &&
+            activity.intent?.getBooleanExtra("debug_demo_data", false) == true
+        ) {
+            repo.enableDebugDemoData()
+        }
         tk.glucodata.alerts.AlertStore.ensureLoaded(activity)
         tk.glucodata.alerts.AlertSync.requestConfig()
         tk.glucodata.ui.sync.DisplaySync.request()

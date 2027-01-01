@@ -36,8 +36,7 @@ import kotlin.math.min
  *
  * It draws with the same conventions as the full graph and the phone graph rather than inventing its
  * own: the curve is a midpoint-smoothed spline that breaks on a data gap instead of bridging a
- * dropped sensor, it is filled with the same low-alpha area pass, and - the part that matters most on
- * a two-hour view - it is painted with the same vertical value-zone gradient as [WearGraphChart] and
+ * dropped sensor, and - the part that matters most on a two-hour view - it is painted with the same vertical value-zone gradient as [WearGraphChart] and
  * `GlucoseGraph`. That gradient is what makes a line red at 250 and amber at 190 and green at 120;
  * the horizontal `inRange` fade this used to paint was green everywhere, so an out-of-range trend
  * looked perfectly healthy while sitting three zones outside the target band.
@@ -60,7 +59,10 @@ fun WearMiniGraph(
     surfaceColor: Color = MaterialTheme.colorScheme.surfaceContainerLow
 ) {
     val clinical = LocalClinicalColors.current
-    val series by rememberWearSeriesTail(readings, hoursToShow)
+    val readingsSeries by rememberWearSeriesTail(readings, hoursToShow)
+    val series = remember(readingsSeries, hoursToShow) {
+        readingsSeries.thinned(WearSeries.bucketFor(hoursToShow))
+    }
 
     val now = remember(series) { series.lastTime }
     val windowMillis = remember(hoursToShow) { hoursToShow * 3600 * 1000L }
@@ -79,7 +81,6 @@ fun WearMiniGraph(
     }
 
     val linePath = remember { Path() }
-    val areaPath = remember { Path() }
     val brushCache = remember { ZoneBrushCache() }
     val density = LocalDensity.current
     val lineStroke = remember(density) {
@@ -145,44 +146,33 @@ fun WearMiniGraph(
         val times = series.times
         val values = series.values
         val line = linePath.apply { reset() }
-        val area = areaPath.apply { reset() }
         var hasSegment = false
         var previousX = 0f
         var previousY = 0f
-        var segmentStartX = 0f
-        var previousTime = Long.MIN_VALUE
         var lastX = 0f
         var lastY = 0f
 
         for (i in fromIndex..toIndex) {
             val time = times[i]
             val progress = ((time - windowStart).toFloat() / span).coerceIn(0f, 1f)
-            val x = progress * width
+            val x = progress * (width - glowRadius)
             val y = yFor(values[i])
-            if (!hasSegment || time - previousTime > GAP_MILLIS) {
-                if (hasSegment) closeArea(area, previousX, segmentStartX, height)
+            if (!hasSegment || series.startsSegment(i)) {
                 line.moveTo(x, y)
-                area.moveTo(x, height)
-                area.lineTo(x, y)
-                segmentStartX = x
+                // A reading on its own still shows, as the dot its round caps make.
+                line.lineTo(x, y)
                 hasSegment = true
             } else {
                 val midpointX = (previousX + x) / 2f
                 line.cubicTo(midpointX, previousY, midpointX, y, x, y)
-                area.cubicTo(midpointX, previousY, midpointX, y, x, y)
             }
             previousX = x
             previousY = y
-            previousTime = time
             lastX = x
             lastY = y
         }
-        if (hasSegment) closeArea(area, previousX, segmentStartX, height)
 
         val brush = zoneBrush(brushCache, minGl, maxGl, range, clinical, height)
-        if (hasSegment) {
-            drawPath(path = area, brush = brush, alpha = AREA_ALPHA)
-        }
         drawPath(path = line, brush = brush, style = lineStroke)
 
         // 4. Highlight the latest reading: glow, surface ring, core, matching the full graph.
@@ -192,12 +182,6 @@ fun WearMiniGraph(
         drawCircle(color = surfaceColor, radius = ringRadius, center = center)
         drawCircle(color = dotColor, radius = coreRadius, center = center)
     }
-}
-
-private fun closeArea(area: Path, lastX: Float, startX: Float, bottom: Float) {
-    area.lineTo(lastX, bottom)
-    area.lineTo(startX, bottom)
-    area.close()
 }
 
 /**
@@ -286,8 +270,6 @@ private fun axisCeiling(highest: Float): Float {
 }
 
 private const val AXIS_MIN_MGDL = 40f
-private const val GAP_MILLIS = 25 * 60 * 1000L
-private const val AREA_ALPHA = 0.12f
 private const val ZONE_STOP_COUNT = 10
 
 private val AXIS_LADDER = floatArrayOf(200f, 240f, 280f, 320f, 360f, 420f, 500f, 600f)

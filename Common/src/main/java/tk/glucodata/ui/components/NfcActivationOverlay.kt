@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -242,7 +243,7 @@ fun NfcActivationOverlay(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                         ) {
                             Text(stringResource(R.string.cancel))
                         }
@@ -279,22 +280,18 @@ fun NfcActivationOverlay(
                             shape = RoundedCornerShape(16.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp)
+                                .heightIn(min = 50.dp)
                         ) {
                             Text(stringResource(R.string.dialog_done), fontWeight = FontWeight.SemiBold)
                         }
                     }
                     else -> {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
+                        AdaptiveButtonRow(modifier = Modifier.fillMaxWidth(), spacing = 10.dp) {
                             OutlinedButton(
                                 onClick = onDismiss,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Text(stringResource(R.string.closename))
                             }
@@ -302,8 +299,7 @@ fun NfcActivationOverlay(
                                 onClick = onRetry,
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Text(stringResource(R.string.sensor_activation_retry), fontWeight = FontWeight.SemiBold)
                             }

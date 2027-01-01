@@ -17,17 +17,17 @@
     <string name="heart_rate_attribution_label">Zugriff auf den Herzfrequenzsensor</string>
 
     <!-- Sensor status and phone sync -->
-    <string name="wear_sensors_status_title">Sensoren &amp; Status</string>
+    <string name="wear_sensors_status_title">Sensoren</string>
     <string name="wear_scan_sensor">Sensor scannen</string>
     <string name="wear_scan_or_pair_sensor">Sensor scannen oder koppeln</string>
     <string name="wear_no_active_sensor">Kein aktiver Sensor</string>
-    <string name="wear_sensor_days_remaining">Noch %1$.1f T</string>
+    <string name="wear_sensor_days_remaining">noch %1$.1f Tage</string>
     <string name="wear_phone_connection">Telefonverbindung</string>
-    <string name="wear_sync_with_phone">Mit Telefon synchronisieren</string>
-    <string name="wear_phone_receiving">Sensordaten werden empfangen</string>
-    <string name="wear_phone_unavailable">Nicht verfügbar • Zum Wiederholen tippen</string>
+    <string name="wear_sync_with_phone">Synchronisieren</string>
+    <string name="wear_phone_receiving">Empfängt Daten</string>
+    <string name="wear_phone_unavailable">Keine Verbindung</string>
     <string name="wear_phone_no_link">Keine Telefonverbindung</string>
-    <string name="wear_sync_requested">Aktuelle Daten werden angefordert…</string>
+    <string name="wear_sync_requested">Wird angefordert…</string>
     <string name="wear_phone_sync_started">Synchronisierung mit dem Telefon angefordert</string>
     <string name="wear_phone_sync_error">Synchronisierung mit dem Telefon fehlgeschlagen: %1$s</string>
 
@@ -36,14 +36,12 @@
     <string name="wear_ui_alerts">Alarme</string>
     <string name="wear_ui_voice">Stimme</string>
     <string name="wear_ui_speak_readings">Werte vorlesen</string>
-    <string name="wear_ui_appearance">Erscheinungsbild</string>
     <string name="wear_ui_color">Farbe</string>
     <string name="wear_ui_display">Anzeige</string>
     <string name="wear_ui_24h_clock">24-Stunden-Anzeige</string>
     <string name="wear_ui_nfc_sound">NFC-Ton</string>
     <string name="wear_ui_glucose_unit">Glukoseeinheit</string>
     <string name="wear_ui_complications">Komplikationen</string>
-    <string name="wear_ui_watch_face">Zifferblatt</string>
     <string name="wear_ui_watch_face_desc">Füge Glukose-Komplikationen über das Zifferblatt-Anpassungsmenü deiner Uhr hinzu.</string>
     <string name="wear_ui_on">An</string>
     <string name="wear_ui_off">Aus</string>
@@ -59,10 +57,7 @@
     <string name="wear_ui_quick_log">Schnell erfassen</string>
     <string name="wear_ui_graph">Graph</string>
     <string name="wear_ui_sensors">Sensoren</string>
-    <string name="wear_ui_trend_tap_for_graph">%1$s Trend • Tippen für Graph</string>
-    <string name="wear_ui_history_hours">Verlauf (%1$dh)</string>
-    <string name="wear_ui_now">JETZT</string>
-    <string name="wear_ui_hours_short">%1$dh</string>
+    <string name="wear_ui_hours_short">%1$d h</string>
     <string name="wear_ui_minutes_short">%1$d Min.</string>
     <string name="wear_ui_minutes_unit">Min.</string>
     <string name="wear_ui_label_value">%1$s: %2$s</string>
@@ -112,6 +107,5 @@
     <string name="wear_ui_mins_ago">vor %1$d Min.</string>
     <string name="wear_ui_hours_ago">vor %1$d Std.</string>
     <string name="wear_ui_delta">Δ %1$s</string>
-    <string name="wear_ui_unit_and_subtitle">%1$s • %2$s</string>
 
 </resources>
