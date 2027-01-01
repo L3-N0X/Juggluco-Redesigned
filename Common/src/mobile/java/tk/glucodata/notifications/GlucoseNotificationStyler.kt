@@ -176,12 +176,12 @@ object GlucoseNotificationStyler {
         val unit = context.getString(snapshot.unit.labelRes)
         val trend = context.getString((input.arrow ?: TrendArrow.UNKNOWN).labelRes)
         val value = "${snapshot.unit.format(snapshot.currentMgDl)} $unit"
-        if (snapshot.isStale) return "$value · " + context.getString(R.string.nonewvalue).trim() + " " + WidgetRenderer(context).timeText(snapshot)
+        if (snapshot.isStale) return "$value, " + context.getString(R.string.nonewvalue).trim() + " " + WidgetRenderer(context).timeText(snapshot)
         return when (kind) {
             StatusIconKind.VALUE, StatusIconKind.APP -> value
-            StatusIconKind.VALUE_ARROW -> "$value · $trend"
+            StatusIconKind.VALUE_ARROW -> "$value, $trend"
             StatusIconKind.ARROW -> trend
-            StatusIconKind.DELTA -> input.deltaText?.let { "Δ $it $unit" } ?: value
+            StatusIconKind.DELTA -> input.deltaText?.let { "$it $unit" } ?: value
         }
     }
 

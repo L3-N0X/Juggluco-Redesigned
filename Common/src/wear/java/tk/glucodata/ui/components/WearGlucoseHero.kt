@@ -110,11 +110,10 @@ fun WearGlucoseHero(
 
             if (arrow != TrendArrow.UNKNOWN && !isStale) {
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = arrow.symbol,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Black,
-                    color = statusColor
+                TrendArrowIcon(
+                    trend = arrow,
+                    tint = statusColor,
+                    size = 28.dp
                 )
             }
         }
@@ -152,12 +151,14 @@ fun WearGlucoseHero(
             // Plain text beside the change, in the bolus hue: a value of its own rather than a
             // status, and never to be mistaken for the glucose's own colour.
             insulinOnboard?.let { onBoard ->
+                val sep = java.text.DecimalFormatSymbols.getInstance(java.util.Locale.getDefault()).decimalSeparator
+                val formattedIob = plainAmount(onBoard, 1).replace('.', sep)
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = stringResource(
                         R.string.iob_value,
                         stringResource(R.string.iob),
-                        stringResource(R.string.log_value_insulin, plainAmount(onBoard, 1))
+                        stringResource(R.string.log_value_insulin, formattedIob)
                     ),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,

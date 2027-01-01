@@ -80,14 +80,14 @@ fun AgpGraph(
     val gridColor = clinicalColors.graphGrid
     val targetShade = clinicalColors.targetRangeShade
     val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceColor = MaterialTheme.colorScheme.background
 
-    val outerBandColor = if (isDark) Color(0xFF2563EB).copy(alpha = 0.38f) else Color(0xFF60A5FA).copy(alpha = 0.25f)
-    val innerBandColor = if (isDark) Color(0xFF3B82F6).copy(alpha = 0.25f) else Color(0xFF3B82F6).copy(alpha = 0.40f)
-    val medianColor = Color(0xFF1D4ED8)
+    val outerBandColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.16f) else Color(0xFF60A5FA).copy(alpha = 0.18f)
+    val innerBandColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.42f) else Color(0xFF3B82F6).copy(alpha = 0.42f)
+    val medianColor = if (isDark) Color(0xFF93C5FD) else Color(0xFF1D4ED8)
 
-    val singleOuterLineColor = if (isDark) Color(0xFF2563EB).copy(alpha = 0.8f) else Color(0xFF60A5FA).copy(alpha = 0.6f)
-    val singleInnerLineColor = if (isDark) Color(0xFF3B82F6).copy(alpha = 0.65f) else Color(0xFF3B82F6).copy(alpha = 0.7f)
+    val singleOuterLineColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.55f) else Color(0xFF60A5FA).copy(alpha = 0.55f)
+    val singleInnerLineColor = if (isDark) Color(0xFF60A5FA).copy(alpha = 0.85f) else Color(0xFF3B82F6).copy(alpha = 0.80f)
 
     var inspectedHour by remember { mutableStateOf<HourlyPercentiles?>(null) }
     var hideJob by remember { mutableStateOf<Job?>(null) }
@@ -198,9 +198,9 @@ fun AgpGraph(
                 pathEffect = dashedEffect
             )
 
-            // 2. Y-Axis Grid Lines & Labels
-            val yStep = if (unit == GlucoseUnit.MMOL_L) 36f else 50f
-            var yVal = 50f
+            // 2. Y-Axis Grid Lines & Labels (clean integer ticks in both mg/dL and mmol/L)
+            val yStep = if (unit == GlucoseUnit.MMOL_L) 36.0364f else 50f
+            var yVal = if (unit == GlucoseUnit.MMOL_L) 72.0728f else 50f
             val textPaint = Paint().apply {
                 color = textSecondary.toArgb()
                 textSize = 10.sp.toPx()
@@ -494,7 +494,7 @@ fun AgpGraph(
                     val iy = valueToY(ih.p50)
 
                     drawLine(
-                        color = Color(0xFF1D4ED8).copy(alpha = 0.7f),
+                        color = medianColor.copy(alpha = 0.75f),
                         start = Offset(ix, paddingTop),
                         end = Offset(ix, paddingTop + chartHeight),
                         strokeWidth = 1.5f
@@ -506,7 +506,7 @@ fun AgpGraph(
                         center = Offset(ix, iy)
                     )
                     drawCircle(
-                        color = Color(0xFF1D4ED8),
+                        color = medianColor,
                         radius = 4.dp.toPx(),
                         center = Offset(ix, iy)
                     )

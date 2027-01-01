@@ -1,5 +1,6 @@
 package tk.glucodata.ui.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -47,7 +48,10 @@ object ScreenLayout {
      * background in dark mode and the padding then reads as a stray indent.
      */
     val cardContainerColor: Color
-        @Composable get() = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainerLow
+
+    val elevatedCardContainerColor: Color
+        @Composable get() = MaterialTheme.colorScheme.surfaceContainer
 }
 
 /**
@@ -58,12 +62,13 @@ object ScreenLayout {
 fun ScreenContent(
     modifier: Modifier = Modifier,
     spacing: Dp = ScreenLayout.SectionSpacing,
+    scrollState: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(
                 start = ScreenLayout.Gutter,
                 end = ScreenLayout.Gutter,

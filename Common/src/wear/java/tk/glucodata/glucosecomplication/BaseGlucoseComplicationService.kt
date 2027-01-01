@@ -5,8 +5,10 @@
 
 package tk.glucodata.glucosecomplication
 
+import android.content.ComponentName
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import tk.glucodata.Log
@@ -19,6 +21,13 @@ abstract class BaseGlucoseComplicationService(
 
     override fun onComplicationActivated(complicationInstanceId: Int, type: ComplicationType) {
         Log.d(TAG, "onComplicationActivated: $complicationInstanceId, type: $type")
+        try {
+            ComplicationDataSourceUpdateRequester
+                .create(this, ComponentName(this, this::class.java))
+                .requestUpdate(complicationInstanceId)
+        } catch (th: Throwable) {
+            Log.stack(TAG, "requestUpdate on activate", th)
+        }
     }
 
     override fun onComplicationDeactivated(complicationInstanceId: Int) {

@@ -54,6 +54,11 @@ class GraphSeries(
     /** Index of the last point at or before [time] (may be -1). */
     fun lastIndexAtOrBefore(time: Long): Int = firstIndexAtOrAfter(time + 1) - 1
 
+    fun hasPointNear(time: Long, tolerance: Long): Boolean {
+        val next = firstIndexAtOrAfter(time - tolerance)
+        return next < size && times[next] <= time + tolerance
+    }
+
     fun maxValueBetween(startTime: Long, endTime: Long): Float {
         var result = 0f
         var i = firstIndexAtOrAfter(startTime)
@@ -77,6 +82,20 @@ class GraphSeries(
     companion object {
         val Empty = GraphSeries(LongArray(0), FloatArray(0), ByteArray(0), IntArray(0))
     }
+}
+
+/**
+ * The stream of one sensor. Sensors worn in parallel each keep their own curve: in a shared one
+ * their readings alternate, and a curve that is cut at every change of sensor has nothing left to
+ * draw.
+ */
+@Immutable
+class SensorCurve(
+    val series: GraphSeries,
+    /** Per point, whether a newer sensor was measuring by then as well; null if none ever was. */
+    val secondary: BooleanArray?
+) {
+    fun isSecondary(index: Int): Boolean = secondary != null && secondary[index]
 }
 
 /** Log entries of the timeline strip, kept sorted with a parallel time array for binary search. */
@@ -141,7 +160,10 @@ class GraphAlertEvents(val times: LongArray, val events: List<AlertEvent>) {
 /** Everything the canvas needs, precomputed once per data change instead of once per frame. */
 @Immutable
 class GraphRenderData(
+    /** Every sensor's stream readings together, for lookups by time. Drawn as [streamCurves]. */
     val stream: GraphSeries,
+    /** One curve per sensor, in drawing order: the most recently started sensor comes last. */
+    val streamCurves: List<SensorCurve>,
     val calibratedStream: GraphSeries,
     val history: GraphSeries,
     val calibratedHistory: GraphSeries,
@@ -151,11 +173,7 @@ class GraphRenderData(
     val meals: GraphMeals,
     val alertEvents: GraphAlertEvents,
     val oldestTime: Long,
-    val newestTime: Long,
-    /** Sensor that owns the newest reading; its curve keeps the full colours. */
-    val primarySensorId: Int,
-    /** First timestamp of [primarySensorId]; older sensors are dimmed from here on. */
-    val primaryStartTime: Long
+    val newestTime: Long
 ) {
     val isEmpty: Boolean
         get() = stream.isEmpty && calibratedStream.isEmpty && history.isEmpty &&
@@ -175,9 +193,9 @@ class GraphRenderData(
 
     companion object {
         val Empty = GraphRenderData(
+            GraphSeries.Empty, emptyList(), GraphSeries.Empty, GraphSeries.Empty,
             GraphSeries.Empty, GraphSeries.Empty, GraphSeries.Empty,
-            GraphSeries.Empty, GraphSeries.Empty, GraphSeries.Empty,
-            GraphEvents.Empty, GraphMeals.Empty, GraphAlertEvents.Empty, 0L, 0L, 0, 0L
+            GraphEvents.Empty, GraphMeals.Empty, GraphAlertEvents.Empty, 0L, 0L
         )
 
         fun build(
@@ -224,27 +242,9 @@ class GraphRenderData(
                 sortedAlerts.lastOrNull()?.timestamp ?: 0L
             )
 
-            // The primary sensor is the one holding the newest reading. Every other sensor is an
-            // older one whose curve is dimmed from the moment the primary sensor started, so the
-            // two can be told apart while they overlap.
-            var primarySensorId = 0
-            var newestReadingTime = Long.MIN_VALUE
-            for (pt in readings) {
-                if (pt.timestamp > newestReadingTime) {
-                    newestReadingTime = pt.timestamp
-                    primarySensorId = pt.sensorIndex
-                }
-            }
-            var primaryStartTime = Long.MAX_VALUE
-            for (pt in readings) {
-                if (pt.sensorIndex == primarySensorId && pt.timestamp < primaryStartTime) {
-                    primaryStartTime = pt.timestamp
-                }
-            }
-            if (primaryStartTime == Long.MAX_VALUE) primaryStartTime = 0L
-
             return GraphRenderData(
                 stream = toSeries(stream),
+                streamCurves = toSensorCurves(stream),
                 calibratedStream = toSeries(calibratedStream),
                 history = toSeries(history),
                 calibratedHistory = toSeries(calibratedHistory),
@@ -254,11 +254,37 @@ class GraphRenderData(
                 meals = GraphMeals(mealTimes, mealRecords),
                 alertEvents = GraphAlertEvents(alertTimes, sortedAlerts),
                 oldestTime = oldest,
-                newestTime = newest,
-                primarySensorId = primarySensorId,
-                primaryStartTime = primaryStartTime
+                newestTime = newest
             )
         }
+
+        /**
+         * Splits the stream into one curve per sensor and marks where an older one ran alongside a
+         * newer one. Sensors rank by when they started, not by who reported last: two active
+         * sensors take turns at that, and the curves would swap colours with every reading.
+         */
+        private fun toSensorCurves(stream: List<GlucosePoint>): List<SensorCurve> {
+            val bySensor = stream.groupBy { it.sensorIndex }.values
+                .map { toSeries(it) }
+                .sortedBy { it.times.first() }
+            return bySensor.mapIndexed { rank, series ->
+                var secondary: BooleanArray? = null
+                for (newer in rank + 1 until bySensor.size) {
+                    val other = bySensor[newer]
+                    for (i in other.overlapOf(series)) {
+                        if (other.hasPointNear(series.times[i], STREAM_GAP_MILLIS)) {
+                            val marks = secondary ?: BooleanArray(series.size).also { secondary = it }
+                            marks[i] = true
+                        }
+                    }
+                }
+                SensorCurve(series, secondary)
+            }
+        }
+
+        /** Indices of [older] that lie within the time this series covers. */
+        private fun GraphSeries.overlapOf(older: GraphSeries): IntRange =
+            older.firstIndexAtOrAfter(times.first())..older.lastIndexAtOrBefore(times.last())
 
         private fun toSeries(points: List<GlucosePoint>): GraphSeries {
             if (points.isEmpty()) return GraphSeries.Empty

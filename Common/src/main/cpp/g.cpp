@@ -1287,6 +1287,28 @@ extern "C" JNIEXPORT jstring JNICALL   fromjava(sensortextfromSensorptr)(JNIEnv 
     return envin->NewStringUTF(getsensortext(sens).data());
     }
 
+extern "C" JNIEXPORT jint JNICALL   fromjava(getSensorErrorState)(JNIEnv *env, jclass cl,jlong sensorptr) {
+    const auto *sens=reinterpret_cast<const SensorGlucoseData*>(sensorptr);
+    if(!sens) return 0;
+    const uint32_t nu=time(nullptr);
+    if((nu-sens->receivehistory)<60) return 3;
+    if(sens->hasSensorError(nu)) return sens->replacesensor?2:1;
+    if(sens->isLibre3()) {
+        const int state=sens->getinfo()->patchState;
+        if(state>4) return 5;
+        if(state>0&&state<4) return 4;
+    }
+    return 0;
+    }
+
+extern "C" JNIEXPORT jlong JNICALL   fromjava(getSensorLastReadingSecs)(JNIEnv *env, jclass cl,jlong sensorptr) {
+    const auto *sens=reinterpret_cast<const SensorGlucoseData*>(sensorptr);
+    if(!sens) return 0L;
+    const ScanData *poll=sens->lastValidStream();
+    if(poll&&poll->valid()) return static_cast<jlong>(poll->gettime());
+    return 0L;
+    }
+
 extern "C" JNIEXPORT void JNICALL   fromjava(finishfromSensorptr)(JNIEnv *env, jclass cl,jlong sensorptr) {
     auto *sens=reinterpret_cast<SensorGlucoseData*>(sensorptr);
     const int sensorindex=sensors->sensorindex(sens->sensorname()->data());

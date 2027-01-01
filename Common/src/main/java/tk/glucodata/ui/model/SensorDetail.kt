@@ -14,6 +14,31 @@ enum class SensorStatus(@StringRes val labelRes: Int) {
     HIDDEN(R.string.sensor_status_hidden);
 }
 
+/**
+ * Native sensor health / error code reported by `Natives.getSensorErrorState(sensorptr)`.
+ * Mirrors the exact conditions the classic OpenGL renderer surfaces in `JCurve::showerrorvalue`.
+ */
+enum class SensorErrorState(val nativeCode: Int) {
+    NONE(0),
+    SENSOR_ERROR(1),
+    REPLACE_SENSOR(2),
+    RECEIVING_HISTORY(3),
+    NOT_READY(4),
+    ENDED(5),
+    NO_SIGNAL(6);
+
+    val isError: Boolean
+        get() = this == SENSOR_ERROR || this == REPLACE_SENSOR || this == ENDED || this == NO_SIGNAL
+
+    val isCritical: Boolean
+        get() = this == REPLACE_SENSOR || this == ENDED
+
+    companion object {
+        fun fromNativeCode(code: Int): SensorErrorState =
+            entries.firstOrNull { it.nativeCode == code } ?: NONE
+    }
+}
+
 enum class SignalQuality(@StringRes val labelRes: Int, val bars: Int) {
     EXCELLENT(R.string.signal_excellent, 4),
     GOOD(R.string.signal_good, 3),
@@ -77,7 +102,9 @@ data class SensorDetail(
     val rawDiagnosticText: String = "",
     val isMirrored: Boolean = false,
     /** Temporary disconnect: the sensor session is intact, only the Bluetooth link is down. */
-    val isPaused: Boolean = false
+    val isPaused: Boolean = false,
+    val errorState: SensorErrorState = SensorErrorState.NONE,
+    val sensorIndex: Int = 0
 ) {
     val daysRemaining: Float
         get() {
@@ -129,6 +156,9 @@ data class SensorDetail(
 
     val isCurrentlyWarmingUp: Boolean
         get() = warmupRemainingMinutes > 0 && status != SensorStatus.EXPIRED && status != SensorStatus.ENDED
+
+    val hasError: Boolean
+        get() = errorState != SensorErrorState.NONE
 
     val connectionPipeline: List<ConnectionStep>
         get() = listOf(

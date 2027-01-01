@@ -531,13 +531,13 @@
     <string name="help_active_title">Aktive CGM-Zeit</string>
     <string name="help_active_desc" formatted="false">Prozentsatz der Zeit, in der Sensordaten aktiv erfasst wurden. Der internationale Konsens fordert eine Tragezeit von mindestens 70% über 14 Tage für ein statistisch zuverlässiges und klinisch valides Ambulantes Glukoseprofil.</string>
     <string name="help_tir_title">Zeit im Zielbereich (TIR)</string>
-    <string name="help_tir_desc" formatted="false">Der Prozentsatz der Zeit, in der Ihr Glukosewert im Zielbereich liegt (70–180 mg/dl bzw. 3,9–10,0 mmol/l). Klinische Leitlinien empfehlen &gt; 70% im Zielbereich, &lt; 4% zu niedrig und &lt; 1% sehr niedrig.</string>
+    <string name="help_tir_desc" formatted="false">Der Prozentsatz der Zeit, in der Ihr Glukosewert im Zielbereich liegt (70-180 mg/dl bzw. 3,9-10,0 mmol/l). Klinische Leitlinien empfehlen &gt; 70% im Zielbereich, &lt; 4% zu niedrig und &lt; 1% sehr niedrig.</string>
     <string name="help_gmi_title">Glukose-Management-Indikator (GMI)</string>
     <string name="help_gmi_desc" formatted="false">Berechnet einen geschätzten Labor-HbA1c-Wert basierend auf Ihrem durchschnittlichen kontinuierlichen Glukosewert über die letzten Wochen. Das typische Ziel liegt für die meisten Erwachsenen bei &lt; 7,0%.</string>
     <string name="help_cv_title" formatted="false">Glukosevariabilität (%CV)</string>
     <string name="help_cv_desc" formatted="false">Der Variationskoeffizient spiegelt wider, wie stark Ihre Glukosewerte schwanken. Ein Wert unter 36% steht für eine stabile, gleichmäßige Glukoseeinstellung.</string>
     <string name="help_agp_title">Ambulantes Glukoseprofil (AGP)</string>
-    <string name="help_agp_desc" formatted="false">Eine standardisierte 24-Stunden-Zusammenfassungskurve. Die durchgezogene Linie ist der 50%-Median; das dunkle Band umfasst 50% der Tage (25.–75. Perzentil); das helle äußere Band umfasst 80% (10.–90. Perzentil).</string>
+    <string name="help_agp_desc" formatted="false">Eine standardisierte 24-Stunden-Zusammenfassungskurve. Die durchgezogene Linie ist der 50%-Median; das innere Band umfasst 50% der Tage (25.-75. Perzentil); das äußere Band umfasst 80% (10.-90. Perzentil).</string>
     <string name="help_data_sources_title">Stream vs. Verlauf vs. Scans</string>
     <string name="help_data_sources_desc">Stream: kontinuierliche 1-Minuten-Bluetooth-Werte. Verlauf: 15-Minuten-Werte im Sensorspeicher, die bei Wiederverbindung nachgetragen werden. Scans: manuell per NFC am Sensor ausgelesene Werte.</string>
     <string name="help_calibration_title">Hinweise zur Sensorkalibrierung</string>
@@ -586,13 +586,13 @@
 
     <!-- Hero & Glucose Readings -->
     <string name="no_reading">Kein Messwert</string>
-    <string name="waiting_for_readings">Warten auf Messwerte…</string>
+    <string name="waiting_for_readings">Warten auf Messwerte</string>
     <string name="just_now">Gerade eben</string>
     <string name="min_ago">vor %d Min.</string>
     <string name="hours_min_ago">vor %1$d Std. %2$d Min.</string>
     <string name="cgm_sensor">CGM-Sensor</string>
     <string name="no_sensor_connected">Kein Sensor verbunden</string>
-    <string name="target_label">Zielbereich: %1$s–%2$s</string>
+    <string name="target_label">Zielbereich: %1$s - %2$s</string>
 
     <!-- Stats & Clinical Targets -->
     <string name="stats_agp_title">Statistik &amp; AGP</string>
@@ -624,12 +624,12 @@
     <string name="tir_guidelines">Internationale Konsensrichtlinien</string>
     <string name="tir_no_readings">Keine Messwerte für diesen Zeitraum verfügbar</string>
     <string name="tir_range_greater_than">&gt; %s</string>
-    <string name="tir_range_between">%1$s – %2$s</string>
+    <string name="tir_range_between">%1$s - %2$s</string>
     <string name="tir_range_less_than">&lt; %s</string>
     <string name="tir_range_with_target">%1$s, Ziel: %2$s</string>
     <string name="tir_duration_format">%1$d Std. %2$d Min.</string>
     <string name="tir_duration_minutes">%1$d Min.</string>
-    <string name="tir_observed_coverage">%1$s von %2$s gemessen</string>
+    <string name="tir_observed_coverage">Erfasst: %1$s / %2$s</string>
     <string name="tir_percent">%d%%</string>
     <string name="tir_target_very_high">&lt; 5%</string>
     <string name="tir_target_high">&lt; 25%</string>
@@ -643,8 +643,8 @@
     <string name="btn_web_report">Web-Bericht</string>
     <string name="btn_export_data">Datenexport</string>
     <string name="agp_median" formatted="false">50% Median</string>
-    <string name="agp_iqr" formatted="false">25–75% Bereich</string>
-    <string name="agp_outer_range" formatted="false">10–90% Bereich</string>
+    <string name="agp_iqr" formatted="false">25-75% Bereich</string>
+    <string name="agp_outer_range" formatted="false">10-90% Bereich</string>
     <string name="clinical_target_reached">Ziel erreicht</string>
     <string name="clinical_target_unmet">Handlungsbedarf</string>
     <string name="clinical_stable_cv">Stabil</string>
@@ -767,7 +767,7 @@
     <string name="settings_language_desc">App-Sprache auswählen</string>
     <string name="settings_language_system_default">Systemstandard</string>
     <string name="settings_language_dialog_title">Sprache auswählen</string>
-    <string name="settings_language_search_hint">Sprache suchen…</string>
+    <string name="settings_language_search_hint">Sprache suchen</string>
     <string name="settings_language_no_results">Keine passenden Sprachen gefunden</string>
     <string name="settings_language_follow_system">Gerätesprache folgen</string>
     <string name="settings_floating_widget">Schwebendes Glukose-Widget</string>
@@ -795,7 +795,7 @@
     <string name="settings_cat_data">DATENVERWALTUNG &amp; WERKZEUGE</string>
     <string name="settings_export_sensor_data">Sensordaten exportieren</string>
     <string name="settings_export_sensor_data_desc">CSV- oder HTML-Dateien für Insulindosen, Scans, Datenstrom &amp; Verlauf exportieren</string>
-    <string name="settings_classic_view_desc">Öffne die alte Querformat Graph-Oberfläche</string>
+    <string name="settings_classic_view_desc">Öffne die alte Querformat-Graph-Oberfläche</string>
 
     <string name="settings_cat_about">ÜBER</string>
 
@@ -853,7 +853,7 @@
     <string name="settings_init_watch">Uhr-App initialisieren</string>
     <string name="settings_sync_reinit">Synchronisieren &amp; neu verbinden</string>
     <string name="settings_reset_defaults">Auf Standard zurücksetzen</string>
-    <string name="settings_summary_target_range_four">%1$s / %2$s – %3$s / %4$s</string>
+    <string name="settings_summary_target_range_four">%1$s / %2$s - %3$s / %4$s</string>
 
     <!-- Custom colour picker -->
     <string name="settings_color_picker_title">Farbe wählen</string>
@@ -920,14 +920,14 @@
     <string name="export_glucose_data_description">Glukosedaten exportieren: %1$s</string>
     <plurals name="day_count"><item quantity="one">%d Tag</item><item quantity="other">%d Tage</item></plurals>
     <string name="export_summary_section">Zusammenfassung &amp; Export</string>
-    <string name="export_summary">Zusammenfassung: %1$s (%2$s) • %3$s</string>
-    <string name="export_summary_calibrated">%1$s • %2$s</string>
+    <string name="export_summary">Zusammenfassung: %1$s (%2$s), %3$s</string>
+    <string name="export_summary_calibrated">%1$s, %2$s</string>
     <string name="export_error">Exportfehler: %1$s</string>
     <string name="export_initialized_days">Export für %1$s initialisiert</string>
 
     <string name="settings_summary_unit">Einheit</string>
     <string name="settings_summary_target_range">Zielbereich</string>
-    <string name="settings_summary_target_range_value">%1$s–%2$s</string>
+    <string name="settings_summary_target_range_value">%1$s - %2$s</string>
     <string name="settings_summary_role">Rolle</string>
     <string name="settings_role_receiver">Empfänger</string>
     <string name="settings_role_sender">Sender</string>
@@ -937,8 +937,8 @@
     <string name="settings_section_connectivity_sharing">Verbindung &amp; Freigabe</string>
     <string name="settings_section_system_data">System &amp; Daten</string>
 
-    <string name="sensor_reconnecting">Verbindung zu %1$s wird wiederhergestellt…</string>
-    <string name="sensor_scanning_cgm">Suche nach Bluetooth-CGM-Geräten…</string>
+    <string name="sensor_reconnecting">Verbindung zu %1$s wird wiederhergestellt</string>
+    <string name="sensor_scanning_cgm">Suche nach Bluetooth-CGM-Geräten</string>
     <string name="sensor_activation_initiated">Aktivierung von %1$s gestartet!</string>
     <string name="sensor_connection_paused">Sensorverbindung pausiert</string>
     <string name="sensor_session_ended">Sensorsitzung beendet. Ein neuer Sensor kann gestartet werden.</string>
@@ -1049,7 +1049,7 @@
 
     <string name="sensor_status_connected_streaming">Verbunden &amp; Streaming</string>
     <string name="sensor_status_connected">Verbunden</string>
-    <string name="sensor_status_connecting">Verbindung wird hergestellt…</string>
+    <string name="sensor_status_connecting">Verbindung wird hergestellt</string>
     <string name="sensor_status_warming_up">Aufwärmphase</string>
     <string name="sensor_status_disconnected">Getrennt</string>
     <string name="sensor_status_expired">Abgelaufen</string>
@@ -1119,7 +1119,7 @@
     <string name="event_category">Ereigniskategorie:</string>
     <string name="search_notes_food">Notizen oder Lebensmittelname</string>
     <string name="search_food_examples">z. B. Pizza, Kaffee, Bewegung</string>
-    <string name="agp_hour_inspection">Median: %1$s • IQR: %2$s–%3$s</string>
+    <string name="agp_hour_inspection">Median: %1$s, IQR: %2$s - %3$s</string>
     <string name="graph_delta">Δ%1$s%2$s</string>
     <string name="duration_label">Dauer</string>
     <string name="duration_hours">Stunden</string>
@@ -1134,7 +1134,7 @@
     <string name="sensor_name_libre_2">FreeStyle Libre 2</string>
     <string name="sensor_name_dexcom_g7">Dexcom G7 / ONE+</string>
     <string name="sensor_name_sibionics">SiBionics (GS1 / GS3)</string>
-    <string name="target_range_consensus">Der Konsens-Zielbereich liegt bei %1$s–%2$s %3$s mit einem Ziel von &gt;70%% Zeit im Zielbereich.</string>
+    <string name="target_range_consensus">Der Konsens-Zielbereich liegt bei %1$s - %2$s %3$s mit einem Ziel von &gt;70%% Zeit im Zielbereich.</string>
     <string name="alert_threshold_ignored">Wird ignoriert, solange der Glukosewert %1$s %2$s %3$s liegt</string>
     <string name="alert_never_fires">Dieser Alarm wird nie ausgelöst</string>
     <string name="alert_forecast"> in %1$d Min.</string>
@@ -1153,7 +1153,7 @@
     <string name="alert_detail_falling">Fällt %1$s %2$s/Min. oder schneller</string>
     <string name="alert_detail_rising">Steigt %1$s %2$s/Min. oder schneller</string>
     <string name="alert_detail_signal_loss">Kein Messwert für %1$d Min.</string>
-    <string name="alert_test_detail">Test · %1$s</string>
+    <string name="alert_test_detail">Test, %1$s</string>
     <string name="snooze_minutes">Schlummern %1$d Min.</string>
     <string name="dismiss">Verwerfen</string>
     <string name="alert_dismiss_named">%1$s verwerfen</string>
@@ -1261,7 +1261,7 @@
     <string name="loc_schedule_active_on">Aktiv an</string>
     <string name="loc_schedule_all_day">Ganztägig</string>
     <string name="loc_schedule_around_clock">Rund um die Uhr aktiv</string>
-    <string name="loc_schedule_window">Aktiv %1$s–%2$s</string>
+    <string name="loc_schedule_window">Aktiv %1$s - %2$s</string>
     <string name="loc_schedule_overnight"> (über Nacht)</string>
     <string name="loc_from">Von</string>
     <string name="loc_until">Bis</string>
@@ -1333,8 +1333,8 @@
     <string name="loc_snoozed_until_row">Schlummert bis %1$s</string>
     <string name="loc_delivery_vibrate_only">Nur Vibration</string>
     <string name="loc_delivery_silent">Stumm</string>
-    <string name="loc_delivery_repeat">%1$s · alle %2$s</string>
-    <string name="loc_delivery_once">%1$s · einmal</string>
+    <string name="loc_delivery_repeat">%1$s, alle %2$s</string>
+    <string name="loc_delivery_once">%1$s, einmal</string>
     <string name="loc_schedule_every_day">Täglich</string>
     <string name="loc_schedule_weekdays">Werktags</string>
     <string name="loc_schedule_weekends">Am Wochenende</string>
@@ -1371,7 +1371,7 @@
     <string name="loc_reminders_section">Medikamenten-Erinnerungen</string>
     <string name="loc_add_reminder">Erinnerung hinzufügen</string>
     <string name="loc_add_reminder_desc">An ein Medikament erinnern lassen und mit einem Tippen bestätigen</string>
-    <string name="loc_reminder_waiting">Noch nicht bestätigt · fällig um %1$s</string>
+    <string name="loc_reminder_waiting">Noch nicht bestätigt, fällig um %1$s</string>
     <string name="loc_reminder_next">Nächste: %1$s</string>
     <string name="loc_reminder_no_next">Keine weitere Erinnerung</string>
     <string name="loc_reminder_last_taken">Zuletzt genommen %1$s</string>
@@ -1435,7 +1435,7 @@
     <string name="loc_alarm_desc_none">Kein Ton, nur Vibration und Benachrichtigung</string>
     <string name="loc_alarm_announce_loss">%1$s, %2$d Minuten</string>
     <string name="loc_alarm_title_value">%1$s  %2$s %3$s %4$s</string>
-    <string name="loc_alarm_detail_time">%1$s · %2$s</string>
+    <string name="loc_alarm_detail_time">%1$s, %2$s</string>
     <string name="loc_watch_alert_high">HOCH</string>
     <string name="loc_watch_alert_low">NIEDRIG</string>
 
@@ -1461,7 +1461,7 @@
     <string name="loc_wearable_receiver_state">Status des Wearable-Empfängers</string>
     <string name="loc_state_active">Aktiv</string>
     <string name="loc_state_inactive">Inaktiv</string>
-    <string name="loc_app_id_matching_rule">Regel für übereinstimmende App-IDs:\nDie Wearable DataLayer-Bibliothek von Google Play Services kommuniziert nur zwischen Apps mit identischen Paketnamen und Signaturzertifikaten.\n\nWenn du die Watch-Debug-APK seitlich installiert hast, installiere auch die Debug-APK des Telefons – oder umgekehrt.</string>
+    <string name="loc_app_id_matching_rule">Regel für übereinstimmende App-IDs:\nDie Wearable DataLayer-Bibliothek von Google Play Services kommuniziert nur zwischen Apps mit identischen Paketnamen und Signaturzertifikaten.\n\nWenn du die Watch-Debug-APK seitlich installiert hast, installiere auch die Debug-APK des Telefons - oder umgekehrt.</string>
     <string name="loc_watch_connection">Verbindung</string>
     <string name="loc_transport_wear_os">Wear OS</string>
     <string name="loc_transport_wear_os_desc">Synchronisiert über Wear OS per Bluetooth, WLAN oder Cloud. Funktioniert auch unterwegs.</string>
@@ -1707,8 +1707,8 @@
 
     <string name="loc_graph_today">Heute</string>
     <string name="loc_graph_yesterday">Gestern</string>
-    <string name="loc_graph_today_date">Heute · %1$s</string>
-    <string name="loc_graph_day_time">%1$s · %2$s</string>
+    <string name="loc_graph_today_date">Heute, %1$s</string>
+    <string name="loc_graph_day_time">%1$s, %2$s</string>
 
     <string name="loc_model_alarm_stream">Alarm-Stream</string>
     <string name="loc_model_notification_stream">Benachrichtigungs-Stream</string>
@@ -1723,7 +1723,7 @@
     <string name="log_entry_date_yesterday">Gestern</string>
     <string name="log_entry_time_yesterday">Gestern, %1$s</string>
     <string name="log_entry_time_reset">Zurück zu jetzt</string>
-    <string name="log_entry_usual_basal">Übliches Basal · %1$s</string>
+    <string name="log_entry_usual_basal">Übliches Basal, %1$s</string>
     <string name="log_entry_remove_type">%1$s entfernen</string>
     <string name="log_entry_note_hint">Notiz hinzufügen</string>
     <string name="log_entry_save_summary">%1$s eintragen</string>
@@ -2142,7 +2142,7 @@
     <string name="label_default_finger_prick">Blutzucker</string>
     <string name="label_default_finger_prick_short">BZ</string>
     <string name="meals_section">Mahlzeiten</string>
-    <string name="meals_ingredients">Zutaten</string>
+    <string name="meals_ingredients">Mahlzeiten</string>
     <plurals name="ingredient_count"><item quantity="one">%d Zutat</item><item quantity="other">%d Zutaten</item></plurals>
     <string name="meals_round">Kohlenhydrate von Mahlzeiten runden auf</string>
     <string name="meals_round_off">Nicht runden</string>
@@ -2183,5 +2183,126 @@
     <string name="food_db_show_zero">Nullwerte anzeigen</string>
     <string name="food_db_trace">Spuren</string>
     <string name="food_db_unknown">unbekannt</string>
+    <string name="iob_title">Aktives Insulin (IOB)</string>
+    <string name="iob_desc">Zeigt an, wie viel Insulin früherer Gaben noch wirkt</string>
+    <string name="iob_show">Aktives Insulin anzeigen</string>
+    <string name="iob_show_on">Wird neben dem Glukosewert angezeigt</string>
+    <string name="iob_show_off">Wird derzeit nicht berechnet oder angezeigt</string>
+    <string name="iob_needs_type">Weise zuerst einem Label unten einen Insulintyp zu, damit die Berechnung möglich ist.</string>
+    <string name="iob_section_types">Insulintyp pro Label</string>
+    <string name="iob_type_title">Insulintyp für %1$s</string>
+    <string name="iob_types_hint">Jedes Bolus-Label benötigt den passenden Insulintyp. Gaben unter „Nicht“ werden nicht einbezogen.</string>
+    <string name="iob_info">Aktives Insulin (IOB) zeigt, wie viel Insulin aus den letzten 16 Stunden noch wirkt. Jedes Label verwendet die Wirkungskurve seines eingestellten Insulins.</string>
+    <string name="iob_read_only">Die Labels stammen von einem anderen Gerät und können nur dort geändert werden.</string>
+    <string name="iob_value">%1$s %2$s</string>
+    <string name="sensor_error_temporary">Sensorfehler</string>
+    <string name="sensor_error_temporary_desc">Vorübergehendes Messproblem. Messwerte erscheinen meist innerhalb von 10 Minuten wieder.</string>
+    <string name="sensor_error_replace">Sensor ersetzen</string>
+    <string name="sensor_error_replace_desc">Dieser Sensor kann keine Messwerte mehr liefern und muss ersetzt werden.</string>
+    <string name="sensor_error_receiving_history">Verlauf wird synchronisiert</string>
+    <string name="sensor_error_receiving_history_desc">Gespeicherte Messwerte werden vom Sensor abgerufen.</string>
+    <string name="sensor_error_not_ready">Sensor startet</string>
+    <string name="sensor_error_not_ready_desc">Dein Sensor wird initialisiert und sendet in Kürze Messwerte.</string>
+    <string name="sensor_error_ended">Sensor abgelaufen</string>
+    <string name="sensor_error_ended_desc">Dieser Sensor hat das Ende seiner Tragedauer erreicht.</string>
+    <string name="sensor_error_no_signal">Signalverlust</string>
+    <string name="sensor_error_no_signal_desc">Kein aktueller Messwert empfangen. Halte das Smartphone in der Nähe des Sensors.</string>
+    <string name="home_today_summary">Letzte 24 Stunden</string>
+    <string name="home_view_insights">Statistik</string>
+    <string name="home_range_low_high">Bereich</string>
+    <string name="home_no_sensor_cta">Smartphone an einen Libre-Sensor halten oder unter Sensoren hinzufügen</string>
+    <string name="home_more_sensors_count">+%1$d weitere</string>
+    <string name="home_log_action">Eintragen</string>
+    <string name="graph_options_title">Diagramm-Ebenen</string>
+    <string name="graph_more_actions">Weitere Aktionen</string>
+    <string name="stats_insufficient_data_gmi">Ab 24 Std.</string>
+    <string name="stats_short_window_note">GMI und AGP-Profil benötigen mindestens 24 Stunden Sensordaten für aussagekräftige Werte.</string>
+    <string name="metrics_guide_title">Kennzahlen-Übersicht</string>
+    <string name="sensor_nfc_always_ready_title">Smartphone an Libre-Sensor halten</string>
+    <string name="sensor_nfc_always_ready_desc">NFC ist automatisch aktiv, solange Juggluco geöffnet ist. Halte die Rückseite einfach an einen Libre-Sensor.</string>
+    <string name="sensor_scan_qr_button">QR- oder Barcode scannen</string>
+    <string name="sensor_scan_qr_desc">Für Dexcom G7, SiBionics, Accu-Chek SmartGuide und CareSens Air</string>
+    <string name="sensor_primary_label">Primär</string>
+    <string name="sensor_secondary_label">Zweitsensor</string>
+    <string name="sensor_manage_action">Sensor verwalten</string>
+    <string name="sensor_detail_title">Sensordetails</string>
+    <string name="sensor_actions_section">Aktionen</string>
+    <string name="sensor_active_count">%1$d aktive Sensoren</string>
+    <string name="sensor_reconnect_desc">Bluetooth-Verbindung für diesen Sensor aktualisieren</string>
+    <string name="sensor_forget_desc">Gespeicherte Bluetooth-Kopplung entfernen und neu suchen</string>
+    <string name="sensor_forget_confirm_title">Bluetooth-Kopplung entfernen?</string>
+    <string name="sensor_forget_confirm_body">Juggluco löscht die gespeicherte Bluetooth-Adresse für %1$s und sucht den Sensor neu.</string>
+    <string name="settings_search_hint">Einstellungen durchsuchen</string>
+    <string name="settings_no_matches">Keine passenden Einstellungen</string>
+    <string name="log_entry_quick_values">Zuletzt verwendet</string>
+    <string name="log_entry_add_type">Weiteren Wert hinzufügen</string>
+    <string name="log_entry_clear_field">Leeren</string>
+    <string name="action_undo">Rückgängig</string>
+    <string name="calibration_warning_sensor_error">Dieser Sensor meldet derzeit einen Fehler. Warte auf stabile Messwerte vor der Kalibrierung.</string>
+    <string name="calibration_warning_trend">Dein Glukosewert ändert sich schnell. Kalibrierungen sind bei stabilem Trend am genauesten.</string>
+    <string name="settings_group_meters_desc">Messwerte von einem Bluetooth-Blutzuckermessgerät importieren</string>
+    <string name="log_entry_high_dose_title">Ungewöhnlich hohe Dosis</string>
+    <string name="log_entry_high_dose_body">Möchtest du wirklich %1$s eintragen?</string>
+    <string name="date_navigated_clamped">Früheste verfügbare Daten: %1$s</string>
+    <string name="status_stale">Veraltet</string>
+    <string name="hero_delta_window">in %1$d Min.</string>
+    <string name="home_today_title">Heute</string>
+    <string name="home_stat_cv">Variabilität</string>
+    <string name="home_last_bolus">Letzter Bolus</string>
+    <string name="home_last_carbs">Letzte KH</string>
+    <string name="home_ago_hours_min">vor %1$d Std. %2$d Min.</string>
+    <string name="home_ago_min">vor %1$d Min.</string>
+    <string name="stats_tod_title">Tageszeiten</string>
+    <string name="stats_tod_subtitle">Typischer Median und mittlerer 50%-Bereich</string>
+    <string name="stats_tod_overnight">Nachts</string>
+    <string name="stats_tod_morning">Morgens</string>
+    <string name="stats_tod_afternoon">Nachmittags</string>
+    <string name="stats_tod_evening">Abends</string>
+    <string name="stats_tod_hours_overnight">00:00 - 06:00</string>
+    <string name="stats_tod_hours_morning">06:00 - 12:00</string>
+    <string name="stats_tod_hours_afternoon">12:00 - 18:00</string>
+    <string name="stats_tod_hours_evening">18:00 - 24:00</string>
+    <string name="stats_tod_iqr_label">Typisch %1$s - %2$s</string>
+    <string name="settings_live_glucose">%1$s, Ziel %2$s - %3$s</string>
+    <string name="settings_live_alerts_on">%1$d aktive Alarme</string>
+    <string name="settings_live_alerts_off">Alle Alarme pausiert</string>
+    <string name="settings_live_logbook">%1$d Kategorien eingerichtet</string>
+    <string name="settings_live_iob_on">Aktiv auf Startseite und Uhr</string>
+    <string name="settings_live_iob_off">Aus</string>
+    <string name="settings_live_display">%1$s, %2$s</string>
+    <string name="settings_live_voice_on">Vorlesen aktiv</string>
+    <string name="settings_live_voice_off">Aus</string>
+    <string name="settings_live_watch_connected">%1$d Uhr verbunden</string>
+    <string name="settings_live_watch_none">Keine Uhr verbunden</string>
+    <string name="settings_live_broadcasts_active">%1$d aktive Integrationen</string>
+    <string name="settings_live_broadcasts_none">Keine Integrationen aktiv</string>
+    <string name="settings_live_mirror_active">%1$d aktive Verbindungen</string>
+    <string name="settings_live_mirror_standalone">Eigenständiges Gerät</string>
+    <string name="settings_live_hardware_nfc_on">NFC bereit, Bluetooth-Sensoren</string>
+    <string name="settings_live_hardware_nfc_off">NFC in Systemeinstellungen aus</string>
+    <string name="settings_live_data_summary">%1$s Messwerte, %2$s Einträge</string>
+    <string name="settings_live_about">Version %1$s</string>
+    <string name="settings_targets_preview_title">Bereichsvorschau</string>
+    <string name="settings_nfc_status_title">NFC-Status</string>
+    <string name="settings_nfc_status_enabled">Aktiviert und automatisch empfangsbereit</string>
+    <string name="settings_nfc_status_disabled">Ausgeschaltet. Tippen für Android-NFC-Einstellungen</string>
+    <string name="settings_nfc_status_unavailable">Dieses Gerät hat kein NFC</string>
+    <string name="settings_watch_diagnostics_toggle">Diagnose und App-IDs</string>
+    <string name="settings_watch_diagnostics_desc">Technische Details zur Fehlerbehebung der Uhren-Synchronisation</string>
+    <string name="settings_broadcast_apps_count">%1$d Apps ausgewählt</string>
+    <string name="settings_broadcast_all_apps">Senden an alle Empfänger-Apps</string>
+    <string name="settings_data_readings_count">Gespeicherte Messwerte</string>
+    <string name="settings_data_logs_count">Tagebucheinträge</string>
+    <string name="settings_about_version_label">App-Version</string>
+    <string name="settings_title_uploader">Nightscout-Uploader</string>
+    <string name="settings_desc_uploader">Messwerte und Einträge an deinen Nightscout-Server senden</string>
+    <string name="target_slider_very_low">Schwelle Sehr niedrig</string>
+    <string name="target_slider_low">Untergrenze Zielbereich</string>
+    <string name="target_slider_high">Obergrenze Zielbereich</string>
+    <string name="target_slider_very_high">Schwelle Sehr hoch</string>
+    <string name="home_empty_connect_sensor">Sensor verbinden</string>
+    <string name="home_totals_today_label">Heute gesamt</string>
+    <string name="target_slider_low_desc">Niedrig unter %1$s</string>
+    <string name="target_slider_high_desc">Hoch über %1$s</string>
 </resources>
 

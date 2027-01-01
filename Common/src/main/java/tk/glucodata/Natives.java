@@ -940,6 +940,8 @@ public static native boolean dexKnownSensor(long dataptr);
 public static native long[] activeSensorPtrs( );
 public static native String namefromSensorptr(long sensorptr);
 public static native String sensortextfromSensorptr(long sensorptr);
+public static native int getSensorErrorState(long sensorptr);
+public static native long getSensorLastReadingSecs(long sensorptr);
 public static native void finishfromSensorptr(long sensorptr);
 public static native void setInsulinType(int index,int type);
 public static native int getInsulinType(int index);

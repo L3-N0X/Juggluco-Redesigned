@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -39,6 +42,14 @@ val MaterialTheme.logbookColors: LogbookColors
     @Composable
     get() = LocalLogbookColors.current
 
+private val ExpressiveShapes = Shapes(
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(32.dp)
+)
+
 private val LightColorScheme = lightColorScheme(
     primary = PrimaryLight,
     onPrimary = OnPrimaryLight,
@@ -59,7 +70,12 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = SurfaceVariantLight,
     onSurfaceVariant = OnSurfaceVariantLight,
     outline = OutlineLight,
-    outlineVariant = OutlineVariantLight
+    outlineVariant = OutlineVariantLight,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighestLight
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -82,7 +98,12 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = SurfaceVariantDark,
     onSurfaceVariant = OnSurfaceVariantDark,
     outline = OutlineDark,
-    outlineVariant = OutlineVariantDark
+    outlineVariant = OutlineVariantDark,
+    surfaceContainerLowest = SurfaceContainerLowestDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighestDark
 )
 
 private data class HslColor(val hue: Float, val saturation: Float)
@@ -182,9 +203,9 @@ private fun seedColorScheme(seed: Color, darkTheme: Boolean): ColorScheme {
         onTertiary = contrastingContent(tertiary, tertiaryHue, saturation),
         tertiaryContainer = tertiaryContainer,
         onTertiaryContainer = onAccentContainer(tertiaryHue, saturation),
-        background = neutral(darkTone = 0.10f, lightTone = 0.99f),
+        background = neutral(darkTone = 0.08f, lightTone = 0.99f),
         onBackground = onSurface,
-        surface = neutral(darkTone = 0.12f, lightTone = 1.00f),
+        surface = neutral(darkTone = 0.09f, lightTone = 1.00f),
         onSurface = onSurface,
         surfaceVariant = neutral(darkTone = 0.22f, lightTone = 0.90f),
         onSurfaceVariant = content(darkTone = 0.74f, lightTone = 0.35f),
@@ -200,11 +221,11 @@ private fun seedColorScheme(seed: Color, darkTheme: Boolean): ColorScheme {
         scrim = Color.Black,
         surfaceBright = neutral(darkTone = 0.24f, lightTone = 0.99f),
         surfaceDim = neutral(darkTone = 0.10f, lightTone = 0.94f),
-        surfaceContainerLowest = neutral(darkTone = 0.08f, lightTone = 1.00f),
-        surfaceContainerLow = neutral(darkTone = 0.11f, lightTone = 0.975f),
-        surfaceContainer = neutral(darkTone = 0.14f, lightTone = 0.955f),
-        surfaceContainerHigh = neutral(darkTone = 0.17f, lightTone = 0.93f),
-        surfaceContainerHighest = neutral(darkTone = 0.21f, lightTone = 0.91f)
+        surfaceContainerLowest = neutral(darkTone = 0.06f, lightTone = 1.00f),
+        surfaceContainerLow = neutral(darkTone = 0.145f, lightTone = 0.97f),
+        surfaceContainer = neutral(darkTone = 0.18f, lightTone = 0.95f),
+        surfaceContainerHigh = neutral(darkTone = 0.22f, lightTone = 0.925f),
+        surfaceContainerHighest = neutral(darkTone = 0.26f, lightTone = 0.90f)
     )
 }
 
@@ -268,6 +289,7 @@ fun JugglucoTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
+            shapes = ExpressiveShapes,
             content = content
         )
     }

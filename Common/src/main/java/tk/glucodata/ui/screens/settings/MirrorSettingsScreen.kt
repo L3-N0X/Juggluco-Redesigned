@@ -448,7 +448,7 @@ fun MirrorSettingsScreen(
                         if (conn.isReceiver) R.string.loc_mirror_receive_from else R.string.loc_mirror_send_data
                     )
                     val statusSummary = getMirrorConnectionStatusSummary(conn)
-                    val statusSuffix = if (statusSummary.isNotBlank()) " • $statusSummary" else ""
+                    val statusSuffix = if (statusSummary.isNotBlank()) ", $statusSummary" else ""
 
                     SettingsNavRow(
                         title = conn.label.ifBlank {

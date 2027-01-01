@@ -61,6 +61,7 @@ fun DisplaySettingsScreen(
     onDarkThemeChanged: (Boolean?) -> Unit = {},
     onOpenFloatingWidgetConfig: () -> Unit = {},
     onOpenCalibrationConfig: () -> Unit = {},
+    onOpenLanguage: () -> Unit = {},
     onNavigateBack: () -> Unit
 ) {
     val displayConfig by repository.displayConfig.collectAsState()
@@ -68,10 +69,7 @@ fun DisplaySettingsScreen(
     val customColor = customColorArgb?.let { Color(it) }
     val context = LocalContext.current
     var showColorPicker by remember { mutableStateOf(false) }
-    var showLanguageDialog by remember { mutableStateOf(false) }
-    var currentLanguageCode by remember {
-        mutableStateOf(AppLanguageManager.getCurrentLanguageCode())
-    }
+    val currentLanguageCode = AppLanguageManager.getCurrentLanguageCode()
 
     SettingsDetailScaffold(
         title = stringResource(R.string.settings_group_display_title),
@@ -181,48 +179,11 @@ fun DisplaySettingsScreen(
                 }
             )
 
-            SettingsActionRow(
+            SettingsNavRow(
                 title = stringResource(R.string.languagename),
                 subtitle = AppLanguageManager.getLanguageDisplayName(currentLanguageCode, context),
                 icon = Icons.Default.Language,
-                onClick = { showLanguageDialog = true },
-                trailingContent = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                        ) {
-                            Text(
-                                text = AppLanguageManager.getLanguageBadge(currentLanguageCode),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.ArrowDropDown,
-                            contentDescription = stringResource(R.string.settings_language_dialog_title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            )
-        }
-
-        if (showLanguageDialog) {
-            LanguageSelectionDialog(
-                currentLanguageCode = currentLanguageCode,
-                onLanguageSelected = { selectedCode ->
-                    currentLanguageCode = selectedCode
-                    AppLanguageManager.setLanguage(selectedCode)
-                    showLanguageDialog = false
-                },
-                onDismissRequest = { showLanguageDialog = false }
+                onClick = onOpenLanguage
             )
         }
 

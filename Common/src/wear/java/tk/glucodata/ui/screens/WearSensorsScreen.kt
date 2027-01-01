@@ -9,9 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
+import tk.glucodata.ui.model.SensorErrorState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,6 +58,7 @@ fun WearSensorsScreen(
     onSyncPhone: () -> Unit
 ) {
     val sensors by repository.sensors.collectAsState()
+    val sensorDetails by repository.sensorDetails.collectAsState()
     val mirrorConnections by repository.mirrorConnections.collectAsState()
     val clinical = LocalClinicalColors.current
     var syncRequested by remember { mutableStateOf(false) }
@@ -118,7 +124,7 @@ fun WearSensorsScreen(
                 }
             }
 
-            if (sensors.isEmpty()) {
+            if (sensorDetails.isEmpty() && sensors.isEmpty()) {
                 item {
                     FilledTonalButton(
                         onClick = onTriggerNfcScan,
@@ -138,6 +144,85 @@ fun WearSensorsScreen(
                         }
                     )
                 }
+            } else if (sensorDetails.isNotEmpty()) {
+                items(sensorDetails.size) { index ->
+                    val detail = sensorDetails[index]
+                    val stateLabel = when {
+                        detail.hasError -> when (detail.errorState) {
+                            SensorErrorState.SENSOR_ERROR -> stringResource(R.string.sensor_error_temporary)
+                            SensorErrorState.REPLACE_SENSOR -> stringResource(R.string.sensor_error_replace)
+                            SensorErrorState.RECEIVING_HISTORY -> stringResource(R.string.sensor_error_receiving_history)
+                            SensorErrorState.NOT_READY -> stringResource(R.string.sensor_error_not_ready)
+                            SensorErrorState.ENDED -> stringResource(R.string.sensor_error_ended)
+                            SensorErrorState.NO_SIGNAL -> stringResource(R.string.sensor_error_no_signal)
+                            SensorErrorState.NONE -> stringResource(detail.status.labelRes)
+                        }
+                        detail.isPaused -> stringResource(R.string.sensor_status_paused)
+                        else -> stringResource(detail.status.labelRes)
+                    }
+                    val remainingLabel = if (detail.daysRemaining > 0f) {
+                        stringResource(R.string.wear_sensor_days_remaining, detail.daysRemaining)
+                    } else {
+                        null
+                    }
+                    val isCriticalError = detail.errorState == SensorErrorState.REPLACE_SENSOR ||
+                        detail.errorState == SensorErrorState.ENDED ||
+                        detail.errorState == SensorErrorState.SENSOR_ERROR
+
+                    Card(
+                        onClick = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (isCriticalError) {
+                                MaterialTheme.colorScheme.errorContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            }
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 58.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                if (detail.hasError) {
+                                    Icon(
+                                        imageVector = Icons.Default.ErrorOutline,
+                                        contentDescription = null,
+                                        tint = if (isCriticalError) MaterialTheme.colorScheme.onErrorContainer else clinical.high,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                }
+                                Text(
+                                    text = detail.sensorTypeName?.takeIf { it.isNotBlank() } ?: detail.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isCriticalError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Text(
+                                text = if (remainingLabel != null) "$stateLabel, $remainingLabel" else stateLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                color = when {
+                                    isCriticalError -> MaterialTheme.colorScheme.onErrorContainer
+                                    detail.hasError -> clinical.high
+                                    detail.isStreaming -> clinical.inRange
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                            )
+                        }
+                    }
+                }
             } else {
                 items(sensors.size) { index ->
                     val sensor = sensors[index]
@@ -149,6 +234,7 @@ fun WearSensorsScreen(
                     }
 
                     Card(
+                        onClick = {},
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -157,7 +243,7 @@ fun WearSensorsScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 64.dp),
+                                .heightIn(min = 58.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(
@@ -170,27 +256,13 @@ fun WearSensorsScreen(
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = stateLabel,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        color = if (sensor.state == SensorState.ACTIVE) clinical.inRange else clinical.low
-                                    )
-                                    if (remainingLabel != null) {
-                                        Text(
-                                            text = " • $remainingLabel",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = if (remainingLabel != null) "$stateLabel, $remainingLabel" else stateLabel,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (sensor.state == SensorState.ACTIVE) clinical.inRange else clinical.low
+                                )
                             }
                         }
                     }

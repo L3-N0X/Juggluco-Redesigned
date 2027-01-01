@@ -4,13 +4,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,19 +52,27 @@ fun DataSettingsScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val dateRangeInfo = remember {
+    val readings by repository.readings.collectAsState()
+    val logs by repository.logs.collectAsState()
+    val numberFmt = remember { NumberFormat.getIntegerInstance(Locale.getDefault()) }
+    val dateRangeInfo = remember(readings) {
+        val minValidEpoch = 946_684_800_000L // 2000-01-01
         try {
-            val oldest = Natives.oldestdatatime()
-            val newest = Natives.getendtime()
-            if (oldest > 0L && newest > 0L) {
+            val fromListOldest = readings.firstOrNull()?.timestamp?.takeIf { it >= minValidEpoch }
+            val fromListNewest = readings.lastOrNull()?.timestamp?.takeIf { it >= minValidEpoch }
+            val nativeOldest = try { Natives.oldestdatatime().takeIf { it >= minValidEpoch } } catch (_: Throwable) { null }
+            val nativeNewest = try { Natives.lastglucose()?.time?.let { it * 1000L }?.takeIf { it >= minValidEpoch } } catch (_: Throwable) { null }
+            val oldest = fromListOldest ?: nativeOldest
+            val newest = fromListNewest ?: nativeNewest
+            if (oldest != null && newest != null && oldest <= newest) {
                 val pattern = android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "yMMMd")
                 val fmt = SimpleDateFormat(pattern, Locale.getDefault())
-                "${fmt.format(Date(oldest))} — ${fmt.format(Date(newest))}"
+                "${fmt.format(Date(oldest))} - ${fmt.format(Date(newest))}"
             } else {
-                context.getString(R.string.loc_active_sessions_recorded)
+                context.getString(R.string.tir_no_readings)
             }
         } catch (_: Throwable) {
-            context.getString(R.string.loc_active_sessions_recorded)
+            context.getString(R.string.tir_no_readings)
         }
     }
 
@@ -77,19 +88,11 @@ fun DataSettingsScreen(
     ) {
         // EXPORT GLUCOSE DATA
         SettingsSection(title = stringResource(R.string.loc_data_records_backup)) {
-            SettingsActionRow(
+            SettingsNavRow(
                 title = stringResource(R.string.settings_export_sensor_data),
                 subtitle = stringResource(R.string.settings_export_sensor_data_desc),
                 icon = Icons.Default.FileUpload,
-                onClick = onExportData,
-                trailingContent = {
-                    Button(
-                        onClick = onExportData,
-                        modifier = Modifier.padding(start = 4.dp)
-                    ) {
-                        Text(stringResource(R.string.btn_export_data), fontSize = 12.sp)
-                    }
-                }
+                onClick = onExportData
             )
         }
 
@@ -99,6 +102,16 @@ fun DataSettingsScreen(
                 title = stringResource(R.string.loc_recorded_data_span),
                 subtitle = dateRangeInfo,
                 icon = Icons.Default.Storage
+            )
+            SettingsActionRow(
+                title = stringResource(R.string.settings_data_readings_count),
+                subtitle = numberFmt.format(readings.size),
+                icon = Icons.Default.ShowChart
+            )
+            SettingsActionRow(
+                title = stringResource(R.string.settings_data_logs_count),
+                subtitle = numberFmt.format(logs.size),
+                icon = Icons.Default.EventNote
             )
         }
 

@@ -4,6 +4,9 @@ import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tk.glucodata.Applic
@@ -18,6 +21,14 @@ object WearComposeUiBridge {
 
     @JvmField
     var repository: GlucoseRepository? = null
+
+    private val _resetHomeNonce = MutableStateFlow(0L)
+    val resetHomeNonce: StateFlow<Long> = _resetHomeNonce.asStateFlow()
+
+    @JvmStatic
+    fun requestReturnHome() {
+        _resetHomeNonce.value = _resetHomeNonce.value + 1L
+    }
 
     @JvmStatic
     fun setupWearComposeUi(activity: MainActivity): GlucoseRepository {

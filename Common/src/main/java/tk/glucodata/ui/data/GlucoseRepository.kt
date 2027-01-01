@@ -91,6 +91,7 @@ import tk.glucodata.ui.model.NumberStore
 import tk.glucodata.ui.model.NumberStoreSource
 import tk.glucodata.ui.model.RangeLevel
 import tk.glucodata.ui.model.SensorDetail
+import tk.glucodata.ui.model.SensorErrorState
 import tk.glucodata.ui.model.SensorInfo
 import tk.glucodata.ui.model.SensorState
 import tk.glucodata.ui.model.SensorStatus
@@ -159,6 +160,16 @@ class GlucoseRepository(
     /** Set by callers wanting a full reload; consumed by whichever pass holds [nativeLoadMutex]. */
     private val nativeLoadPending = AtomicBoolean(false)
 
+    /**
+     * Where [loadRecentReadings] starts reading each sensor's stream, and the time from which it owns
+     * the stream points. Written by the full load, always under [nativeLoadMutex].
+     */
+    private val streamTails = HashMap<Long, StreamTail>()
+    private var streamTailStart = 0L
+
+    /** First positions whose readings are not older than [streamTailStart]. */
+    private class StreamTail(val rawPosition: Int, val calibratedPosition: Int)
+
     @Volatile
     private var statsRecalcPending = false
 
@@ -170,6 +181,26 @@ class GlucoseRepository(
     private var publishedSensorsFingerprint = 0L
     private var publishedSensorDetailsFingerprint = 0L
     private var publishedLogsFingerprint = 0L
+
+    /** Debug-only in-memory preview dataset flag (only activated via explicit ADB intent extra). */
+    @Volatile
+    private var demoModeActive = false
+
+    fun enableDebugDemoData() {
+        if (!BuildConfig.DEBUG) return
+        demoModeActive = true
+        scope.launch(Dispatchers.Default) {
+            val bundle = DebugDemoData.generate(_range.value)
+            _currentReading.value = bundle.currentReading
+            publishReadings(bundle.readings)
+            _logs.value = bundle.logs
+            publishSensors(bundle.sensors, bundle.sensorDetails)
+            _previousSensors.value = bundle.previousSensors
+            _insulinOnboardEnabled.value = true
+            _insulinOnboard.value = bundle.insulinOnboard
+            recalculateStats()
+        }
+    }
 
     private val _currentReading = MutableStateFlow<GlucosePoint?>(null)
     val currentReading: StateFlow<GlucosePoint?> = _currentReading.asStateFlow()
@@ -724,18 +755,27 @@ class GlucoseRepository(
      * collapses into one extra pass instead of N overlapping walks of the sensor store.
      */
     private suspend fun refreshAllLocked() {
+        if (demoModeActive) return
         nativeLoadPending.set(true)
-        if (!nativeLoadMutex.tryLock()) return
-        try {
-            while (nativeLoadPending.getAndSet(false)) {
-                refreshSettings()
-                loadReadingsFromNative()
-                loadSensorsFromNative()
-                loadLogsFromNative()
-                recalculateStats()
+        drainPendingLoads()
+    }
+
+    /** Runs the reloads asked for so far, unless another pass holds the lock and will do it. */
+    private fun drainPendingLoads() {
+        // Looped because a request can arrive between the last check and the unlock.
+        while (nativeLoadPending.get()) {
+            if (!nativeLoadMutex.tryLock()) return
+            try {
+                while (nativeLoadPending.getAndSet(false)) {
+                    refreshSettings()
+                    loadReadingsFromNative()
+                    loadSensorsFromNative()
+                    loadLogsFromNative()
+                    recalculateStats()
+                }
+            } finally {
+                nativeLoadMutex.unlock()
             }
-        } finally {
-            nativeLoadMutex.unlock()
         }
     }
 
@@ -764,21 +804,15 @@ class GlucoseRepository(
      */
     private fun reclassifyReadings() {
         val range = _range.value
-        val current = _readings.value
         val currentReading = _currentReading.value
         scope.launch(Dispatchers.Default) {
-            var changed = false
-            val updated = ArrayList<GlucosePoint>(current.size)
-            for (point in current) {
-                val status = range.statusOf(point.valueMgDl)
-                if (status == point.status) {
-                    updated.add(point)
-                } else {
-                    changed = true
-                    updated.add(point.copy(status = status))
-                }
+            nativeLoadMutex.lock()
+            try {
+                reclassifyHistory(range)
+            } finally {
+                nativeLoadMutex.unlock()
             }
-            if (changed) publishReadings(updated)
+            drainPendingLoads()
             if (currentReading != null) {
                 val status = range.statusOf(currentReading.valueMgDl)
                 if (status != currentReading.status) {
@@ -788,12 +822,31 @@ class GlucoseRepository(
         }
     }
 
+    /** Needs [nativeLoadMutex], or it would publish over readings that arrived in the meantime. */
+    private fun reclassifyHistory(range: GlucoseRange) {
+        val current = _readings.value
+        var changed = false
+        val updated = ArrayList<GlucosePoint>(current.size)
+        for (point in current) {
+            val status = range.statusOf(point.valueMgDl)
+            if (status == point.status) {
+                updated.add(point)
+            } else {
+                changed = true
+                updated.add(point.copy(status = status))
+            }
+        }
+        if (changed) publishReadings(updated)
+    }
+
     fun beginSensorActivation() {
         _sensorActivationState.value = SensorActivationState.Waiting
     }
 
     fun reportSensorTagRead() {
-        if (_sensorActivationState.value is SensorActivationState.Waiting) {
+        if (_sensorActivationState.value is SensorActivationState.Idle ||
+            _sensorActivationState.value is SensorActivationState.Waiting
+        ) {
             _sensorActivationState.value = SensorActivationState.Reading
         }
     }
@@ -802,6 +855,8 @@ class GlucoseRepository(
         if (!success) {
             reportSensorActivationFailure()
         } else if (_sensorActivationState.value in setOf(
+                SensorActivationState.Idle,
+                SensorActivationState.Waiting,
                 SensorActivationState.Reading,
                 SensorActivationState.Activating
             )
@@ -812,6 +867,7 @@ class GlucoseRepository(
 
     fun reportSensorActivated(sensorName: String) {
         if (_sensorActivationState.value !in setOf(
+                SensorActivationState.Idle,
                 SensorActivationState.Waiting,
                 SensorActivationState.Reading,
                 SensorActivationState.Activating,
@@ -907,6 +963,9 @@ class GlucoseRepository(
         // Hoisted out of the read loops: a StateFlow read per point, over six figures of points, is
         // not free and the value cannot change halfway through a single pass.
         val range = _range.value
+        val tailStart = System.currentTimeMillis() - STREAM_TAIL_MILLIS
+        val tails = HashMap<Long, StreamTail>()
+        var complete = false
         try {
             if (Applic.Nativesloaded) {
                 // Check latest reading first
@@ -935,86 +994,53 @@ class GlucoseRepository(
                     _currentReading.value = null
                 }
 
-                // Read stream points from all sensors (falling back to active)
-                val allPtrs = try { Natives.allSensorPtrs() } catch (_: Throwable) { null }
-                val sensorPtrs: LongArray = if (allPtrs != null && allPtrs.isNotEmpty()) allPtrs else (Natives.activeSensorPtrs() ?: LongArray(0))
+                // On Wear OS, only load active sensors and keep the recent 48-hour window so opening
+                // the app or updating the graph never walks months of historical sensors.
+                val wearCutoffSec = if (Applic.isWearable) {
+                    (System.currentTimeMillis() / 1000L) - (48L * 3600L)
+                } else 0L
+                val sensorPtrs: LongArray = if (Applic.isWearable) {
+                    Natives.activeSensorPtrs() ?: LongArray(0)
+                } else {
+                    val allPtrs = try { Natives.allSensorPtrs() } catch (_: Throwable) { null }
+                    if (allPtrs != null && allPtrs.isNotEmpty()) allPtrs else (Natives.activeSensorPtrs() ?: LongArray(0))
+                }
 
                 if (sensorPtrs.isNotEmpty()) {
                     for (ptr in sensorPtrs) {
                         if (ptr == 0L) continue
                         val sensorIndex = try { Natives.getSensorIndexFromSensorptr(ptr) } catch (_: Throwable) { 0 }
 
-                        // 1. Raw Stream Readings
+                        // 1. Stream readings, raw and calibrated
+                        val cutoffMillis = wearCutoffSec * 1000L
+                        tails[ptr] = StreamTail(
+                            rawPosition = readStream(ptr, sensorIndex, false, 0, cutoffMillis, tailStart, range, loadedList),
+                            calibratedPosition = readStream(ptr, sensorIndex, true, 0, cutoffMillis, tailStart, range, loadedList)
+                        )
+
+                        // 2. Scan readings
                         var pos = 0
-                        var safetyLimit = 50000
-                        while (safetyLimit-- > 0) {
-                            val res = Natives.streamfromSensorptr(ptr, pos)
-                            val time = res and 0xFFFFFFFFL
-                            val nextPos = (res ushr 48).toInt() and 0xFFFF
-                            if (time == 0L || nextPos <= pos) break
-                            val mgdL = (res ushr 32).toInt() and 0xFFFF
-                            if (mgdL in 20..600) {
-                                loadedList.add(
-                                    GlucosePoint(
-                                        timestamp = time * 1000L,
-                                        valueMgDl = mgdL.toFloat(),
-                                        isScan = false,
-                                        isHistory = false,
-                                        isCalibrated = false,
-                                        sensorIndex = sensorIndex,
-                                        status = range.statusOf(mgdL.toFloat())
-                                    )
-                                )
-                            }
-                            pos = nextPos
-                        }
-
-                        // 2. Calibrated Stream Readings
-                        pos = 0
-                        safetyLimit = 50000
-                        while (safetyLimit-- > 0) {
-                            val res = try { Natives.calibratedStreamfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
-                            val time = res and 0xFFFFFFFFL
-                            val nextPos = (res ushr 48).toInt() and 0xFFFF
-                            if (time == 0L || nextPos <= pos) break
-                            val mgdL = (res ushr 32).toInt() and 0xFFFF
-                            if (mgdL in 20..600) {
-                                loadedList.add(
-                                    GlucosePoint(
-                                        timestamp = time * 1000L,
-                                        valueMgDl = mgdL.toFloat(),
-                                        isScan = false,
-                                        isHistory = false,
-                                        isCalibrated = true,
-                                        sensorIndex = sensorIndex,
-                                        status = range.statusOf(mgdL.toFloat())
-                                    )
-                                )
-                            }
-                            pos = nextPos
-                        }
-
-                        // 3. Scan Readings
-                        pos = 0
-                        safetyLimit = 10000
+                        var safetyLimit = 10000
                         while (safetyLimit-- > 0) {
                             val res = try { Natives.scanfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
                             val time = res and 0xFFFFFFFFL
                             val nextPos = (res ushr 48).toInt() and 0xFFFF
                             if (time == 0L || nextPos <= pos) break
-                            val mgdL = (res ushr 32).toInt() and 0xFFFF
-                            if (mgdL in 20..600) {
-                                loadedList.add(
-                                    GlucosePoint(
-                                        timestamp = time * 1000L,
-                                        valueMgDl = mgdL.toFloat(),
-                                        isScan = true,
-                                        isHistory = false,
-                                        isCalibrated = false,
-                                        sensorIndex = sensorIndex,
-                                        status = range.statusOf(mgdL.toFloat())
+                            if (time >= wearCutoffSec) {
+                                val mgdL = (res ushr 32).toInt() and 0xFFFF
+                                if (mgdL in 20..600) {
+                                    loadedList.add(
+                                        GlucosePoint(
+                                            timestamp = time * 1000L,
+                                            valueMgDl = mgdL.toFloat(),
+                                            isScan = true,
+                                            isHistory = false,
+                                            isCalibrated = false,
+                                            sensorIndex = sensorIndex,
+                                            status = range.statusOf(mgdL.toFloat())
+                                        )
                                     )
-                                )
+                                }
                             }
                             pos = nextPos
                         }
@@ -1026,26 +1052,33 @@ class GlucoseRepository(
                             val time = res and 0xFFFFFFFFL
                             val nextPos = (res ushr 48).toInt() and 0xFFFF
                             if (time == 0L || nextPos <= pos) break
-                            val mgdL = (res ushr 32).toInt() and 0xFFFF
-                            if (mgdL in 20..600) {
-                                loadedList.add(
-                                    GlucosePoint(
-                                        timestamp = time * 1000L,
-                                        valueMgDl = mgdL.toFloat(),
-                                        isScan = true,
-                                        isHistory = false,
-                                        isCalibrated = true,
-                                        sensorIndex = sensorIndex,
-                                        status = range.statusOf(mgdL.toFloat())
+                            if (time >= wearCutoffSec) {
+                                val mgdL = (res ushr 32).toInt() and 0xFFFF
+                                if (mgdL in 20..600) {
+                                    loadedList.add(
+                                        GlucosePoint(
+                                            timestamp = time * 1000L,
+                                            valueMgDl = mgdL.toFloat(),
+                                            isScan = true,
+                                            isHistory = false,
+                                            isCalibrated = true,
+                                            sensorIndex = sensorIndex,
+                                            status = range.statusOf(mgdL.toFloat())
+                                        )
                                     )
-                                )
+                                }
                             }
                             pos = nextPos
                         }
                     }
                 }
+                complete = true
             }
         } catch (_: Throwable) {}
+
+        // A pass that broke off halfway knows less than what is already on screen: publishing it
+        // would punch a hole into the graph until the next one.
+        if (!complete && _readings.value.isNotEmpty()) return
 
         if (_currentReading.value == null && loadedList.isNotEmpty()) {
             var latest = loadedList[loadedList.size - 1]
@@ -1060,17 +1093,96 @@ class GlucoseRepository(
         // they are grouped rather than ordered and do need sorting, but they do not need a second
         // six-figure list to do it.
         loadedList.sortWith { a, b -> a.timestamp.compareTo(b.timestamp) }
+        streamTails.clear()
+        streamTails.putAll(tails)
+        streamTailStart = tailStart
         publishReadings(loadedList)
+    }
+
+    /**
+     * Appends a sensor's stream from [startPosition] on to [into], leaving out readings before
+     * [cutoffMillis]. Returns the position behind its last reading older than [tailStart].
+     */
+    private fun readStream(
+        ptr: Long,
+        sensorIndex: Int,
+        calibrated: Boolean,
+        startPosition: Int,
+        cutoffMillis: Long,
+        tailStart: Long,
+        range: GlucoseRange,
+        into: MutableList<GlucosePoint>
+    ): Int {
+        var tailPosition = startPosition
+        var pos = startPosition
+        var safetyLimit = 50000
+        while (safetyLimit-- > 0) {
+            val res = if (calibrated) {
+                try { Natives.calibratedStreamfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
+            } else {
+                Natives.streamfromSensorptr(ptr, pos)
+            }
+            val timestamp = (res and 0xFFFFFFFFL) * 1000L
+            val nextPos = (res ushr 48).toInt() and 0xFFFF
+            if (timestamp == 0L || nextPos <= pos) break
+            if (timestamp >= cutoffMillis) {
+                val mgdL = (res ushr 32).toInt() and 0xFFFF
+                if (mgdL in 20..600) {
+                    into.add(
+                        GlucosePoint(
+                            timestamp = timestamp,
+                            valueMgDl = mgdL.toFloat(),
+                            isCalibrated = calibrated,
+                            sensorIndex = sensorIndex,
+                            status = range.statusOf(mgdL.toFloat())
+                        )
+                    )
+                }
+            }
+            pos = nextPos
+            if (timestamp < tailStart) tailPosition = nextPos
+        }
+        return tailPosition
+    }
+
+    private fun sensorTypeNameForGen(gen: Int): String = when (gen) {
+        1 -> "FreeStyle Libre 1 / 2"
+        2 -> "FreeStyle Libre 2"
+        3 -> "FreeStyle Libre 3"
+        0x10, 0x15 -> "SiBionics"
+        0x20 -> "Dexcom G7"
+        0x30, 0x40 -> "Dexcom G7 / ONE+"
+        0x50 -> "Accu-Chek SmartGuide"
+        0x60 -> "CareSens Air"
+        0x70 -> "AiDEX X"
+        else -> res(R.string.cgm_sensor)
+    }
+
+    private fun readNativeSensorError(sensorPtr: Long, lastReadingTime: Long, startTime: Long, warmupMinutes: Int, isPaused: Boolean, isConnected: Boolean): SensorErrorState {
+        if (isPaused) return SensorErrorState.NONE
+        val nativeError = if (sensorPtr != 0L) {
+            try {
+                SensorErrorState.fromNativeCode(Natives.getSensorErrorState(sensorPtr))
+            } catch (_: Throwable) {
+                SensorErrorState.NONE
+            }
+        } else SensorErrorState.NONE
+        if (nativeError != SensorErrorState.NONE) return nativeError
+
+        val now = System.currentTimeMillis()
+        val warmingUp = startTime > 0L && (now - startTime) < warmupMinutes * 60_000L
+        if (!warmingUp && !isConnected && lastReadingTime > 0L && (now - lastReadingTime) > Notify.glucosetimeout) {
+            return SensorErrorState.NO_SIGNAL
+        }
+        return SensorErrorState.NONE
     }
 
     private fun loadSensorsFromNative() {
         val detailsList = ArrayList<SensorDetail>()
         val legacyList = ArrayList<SensorInfo>()
         val mirroredSensorSource = hasLiveReceiverMirror()
-        // Derived from data rather than from the clock. `System.currentTimeMillis()` here made
-        // every reload produce a different list, so the sensor list was guaranteed to be unequal and
-        // the sensors screen recomposed on every single sweep even when nothing had changed.
         val lastKnownReading = _readings.value.lastOrNull()?.timestamp ?: 0L
+        val seenIds = HashSet<String>()
 
         try {
             if (Applic.Nativesloaded) {
@@ -1078,22 +1190,7 @@ class GlucoseRepository(
                 val rawList = SensorBridge.getActiveGattSensors()
                 if (!rawList.isNullOrEmpty()) {
                     for (info in rawList) {
-                        val typeName = when (info.sensorgen) {
-                            1 -> "FreeStyle Libre 1 / 2"
-                            2 -> "FreeStyle Libre 2"
-                            3 -> "FreeStyle Libre 3"
-                            0x10 -> "SiBionics (GS1 / GS3)"
-                            0x30, 0x40 -> "Dexcom G7 / ONE+"
-                            0x50 -> "Accu-Chek SmartGuide"
-                            else -> res(R.string.cgm_sensor)
-                        }
-
-                        val status = when {
-                            !info.isConnected -> SensorStatus.DISCONNECTED
-                            info.isStreaming -> SensorStatus.CONNECTED_STREAMING
-                            else -> SensorStatus.CONNECTED_IDLE
-                        }
-
+                        val typeName = sensorTypeNameForGen(info.sensorgen)
                         var start = info.startTime
                         if (start <= 0L && info.dataptr != 0L) {
                             try {
@@ -1114,9 +1211,38 @@ class GlucoseRepository(
                             end = start + 14 * 24 * 3600 * 1000L
                         }
 
+                        val sensorLastSec = if (info.sensorptr != 0L) {
+                            try { Natives.getSensorLastReadingSecs(info.sensorptr) } catch (_: Throwable) { 0L }
+                        } else 0L
+                        val sensorLastMs = if (sensorLastSec > 0L) sensorLastSec * 1000L
+                        else if (info.isConnected) lastKnownReading else 0L
+                        val sensorIdx = if (info.sensorptr != 0L) {
+                            try { Natives.getSensorIndexFromSensorptr(info.sensorptr) } catch (_: Throwable) { 0 }
+                        } else 0
+
+                        val errorState = readNativeSensorError(
+                            sensorPtr = info.sensorptr,
+                            lastReadingTime = sensorLastMs,
+                            startTime = start,
+                            warmupMinutes = info.warmupMinutes,
+                            isPaused = info.isPaused,
+                            isConnected = info.isConnected
+                        )
+
+                        val isWarming = start > 0L && (System.currentTimeMillis() - start) < info.warmupMinutes * 60_000L
+                        val status = when {
+                            errorState == SensorErrorState.ENDED -> SensorStatus.ENDED
+                            isWarming && !info.isPaused -> SensorStatus.WARMING_UP
+                            !info.isConnected -> SensorStatus.DISCONNECTED
+                            info.isStreaming -> SensorStatus.CONNECTED_STREAMING
+                            else -> SensorStatus.CONNECTED_IDLE
+                        }
+
+                        val id = info.serial ?: res(R.string.sensor_id_unknown)
+                        seenIds.add(id)
                         detailsList.add(
                             SensorDetail(
-                                id = info.serial ?: res(R.string.sensor_id_unknown),
+                                id = id,
                                 name = info.serial ?: typeName,
                                 sensorPtr = info.sensorptr,
                                 status = status,
@@ -1127,7 +1253,7 @@ class GlucoseRepository(
                                 signalQuality = if (info.isConnected && info.rssi != null && info.rssi != 0) SignalQuality.fromRssi(info.rssi) else SignalQuality.LOST,
                                 startTime = start,
                                 endTime = end,
-                                lastReadingTime = if (info.isConnected) lastKnownReading else 0L,
+                                lastReadingTime = sensorLastMs,
                                 warmupMinutes = info.warmupMinutes,
                                 isConnected = info.isConnected,
                                 isStreaming = info.isStreaming,
@@ -1140,104 +1266,146 @@ class GlucoseRepository(
                                 ),
                                 handshakeStatusStr = info.handshakeStr ?: "",
                                 rawDiagnosticText = info.infoHtml ?: "",
-                                isPaused = info.isPaused
+                                isPaused = info.isPaused,
+                                errorState = errorState,
+                                sensorIndex = sensorIdx
                             )
                         )
                         legacyList.add(
                             SensorInfo(
-                                id = info.serial ?: res(R.string.sensor_id_unknown),
+                                id = id,
                                 name = info.serial ?: typeName,
-                                state = if (info.isConnected) SensorState.ACTIVE else SensorState.DISCONNECTED,
+                                state = when {
+                                    errorState == SensorErrorState.ENDED -> SensorState.ENDED
+                                    isWarming -> SensorState.WARMING_UP
+                                    info.isConnected -> SensorState.ACTIVE
+                                    else -> SensorState.DISCONNECTED
+                                },
                                 startTime = start,
                                 endTime = end,
-                                lastReadingTime = if (info.isConnected) lastKnownReading else 0L,
+                                lastReadingTime = sensorLastMs,
                                 sensorType = typeName,
                                 isStreaming = info.isStreaming,
-                                isConnected = info.isConnected
+                                isConnected = info.isConnected,
+                                errorState = errorState,
+                                warmupMinutes = info.warmupMinutes,
+                                isPaused = info.isPaused
                             )
                         )
                     }
                 }
 
-                // 2. Check activeSensorPtrs if no Gatt callbacks found
-                if (detailsList.isEmpty()) {
-                    val ptrs = Natives.activeSensorPtrs()
-                    if (ptrs != null && ptrs.isNotEmpty()) {
-                        for (ptr in ptrs) {
-                            if (ptr == 0L) continue
-                            val name = Natives.namefromSensorptr(ptr) ?: res(R.string.sensor_name_generic)
-                            val infoText = Natives.sensortextfromSensorptr(ptr) ?: ""
-                            val warmup = SensorBridge.warmupMinutes(ptr)
-                            val isHidden = try { Natives.getHidefromSensorptr(ptr) } catch (_: Throwable) { false }
-                            val hasCali = try { Natives.calibrateNR(ptr, 0) > 0 || Natives.calibrateNR(ptr, 1) > 0 } catch (_: Throwable) { false }
+                // 2. Also merge any active native sensors that don't currently hold a local GATT
+                //    callback (e.g., mirrored sensors or a second active sensor waiting to connect).
+                val ptrs = Natives.activeSensorPtrs()
+                if (ptrs != null && ptrs.isNotEmpty()) {
+                    for (ptr in ptrs) {
+                        if (ptr == 0L) continue
+                        val name = Natives.namefromSensorptr(ptr) ?: res(R.string.sensor_name_generic)
+                        if (name in seenIds) continue
+                        seenIds.add(name)
 
-                            var end = 0L
-                            try {
-                                val endData = Natives.getSensorEndData(name)
-                                val expectedSec = endData and 0xFFFFFFFFL
-                                if (expectedSec > 0L) {
-                                    end = expectedSec * 1000L
-                                }
-                            } catch (_: Throwable) {}
-                            // The real start time, never derived from the end time: sensors are 7, 10,
-                            // 14, 15 and 22 days long, so a "end minus 14 days" guess puts a fresh
-                            // 15 day sensor in the future and made the warmup countdown read ~1450 min.
-                            val start = try {
-                                val secs = Natives.getSensorStartSecs(ptr)
-                                if (secs > 0L) secs * 1000L else 0L
-                            } catch (_: Throwable) {
-                                0L
+                        val infoText = Natives.sensortextfromSensorptr(ptr) ?: ""
+                        val warmup = SensorBridge.warmupMinutes(ptr)
+                        val isHidden = try { Natives.getHidefromSensorptr(ptr) } catch (_: Throwable) { false }
+                        val hasCali = try { Natives.calibrateNR(ptr, 0) > 0 || Natives.calibrateNR(ptr, 1) > 0 } catch (_: Throwable) { false }
+                        val gen = try { Natives.getSensorptrLibreVersion(ptr) } catch (_: Throwable) { 3 }
+                        val typeName = sensorTypeNameForGen(gen)
+                        val sensorIdx = try { Natives.getSensorIndexFromSensorptr(ptr) } catch (_: Throwable) { 0 }
+
+                        var end = 0L
+                        try {
+                            val endData = Natives.getSensorEndData(name)
+                            val expectedSec = endData and 0xFFFFFFFFL
+                            if (expectedSec > 0L) {
+                                end = expectedSec * 1000L
                             }
-
-                            detailsList.add(
-                                SensorDetail(
-                                    id = name,
-                                    name = name,
-                                    sensorPtr = ptr,
-                                    status = SensorStatus.CONNECTED_STREAMING,
-                                    sensorGen = 3,
-                                    sensorTypeName = "FreeStyle Libre 3",
-                                    macAddress = null,
-                                    rssi = null,
-                                    signalQuality = SignalQuality.GOOD,
-                                    startTime = start,
-                                    endTime = end,
-                                    lastReadingTime = lastKnownReading,
-                                    warmupMinutes = warmup,
-                                    isConnected = true,
-                                    isStreaming = true,
-                                    isMirrored = mirroredSensorSource,
-                                    isHidden = isHidden,
-                                    hasCalibration = hasCali,
-                                    batteryPercent = null,
-                                    connectionStatusStr = res(R.string.sensor_handshake_connected),
-                                    handshakeStatusStr = res(R.string.sensor_handshake_authenticated),
-                                    handshakeStatusRes = R.string.sensor_handshake_authenticated,
-                                    rawDiagnosticText = infoText,
-                                    // No GATT callback here, but the pause flag is global, so a
-                                    // sensor paused before it lost its callback still reads as paused.
-                                    isPaused = SensorBridge.isPaused(name)
-                                )
-                            )
-                            legacyList.add(
-                                SensorInfo(
-                                    id = name,
-                                    name = name,
-                                    state = SensorState.ACTIVE,
-                                    startTime = start,
-                                    endTime = end,
-                                    lastReadingTime = lastKnownReading,
-                                    sensorType = if (infoText.isNotEmpty()) infoText else res(R.string.sensor_name_active),
-                                    isConnected = true,
-                                    isStreaming = true
-                                )
-                            )
+                        } catch (_: Throwable) {}
+                        val start = try {
+                            val secs = Natives.getSensorStartSecs(ptr)
+                            if (secs > 0L) secs * 1000L else 0L
+                        } catch (_: Throwable) {
+                            0L
                         }
+                        val sensorLastSec = try { Natives.getSensorLastReadingSecs(ptr) } catch (_: Throwable) { 0L }
+                        val sensorLastMs = if (sensorLastSec > 0L) sensorLastSec * 1000L else lastKnownReading
+                        val isPaused = SensorBridge.isPaused(name)
+                        val errorState = readNativeSensorError(
+                            sensorPtr = ptr,
+                            lastReadingTime = sensorLastMs,
+                            startTime = start,
+                            warmupMinutes = warmup,
+                            isPaused = isPaused,
+                            isConnected = mirroredSensorSource || sensorLastMs > System.currentTimeMillis() - Notify.glucosetimeout
+                        )
+                        val isWarming = start > 0L && (System.currentTimeMillis() - start) < warmup * 60_000L
+                        val status = when {
+                            errorState == SensorErrorState.ENDED -> SensorStatus.ENDED
+                            isWarming && !isPaused -> SensorStatus.WARMING_UP
+                            isPaused -> SensorStatus.DISCONNECTED
+                            else -> SensorStatus.CONNECTED_STREAMING
+                        }
+
+                        detailsList.add(
+                            SensorDetail(
+                                id = name,
+                                name = name,
+                                sensorPtr = ptr,
+                                status = status,
+                                sensorGen = gen,
+                                sensorTypeName = typeName,
+                                macAddress = null,
+                                rssi = null,
+                                signalQuality = SignalQuality.GOOD,
+                                startTime = start,
+                                endTime = end,
+                                lastReadingTime = sensorLastMs,
+                                warmupMinutes = warmup,
+                                isConnected = !isPaused,
+                                isStreaming = !isPaused && !isWarming,
+                                isMirrored = mirroredSensorSource,
+                                isHidden = isHidden,
+                                hasCalibration = hasCali,
+                                batteryPercent = null,
+                                connectionStatusStr = res(R.string.sensor_handshake_connected),
+                                handshakeStatusStr = res(R.string.sensor_handshake_authenticated),
+                                handshakeStatusRes = R.string.sensor_handshake_authenticated,
+                                rawDiagnosticText = infoText,
+                                isPaused = isPaused,
+                                errorState = errorState,
+                                sensorIndex = sensorIdx
+                            )
+                        )
+                        legacyList.add(
+                            SensorInfo(
+                                id = name,
+                                name = name,
+                                state = when {
+                                    errorState == SensorErrorState.ENDED -> SensorState.ENDED
+                                    isWarming -> SensorState.WARMING_UP
+                                    isPaused -> SensorState.DISCONNECTED
+                                    else -> SensorState.ACTIVE
+                                },
+                                startTime = start,
+                                endTime = end,
+                                lastReadingTime = sensorLastMs,
+                                sensorType = typeName,
+                                isConnected = !isPaused,
+                                isStreaming = !isPaused && !isWarming,
+                                errorState = errorState,
+                                warmupMinutes = warmup,
+                                isPaused = isPaused
+                            )
+                        )
                     }
                 }
             }
         } catch (_: Throwable) {}
 
+        // Order sensors with the most recently reporting active sensor first so multi-sensor views
+        // consistently place the primary sensor at the top.
+        detailsList.sortByDescending { it.lastReadingTime }
+        legacyList.sortByDescending { it.lastReadingTime }
         publishSensors(legacyList, detailsList)
     }
 
@@ -1267,6 +1435,8 @@ class GlucoseRepository(
             hash = hash * 31 + sensor.lastReadingTime
             hash = hash * 31 + (if (sensor.isConnected) 1L else 0L)
             hash = hash * 31 + (if (sensor.isStreaming) 1L else 0L)
+            hash = hash * 31 + sensor.errorState.nativeCode
+            hash = hash * 31 + (if (sensor.isPaused) 1L else 0L)
         }
         return hash * 31 + sensors.size
     }
@@ -1285,6 +1455,7 @@ class GlucoseRepository(
             hash = hash * 31 + (if (sensor.isStreaming) 1L else 0L)
             hash = hash * 31 + (if (sensor.isMirrored) 1L else 0L)
             hash = hash * 31 + (if (sensor.isPaused) 1L else 0L)
+            hash = hash * 31 + sensor.errorState.nativeCode
         }
         return hash * 31 + details.size
     }
@@ -1611,6 +1782,7 @@ class GlucoseRepository(
             labelName = labels.nameOf(targetNativeLabel)
         )
         publishLogs((listOf(entry) + _logs.value).sortedByDescending { it.timestamp })
+        if (demoModeActive) return true
 
         scope.launch(Dispatchers.IO) {
             try {
@@ -1678,7 +1850,7 @@ class GlucoseRepository(
         }
         if (targetNativeLabel < 0) return
         val source = entry.nativeSource
-        if (source == null) {
+        if (source == null || demoModeActive) {
             publishLogs(_logs.value.map {
                 if (it.id == entry.id) it.copy(
                     type = type,
@@ -1756,7 +1928,7 @@ class GlucoseRepository(
 
     fun deleteLogEntry(entry: LogRecord) {
         val source = entry.nativeSource
-        if (source == null) {
+        if (source == null || demoModeActive) {
             publishLogs(_logs.value.filterNot { it.id == entry.id })
             return
         }
@@ -3788,6 +3960,7 @@ class GlucoseRepository(
 
     /** The publishing half of [refreshInsulinOnboard], for the calls already off the main thread. */
     private fun publishInsulinOnboard() {
+        if (demoModeActive) return
         val enabled = NativeInsulinOnboard.isEnabled()
         _insulinOnboardEnabled.value = enabled
         _insulinOnboard.value = if (enabled) {
@@ -4144,8 +4317,9 @@ class GlucoseRepository(
                 delay(FAST_POLL_INTERVAL_MILLIS)
                 if (!uiVisible.value) {
                     uiVisible.first { it }
-                    continue
+                    // Immediately fall through and poll on resume instead of waiting another 3s.
                 }
+                if (demoModeActive) continue
                 try {
                     ticks++
                     if (Applic.Nativesloaded) {
@@ -4165,25 +4339,25 @@ class GlucoseRepository(
                                     rate = strGl.rate,
                                     status = _range.value.statusOf(valMgDl)
                                 )
-                                // A new object with the same time and value would still be unequal to
-                                // the old one, and that is enough to make every collector of
-                                // `currentReading` recompose - the home screen's hero and sparkline
-                                // included - three times a minute for no reason.
                                 val previous = _currentReading.value
-                                if (previous == null ||
+                                val isFreshReading = previous == null ||
                                     previous.timestamp != newPt.timestamp ||
                                     previous.valueMgDl != newPt.valueMgDl
-                                ) {
+                                if (isFreshReading) {
                                     _currentReading.value = newPt
+                                    if (Applic.isWearable) {
+                                        notifyWearComplications()
+                                    }
                                 }
-                                if (appendReading(newPt)) {
-                                    requestStatsRecalculation()
-                                }
+                                if (isFreshReading) loadRecentReadings()
                             }
                         }
                     }
                     if (ticks % FAST_TICKS_PER_SENSOR_SWEEP == 0) {
                         sweepSensors()
+                        // Also without a new latest reading: after a reconnect the sensor hands over
+                        // the readings that were missed, and those belong in the graph right away.
+                        loadRecentReadings()
                     }
                     if (_insulinOnboardEnabled.value && ticks % FAST_TICKS_PER_IOB_REFRESH == 0) {
                         // Nothing on board changes on its own except by decaying, so this is the
@@ -4214,27 +4388,71 @@ class GlucoseRepository(
         } finally {
             nativeLoadMutex.unlock()
         }
+        drainPendingLoads()
     }
 
     /**
-     * Adds [point] to the published history when it is genuinely new. Returns whether the history
-     * actually changed.
+     * Rereads the last hours of the active sensors' streams and swaps them into the published
+     * history, which is all it takes to show a new reading or a backfilled one.
      *
-     * `readings` is kept sorted, and the same reading arrives here as both a raw and a calibrated
-     * point, so the insert has to be stable and the duplicate check has to key on the timestamp
-     * alone. [publishReadings] then decides whether anything is worth emitting.
+     * The readings have to come from the stream: [Natives.lastglucose] doesn't say which sensor it
+     * belongs to and returns the calibrated value when there is one. A point built from it ended up
+     * as a foreign sensor inside the raw curve, which cut the curve there and dimmed all the rest.
      */
-    private fun appendReading(point: GlucosePoint): Boolean {
+    private fun loadRecentReadings() {
+        // A running full load brings these readings along.
+        if (!nativeLoadMutex.tryLock()) return
+        val changed = try {
+            mergeRecentReadings()
+        } finally {
+            nativeLoadMutex.unlock()
+        }
+        drainPendingLoads()
+        if (changed) requestStatsRecalculation()
+    }
+
+    private fun mergeRecentReadings(): Boolean {
+        val tailStart = streamTailStart
+        if (tailStart == 0L) return false
+        val range = _range.value
+        val fresh = ArrayList<GlucosePoint>()
+        val sensors = HashSet<Int>()
+        for (ptr in Natives.activeSensorPtrs() ?: return false) {
+            if (ptr == 0L) continue
+            val sensorIndex = Natives.getSensorIndexFromSensorptr(ptr)
+            sensors.add(sensorIndex)
+            val tail = streamTails[ptr]
+            readStream(ptr, sensorIndex, false, tail?.rawPosition ?: 0, tailStart, tailStart, range, fresh)
+            readStream(ptr, sensorIndex, true, tail?.calibratedPosition ?: 0, tailStart, tailStart, range, fresh)
+        }
+        if (fresh.isEmpty()) return false
+
         val current = _readings.value
-        val insertAt = lowerBound(current, point.timestamp)
-        if (insertAt < current.size && current[insertAt].timestamp == point.timestamp) return false
-        val next = ArrayList<GlucosePoint>(current.size + 1)
-        next.addAll(current.subList(0, insertAt))
-        next.add(point)
-        next.addAll(current.subList(insertAt, current.size))
-        val before = _readings.value
+        val split = lowerBound(current, tailStart)
+        val recent = current.subList(split, current.size)
+        val merged = ArrayList<GlucosePoint>(recent.size + 8)
+        recent.filterTo(merged) { it.isScan || it.isHistory || it.sensorIndex !in sensors }
+        merged.addAll(fresh)
+        // The same order a full load ends up with, so that one following on publishes nothing new.
+        merged.sortWith(
+            compareBy<GlucosePoint> { it.timestamp }
+                .thenBy { it.sensorIndex }
+                .thenBy { it.isScan }
+                .thenBy { it.isCalibrated }
+        )
+        if (merged == recent) return false
+        val next = ArrayList<GlucosePoint>(split + merged.size)
+        next.addAll(current.subList(0, split))
+        next.addAll(merged)
         publishReadings(next)
-        return before !== _readings.value
+        return true
+    }
+
+    private fun notifyWearComplications() {
+        try {
+            val clazz = Class.forName("tk.glucodata.glucosecomplication.GlucoseValue")
+            clazz.getMethod("updateall").invoke(null)
+        } catch (_: Throwable) {}
     }
 
     private fun isNfcLaunchEnabled(): Boolean {
@@ -4327,6 +4545,12 @@ class GlucoseRepository(
          * activation, calibration, scans and Bluetooth transitions all arrive through [refreshAll].
          */
         const val FAST_TICKS_PER_FULL_REFRESH = 40
+
+        /**
+         * How far back [loadRecentReadings] rereads the streams. Covers what a sensor backfills
+         * after a lost connection; anything older waits for the full reload.
+         */
+        const val STREAM_TAIL_MILLIS = 6 * 3600 * 1000L
 
         /** Pre-sizing hint for a full sensor read; grows on its own if a sensor holds more. */
         const val INITIAL_READING_CAPACITY = 4096

@@ -31,11 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.TimeText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import tk.glucodata.ui.components.WearGraphChartRenderer
 import tk.glucodata.ui.components.WearGraphChartSpec
 import tk.glucodata.ui.components.WearGraphHeader
 import tk.glucodata.ui.components.WearTimeRangeSelector
-import tk.glucodata.ui.components.rememberWearSeries
+import tk.glucodata.ui.components.rememberWearSeriesTail
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.theme.LocalClinicalColors
 import kotlin.math.abs
@@ -79,7 +81,8 @@ fun WearGraphScreen(
     val haptic = LocalHapticFeedback.current
     val focusRequester = remember { FocusRequester() }
 
-    val series by rememberWearSeries(readings)
+    // Keep the watch series scoped to the recent tail (at least 24h) for instant opening & updates
+    val series by rememberWearSeriesTail(readings, maxOf(24, selectedHours * 2))
 
     val windowDurationMillis = remember(selectedHours) { selectedHours * 3600 * 1000L }
     val newestTime = remember(series) { series.lastTime }
@@ -109,6 +112,9 @@ fun WearGraphScreen(
         try {
             focusRequester.requestFocus()
         } catch (_: Throwable) {}
+        withContext(Dispatchers.IO) {
+            repository.refreshAll()
+        }
     }
 
     // Values the draw lambda and the gesture handler both need, without subscribing them to
@@ -186,7 +192,7 @@ fun WearGraphScreen(
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val touchSlopPx = with(density) { 12.dp.toPx() }
-                            val edgeBackPx = with(density) { 28.dp.toPx() }
+                            val edgeBackPx = with(density) { 40.dp.toPx() }
                             if (down.position.x < edgeBackPx) return@awaitEachGesture
 
                             val plotLeftPx = with(density) { 2.dp.toPx() }

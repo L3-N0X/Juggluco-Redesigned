@@ -396,7 +396,7 @@ private fun NotificationCard(
                     AppBadge(accent, 22.dp)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        stringResource(R.string.app_name) + " · " + DateFormat.getTimeFormat(context).format(Date(snapshot?.currentTime ?: System.currentTimeMillis())),
+                        stringResource(R.string.app_name) + "  " + DateFormat.getTimeFormat(context).format(Date(snapshot?.currentTime ?: System.currentTimeMillis())),
                         color = content.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier.weight(1f)
@@ -446,7 +446,7 @@ private fun LiveUpdateCard(
             AppBadge(Color(LiveUpdate.color(config, data, palette)), 22.dp)
             Spacer(Modifier.width(8.dp))
             Text(
-                stringResource(R.string.app_name) + " · " + time,
+                stringResource(R.string.app_name) + "  " + time,
                 color = content.copy(alpha = 0.75f),
                 style = MaterialTheme.typography.labelMedium
             )

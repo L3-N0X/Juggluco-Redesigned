@@ -12,8 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.font.FontWeight
+import tk.glucodata.ui.model.SensorErrorState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,6 +62,8 @@ fun WearHomeScreen(
     val glucoseRange by repository.range.collectAsState()
     val displayConfig by repository.displayConfig.collectAsState()
     val insulinOnboard by repository.insulinOnboard.collectAsState()
+    val sensorDetails by repository.sensorDetails.collectAsState()
+    val activeErrorSensor = sensorDetails.firstOrNull { it.hasError }
 
     val listState = rememberScalingLazyListState(
         initialCenterItemIndex = 0,
@@ -91,6 +98,70 @@ fun WearHomeScreen(
                         insulinOnboard = insulinOnboard,
                         onClick = onNavigateToGraph
                     )
+                }
+            }
+
+            // 1b. Active Sensor Error Callout (when sensor reports an error or signal loss)
+            if (activeErrorSensor != null) {
+                item {
+                    val errorTitleRes = when (activeErrorSensor.errorState) {
+                        SensorErrorState.SENSOR_ERROR -> R.string.sensor_error_temporary
+                        SensorErrorState.REPLACE_SENSOR -> R.string.sensor_error_replace
+                        SensorErrorState.RECEIVING_HISTORY -> R.string.sensor_error_receiving_history
+                        SensorErrorState.NOT_READY -> R.string.sensor_error_not_ready
+                        SensorErrorState.ENDED -> R.string.sensor_error_ended
+                        SensorErrorState.NO_SIGNAL -> R.string.sensor_error_no_signal
+                        SensorErrorState.NONE -> R.string.sensor_error_temporary
+                    }
+                    val isCritical = activeErrorSensor.errorState == SensorErrorState.REPLACE_SENSOR ||
+                        activeErrorSensor.errorState == SensorErrorState.ENDED ||
+                        activeErrorSensor.errorState == SensorErrorState.SENSOR_ERROR
+                    val cardContainer = if (isCritical) {
+                        MaterialTheme.colorScheme.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    }
+                    val cardContent = if (isCritical) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    }
+
+                    Card(
+                        onClick = onNavigateToSensors,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = cardContainer)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ErrorOutline,
+                                contentDescription = null,
+                                tint = cardContent,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(errorTitleRes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = cardContent,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = activeErrorSensor.sensorTypeName ?: activeErrorSensor.name,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = cardContent.copy(alpha = 0.8f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
 

@@ -133,11 +133,35 @@ object ComplicationRenderer {
 
     /**
      * Retrieves the current glucose state from native storage.
+     * Ensures native sensor tables are initialized even on cold-start complication requests.
      */
     fun getLatestGlucose(): ComplicationGlucose {
-        val strGl = Natives.lastglucose()
         val now = System.currentTimeMillis()
-        val isMmol = Applic.unit == 1
+        try {
+            if (!Applic.Nativesloaded) {
+                Applic.app?.initproc()
+            }
+        } catch (_: Throwable) {}
+
+        var strGl = try {
+            Natives.lastglucose()
+        } catch (_: Throwable) {
+            null
+        }
+        // On cold start or after sensor switch, native usedsensors may be empty until populated.
+        if (strGl == null || strGl.time <= 0) {
+            try {
+                Natives.activeSensorPtrs()
+                strGl = Natives.lastglucose()
+            } catch (_: Throwable) {}
+        }
+
+        val unitCode = try {
+            if (Applic.unit != 0) Applic.unit else Natives.getunit()
+        } catch (_: Throwable) {
+            Applic.unit
+        }
+        val isMmol = unitCode == 1
         val unit = if (isMmol) GlucoseUnit.MMOL_L else GlucoseUnit.MG_DL
 
         if (strGl == null || strGl.time <= 0) {
@@ -153,24 +177,32 @@ object ComplicationRenderer {
 
         val timeMs = strGl.time * 1000L
         val isOld = (now - timeMs) >= Notify.glucosetimeout
-        val rawVal = try {
-            strGl.value.replace(',', '.').toFloat()
-        } catch (_: Throwable) {
-            0f
+        val valueStr = strGl.value.trim()
+        val status = when {
+            valueStr.equals("HI", ignoreCase = true) || valueStr.equals("HIGH", ignoreCase = true) ->
+                GlucoseStatus.VERY_HIGH
+            valueStr.equals("LO", ignoreCase = true) || valueStr.equals("LOW", ignoreCase = true) ->
+                GlucoseStatus.VERY_LOW
+            else -> {
+                val rawVal = valueStr.replace(',', '.').toFloatOrNull()
+                if (rawVal != null && rawVal > 0f) {
+                    val valMgDl = unit.toMgDl(rawVal)
+                    val range = GlucoseRange(
+                        veryLowMgDl = unit.toMgDl(Natives.verylow()),
+                        lowMgDl = unit.toMgDl(Natives.targetlow()),
+                        highMgDl = unit.toMgDl(Natives.targethigh()),
+                        veryHighMgDl = unit.toMgDl(Natives.veryhigh())
+                    ).normalized()
+                    range.statusOf(valMgDl)
+                } else {
+                    GlucoseStatus.IN_RANGE
+                }
+            }
         }
-        val valMgDl = unit.toMgDl(rawVal)
-
-        val range = GlucoseRange(
-            veryLowMgDl = unit.toMgDl(Natives.verylow()),
-            lowMgDl = unit.toMgDl(Natives.targetlow()),
-            highMgDl = unit.toMgDl(Natives.targethigh()),
-            veryHighMgDl = unit.toMgDl(Natives.veryhigh())
-        ).normalized()
-        val status = range.statusOf(valMgDl)
 
         // An old reading stays on show, greyed and struck through, until it is too old to mean anything.
         return ComplicationGlucose(
-            value = if (isOld && !StaleReading.shown(now - timeMs)) NO_VALUE else strGl.value,
+            value = if (isOld && !StaleReading.shown(now - timeMs)) NO_VALUE else valueStr,
             isOld = isOld,
             rate = strGl.rate,
             status = status,

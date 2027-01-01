@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -181,5 +182,11 @@ UPLOADER(
         descRes = R.string.iob_desc,
         categoryRes = R.string.settings_cat_glucose,
         icon = Icons.Default.Vaccines
+    ),
+    LANGUAGE(
+        titleRes = R.string.languagename,
+        descRes = R.string.settings_language_dialog_title,
+        categoryRes = R.string.settings_cat_display,
+        icon = Icons.Default.Language
     )
 }

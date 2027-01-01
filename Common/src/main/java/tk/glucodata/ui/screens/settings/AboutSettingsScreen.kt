@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import tk.glucodata.BuildConfig
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
 
@@ -22,8 +23,8 @@ fun AboutSettingsScreen(
         // APP VERSION & IDENTITY
         SettingsSection(title = stringResource(R.string.loc_about_application)) {
             SettingsActionRow(
-                title = stringResource(R.string.settings_version_title),
-                subtitle = stringResource(R.string.settings_about_details),
+                title = stringResource(R.string.settings_about_version_label),
+                subtitle = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                 icon = Icons.Default.Info
             )
         }

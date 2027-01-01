@@ -115,7 +115,7 @@ class NotificationRenderer(private val context: Context) {
         fun secondCap() = digit * if (lines.size > 1) 0.3f else 0.36f
         fun widthOf(line: String?, cap: Float, prefix: String = "") =
             if (line == null) 0f else measure(prefix + line, labelTypeface, cap / labelRatio)
-        val deltaPrefix = if (delta != null) "$DELTA " else ""
+        val deltaPrefix = ""
         fun detailsWidth(): Float = when {
             lines.isEmpty() -> 0f
             lines.size == 1 && first != null -> widthOf(first, firstCap(), deltaPrefix)
@@ -210,8 +210,7 @@ class NotificationRenderer(private val context: Context) {
         private const val BOTTOM_DP = 4f
         private const val STATS_HEIGHT_DP = 26f
         private const val GRAPH_END_DP = 4f
-        private const val SEPARATOR = "  ·  "
-        private const val DELTA = "Δ"
+        private const val SEPARATOR = "  |  "
 
         /** Bitmaps are drawn at most this dense, which keeps a full width graph a reasonable size to hand to the system. */
         private const val MAX_PX_PER_DP = 2.75f

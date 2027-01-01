@@ -108,12 +108,15 @@ class MessageReceiver: WearableListenerService() {
                 Natives.wakestreamhereonly()
             }
             MessageSender.DATA_PATH   -> {
+                var delivered = false
                 if(fromBle) {
                     val localIndex=BleMirror.hostIndex(connectionName)
                     if(localIndex<0)
                         Log.e(LOG_ID,"No local mirror row for authenticated BLE link $connectionName")
                     else if(!Natives.messageForMirror(localIndex,data))
                         Log.e(LOG_ID,"Native mirror bridge rejected BLE data for $connectionName ($localIndex)")
+                    else
+                        delivered = true
                 }
                 else if(!Natives.message(data)) {
                     Log.e(LOG_ID,"Native MessageClient bridge rejected /data from $connectionName")
@@ -125,6 +128,16 @@ class MessageReceiver: WearableListenerService() {
                         Log.i(LOG_ID,"Requesting /netinfo after rejected Wear MessageClient data")
                         sendnetinfo(sourceId)
                     }
+                }
+                else {
+                    delivered = true
+                }
+                if (isWearable && delivered) {
+                    try {
+                        Class.forName("tk.glucodata.glucosecomplication.GlucoseValue")
+                            .getMethod("updateall")
+                            .invoke(null)
+                    } catch (_: Throwable) {}
                 }
             }
             MessageSender.NET_PATH   -> {
