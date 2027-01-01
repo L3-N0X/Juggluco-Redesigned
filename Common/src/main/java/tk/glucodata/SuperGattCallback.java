@@ -100,6 +100,8 @@ public static boolean doGadgetbridge=false;
     private long reconnectGeneration = 0L;
     private BluetoothGatt reconnectWaitingGatt = null;
     private static final long DISCONNECT_CALLBACK_TIMEOUT_MS = 2000L;
+    /** How long a new connection gets to deliver its first reading before it may be replaced. */
+    private static final long CONNECT_GRACE_MS = 60*1000L;
     boolean superseded=false;
     public final int sensorgen;
     int readrssi=9999;
@@ -144,6 +146,24 @@ public void resumeSensor(long delayMillis) {
         return;
         }
     connectDevice(delayMillis);
+    }
+
+/**
+ * True while the current GATT is still being set up or has delivered a recent reading.
+ * Starting Bluetooth again (Android may create the activity twice in one app start) must leave
+ * such a link alone: closing it in the middle of service discovery can leave the replacement
+ * connection with a broken service list.
+ */
+boolean hasUsableLink() {
+    final long now=System.currentTimeMillis();
+    synchronized(gattLock) {
+        if(mBluetoothGatt==null||mActiveDeviceAddress==null)
+            return false;
+        if(connectTime>now-CONNECT_GRACE_MS)
+            return true;
+        final long lastreading=charcha[0];
+        return lastreading>connectTime&&lastreading>now-showtime;
+        }
     }
 public void disconnect() {
     final var thegatt= mBluetoothGatt;

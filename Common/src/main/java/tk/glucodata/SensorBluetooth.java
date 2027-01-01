@@ -122,6 +122,13 @@ static void othersworking(SuperGattCallback current ,long timmsec) {
          }
   }
 
+/** Connecting replaces the GATT, so "connect everything" requests skip sensors that are fine. */
+private static boolean keepLink(SuperGattCallback cb) {
+    if(!cb.hasUsableLink())
+        return false;
+    if(doLog) {Log.i(LOG_ID,cb.SerialNumber+" keeps its current connection");};
+    return true;
+    }
 private boolean connectToAllActiveDevices(long delayMillis) {
     if(doLog) {Log.i(LOG_ID, "connectToAllActiveDevices("+delayMillis+")");};
     if(!bluetoothIsEnabled()) {
@@ -129,10 +136,13 @@ private boolean connectToAllActiveDevices(long delayMillis) {
         return false;
         }
     boolean scan=false;
-    for(var cb: gattcallbacks)    
+    for(var cb: gattcallbacks) {
+        if(keepLink(cb))
+            continue;
         if(!cb.connectDevice(delayMillis))  {
            scan=true;
            }
+        }
     if(scan) {
         return scanStarter(delayMillis);
         }
@@ -810,6 +820,8 @@ private boolean connectDevices(long delayMillis) {
         }
     boolean scan=false;
     for(var cb: gattcallbacks)    {
+        if(keepLink(cb))
+            continue;
         if(checkandconnectNoScan(cb,delayMillis))
             scan=true;
        else
