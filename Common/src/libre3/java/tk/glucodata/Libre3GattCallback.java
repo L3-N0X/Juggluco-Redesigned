@@ -315,6 +315,8 @@ private void startServices(BluetoothGatt mBluetoothGatt) {
         checkBluetoothGatt(bluetoothGatt);
            // libre3BLESensor.access$1900(libre3blesensor, characteristic, status);
         {if(doLog) {Log.i(LOG_ID, SerialNumber + ": "+ "onDescriptorWrite status="+status);};};
+        if(bluetoothGatt!=mBluetoothGatt)
+            return; // late callback of a replaced connection
         BluetoothGattCharacteristic characteristic = bluetoothGattDescriptor.getCharacteristic();
             handleonDescriptorWrite(characteristic);
         }
@@ -354,6 +356,8 @@ private void startServices(BluetoothGatt mBluetoothGatt) {
      public void onServicesDiscovered(BluetoothGatt bluetoothGatt, int status) {
       checkBluetoothGatt(bluetoothGatt);
           {if(doLog) {Log.i(LOG_ID, SerialNumber + ": "+ "onServicesDiscovered status="+status);};};
+          if(bluetoothGatt!=mBluetoothGatt)
+              return; // late callback of a replaced connection
           if (status == GATT_SUCCESS) {
                 if(!getservices()) {
                   dodisconnect(bluetoothGatt);
@@ -646,10 +650,22 @@ private void receivedCERT_DATA() {
         };
     }
 final private boolean notsuspended=true;
+/**
+ * Enables one link of the notification chain. Each step is started by the descriptor write of
+ * the previous one, so when a step fails no glucose will ever arrive on this connection although
+ * it stays connected. Disconnect in that case, which starts a fresh connection.
+ */
+private void subscribe(BluetoothGattCharacteristic characteristic) {
+    final var gatt=mBluetoothGatt;
+    if(gatt==null||enableNotification(gatt,characteristic))
+        return;
+    setfailure("enableNotification failed");
+    dodisconnect(gatt);
+    }
   void enablegattCharCommandResponse() {
       if(notsuspended) {
         {if(doLog) {Log.i(LOG_ID, SerialNumber + ": "+"enablegattCharCommandResponse");};};
-         enableNotification(mBluetoothGatt,gattCharCommandResponse);
+         subscribe(gattCharCommandResponse);
          }
   }
 //19156 00000 00013 01036 19156 00019
@@ -895,19 +911,19 @@ private void handleonDescriptorWrite(BluetoothGattCharacteristic characteristic)
         }
     else { */
         if(LIBRE3_CHAR_PATCH_CONTROL.equals(uuid)) {
-            enableNotification(mBluetoothGatt, gattCharEventLog);
+            subscribe(gattCharEventLog);
         } else {
             if (LIBRE3_CHAR_EVENT_LOG.equals(uuid)) {
-                enableNotification(mBluetoothGatt, gattCharHistoricData);
+                subscribe(gattCharHistoricData);
             } else {
                 if (LIBRE3_CHAR_HISTORIC_DATA.equals(uuid)) {
-                    asknotification(gattCharClinicalData);
+                    subscribe(gattCharClinicalData);
                 } else {
                     if (LIBRE3_CHAR_CLINICAL_DATA.equals(uuid)) {
-                        asknotification(gattCharFactoryData);
+                        subscribe(gattCharFactoryData);
                     } else {
                         if (LIBRE3_CHAR_FACTORY_DATA.equals(uuid)) {
-                            asknotification(gattCharGlucoseData);
+                            subscribe(gattCharGlucoseData);
                         } else {
                             if (LIBRE3_CHAR_GLUCOSE_DATA.equals(uuid)) {
                                 asknotification(gattCharPatchStatus);
@@ -922,13 +938,13 @@ private void handleonDescriptorWrite(BluetoothGattCharacteristic characteristic)
                                 if (LIBRE3_CHAR_PATCH_STATUS.equals(uuid)) {
                                 } else {
                                     if (LIBRE3_SEC_CHAR_COMMAND_RESPONSE.equals(uuid)) {
-                                        enableNotification(mBluetoothGatt, gattCharCertificateData);
+                                        subscribe(gattCharCertificateData);
                                         //asknotification(gattCharCertificateData);
 
 
                                     } else {
                                         if (LIBRE3_SEC_CHAR_CERT_DATA.equals(uuid)) {
-                                            enableNotification(mBluetoothGatt, gattCharChallengeData);
+                                            subscribe(gattCharChallengeData);
                                             //asknotification(gattCharChallengeData);
 
 
