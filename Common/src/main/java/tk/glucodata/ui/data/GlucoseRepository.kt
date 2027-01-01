@@ -160,6 +160,16 @@ class GlucoseRepository(
     /** Set by callers wanting a full reload; consumed by whichever pass holds [nativeLoadMutex]. */
     private val nativeLoadPending = AtomicBoolean(false)
 
+    /**
+     * Where [loadRecentReadings] starts reading each sensor's stream, and the time from which it owns
+     * the stream points. Written by the full load, always under [nativeLoadMutex].
+     */
+    private val streamTails = HashMap<Long, StreamTail>()
+    private var streamTailStart = 0L
+
+    /** First positions whose readings are not older than [streamTailStart]. */
+    private class StreamTail(val rawPosition: Int, val calibratedPosition: Int)
+
     @Volatile
     private var statsRecalcPending = false
 
@@ -747,17 +757,25 @@ class GlucoseRepository(
     private suspend fun refreshAllLocked() {
         if (demoModeActive) return
         nativeLoadPending.set(true)
-        if (!nativeLoadMutex.tryLock()) return
-        try {
-            while (nativeLoadPending.getAndSet(false)) {
-                refreshSettings()
-                loadReadingsFromNative()
-                loadSensorsFromNative()
-                loadLogsFromNative()
-                recalculateStats()
+        drainPendingLoads()
+    }
+
+    /** Runs the reloads asked for so far, unless another pass holds the lock and will do it. */
+    private fun drainPendingLoads() {
+        // Looped because a request can arrive between the last check and the unlock.
+        while (nativeLoadPending.get()) {
+            if (!nativeLoadMutex.tryLock()) return
+            try {
+                while (nativeLoadPending.getAndSet(false)) {
+                    refreshSettings()
+                    loadReadingsFromNative()
+                    loadSensorsFromNative()
+                    loadLogsFromNative()
+                    recalculateStats()
+                }
+            } finally {
+                nativeLoadMutex.unlock()
             }
-        } finally {
-            nativeLoadMutex.unlock()
         }
     }
 
@@ -786,21 +804,15 @@ class GlucoseRepository(
      */
     private fun reclassifyReadings() {
         val range = _range.value
-        val current = _readings.value
         val currentReading = _currentReading.value
         scope.launch(Dispatchers.Default) {
-            var changed = false
-            val updated = ArrayList<GlucosePoint>(current.size)
-            for (point in current) {
-                val status = range.statusOf(point.valueMgDl)
-                if (status == point.status) {
-                    updated.add(point)
-                } else {
-                    changed = true
-                    updated.add(point.copy(status = status))
-                }
+            nativeLoadMutex.lock()
+            try {
+                reclassifyHistory(range)
+            } finally {
+                nativeLoadMutex.unlock()
             }
-            if (changed) publishReadings(updated)
+            drainPendingLoads()
             if (currentReading != null) {
                 val status = range.statusOf(currentReading.valueMgDl)
                 if (status != currentReading.status) {
@@ -808,6 +820,23 @@ class GlucoseRepository(
                 }
             }
         }
+    }
+
+    /** Needs [nativeLoadMutex], or it would publish over readings that arrived in the meantime. */
+    private fun reclassifyHistory(range: GlucoseRange) {
+        val current = _readings.value
+        var changed = false
+        val updated = ArrayList<GlucosePoint>(current.size)
+        for (point in current) {
+            val status = range.statusOf(point.valueMgDl)
+            if (status == point.status) {
+                updated.add(point)
+            } else {
+                changed = true
+                updated.add(point.copy(status = status))
+            }
+        }
+        if (changed) publishReadings(updated)
     }
 
     fun beginSensorActivation() {
@@ -934,6 +963,9 @@ class GlucoseRepository(
         // Hoisted out of the read loops: a StateFlow read per point, over six figures of points, is
         // not free and the value cannot change halfway through a single pass.
         val range = _range.value
+        val tailStart = System.currentTimeMillis() - STREAM_TAIL_MILLIS
+        val tails = HashMap<Long, StreamTail>()
+        var complete = false
         try {
             if (Applic.Nativesloaded) {
                 // Check latest reading first
@@ -979,63 +1011,16 @@ class GlucoseRepository(
                         if (ptr == 0L) continue
                         val sensorIndex = try { Natives.getSensorIndexFromSensorptr(ptr) } catch (_: Throwable) { 0 }
 
-                        // 1. Raw Stream Readings
+                        // 1. Stream readings, raw and calibrated
+                        val cutoffMillis = wearCutoffSec * 1000L
+                        tails[ptr] = StreamTail(
+                            rawPosition = readStream(ptr, sensorIndex, false, 0, cutoffMillis, tailStart, range, loadedList),
+                            calibratedPosition = readStream(ptr, sensorIndex, true, 0, cutoffMillis, tailStart, range, loadedList)
+                        )
+
+                        // 2. Scan readings
                         var pos = 0
-                        var safetyLimit = 50000
-                        while (safetyLimit-- > 0) {
-                            val res = Natives.streamfromSensorptr(ptr, pos)
-                            val time = res and 0xFFFFFFFFL
-                            val nextPos = (res ushr 48).toInt() and 0xFFFF
-                            if (time == 0L || nextPos <= pos) break
-                            if (time >= wearCutoffSec) {
-                                val mgdL = (res ushr 32).toInt() and 0xFFFF
-                                if (mgdL in 20..600) {
-                                    loadedList.add(
-                                        GlucosePoint(
-                                            timestamp = time * 1000L,
-                                            valueMgDl = mgdL.toFloat(),
-                                            isScan = false,
-                                            isHistory = false,
-                                            isCalibrated = false,
-                                            sensorIndex = sensorIndex,
-                                            status = range.statusOf(mgdL.toFloat())
-                                        )
-                                    )
-                                }
-                            }
-                            pos = nextPos
-                        }
-
-                        // 2. Calibrated Stream Readings
-                        pos = 0
-                        safetyLimit = 50000
-                        while (safetyLimit-- > 0) {
-                            val res = try { Natives.calibratedStreamfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
-                            val time = res and 0xFFFFFFFFL
-                            val nextPos = (res ushr 48).toInt() and 0xFFFF
-                            if (time == 0L || nextPos <= pos) break
-                            if (time >= wearCutoffSec) {
-                                val mgdL = (res ushr 32).toInt() and 0xFFFF
-                                if (mgdL in 20..600) {
-                                    loadedList.add(
-                                        GlucosePoint(
-                                            timestamp = time * 1000L,
-                                            valueMgDl = mgdL.toFloat(),
-                                            isScan = false,
-                                            isHistory = false,
-                                            isCalibrated = true,
-                                            sensorIndex = sensorIndex,
-                                            status = range.statusOf(mgdL.toFloat())
-                                        )
-                                    )
-                                }
-                            }
-                            pos = nextPos
-                        }
-
-                        // 3. Scan Readings
-                        pos = 0
-                        safetyLimit = 10000
+                        var safetyLimit = 10000
                         while (safetyLimit-- > 0) {
                             val res = try { Natives.scanfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
                             val time = res and 0xFFFFFFFFL
@@ -1087,8 +1072,13 @@ class GlucoseRepository(
                         }
                     }
                 }
+                complete = true
             }
         } catch (_: Throwable) {}
+
+        // A pass that broke off halfway knows less than what is already on screen: publishing it
+        // would punch a hole into the graph until the next one.
+        if (!complete && _readings.value.isNotEmpty()) return
 
         if (_currentReading.value == null && loadedList.isNotEmpty()) {
             var latest = loadedList[loadedList.size - 1]
@@ -1103,7 +1093,56 @@ class GlucoseRepository(
         // they are grouped rather than ordered and do need sorting, but they do not need a second
         // six-figure list to do it.
         loadedList.sortWith { a, b -> a.timestamp.compareTo(b.timestamp) }
+        streamTails.clear()
+        streamTails.putAll(tails)
+        streamTailStart = tailStart
         publishReadings(loadedList)
+    }
+
+    /**
+     * Appends a sensor's stream from [startPosition] on to [into], leaving out readings before
+     * [cutoffMillis]. Returns the position behind its last reading older than [tailStart].
+     */
+    private fun readStream(
+        ptr: Long,
+        sensorIndex: Int,
+        calibrated: Boolean,
+        startPosition: Int,
+        cutoffMillis: Long,
+        tailStart: Long,
+        range: GlucoseRange,
+        into: MutableList<GlucosePoint>
+    ): Int {
+        var tailPosition = startPosition
+        var pos = startPosition
+        var safetyLimit = 50000
+        while (safetyLimit-- > 0) {
+            val res = if (calibrated) {
+                try { Natives.calibratedStreamfromSensorptr(ptr, pos) } catch (_: Throwable) { 0L }
+            } else {
+                Natives.streamfromSensorptr(ptr, pos)
+            }
+            val timestamp = (res and 0xFFFFFFFFL) * 1000L
+            val nextPos = (res ushr 48).toInt() and 0xFFFF
+            if (timestamp == 0L || nextPos <= pos) break
+            if (timestamp >= cutoffMillis) {
+                val mgdL = (res ushr 32).toInt() and 0xFFFF
+                if (mgdL in 20..600) {
+                    into.add(
+                        GlucosePoint(
+                            timestamp = timestamp,
+                            valueMgDl = mgdL.toFloat(),
+                            isCalibrated = calibrated,
+                            sensorIndex = sensorIndex,
+                            status = range.statusOf(mgdL.toFloat())
+                        )
+                    )
+                }
+            }
+            pos = nextPos
+            if (timestamp < tailStart) tailPosition = nextPos
+        }
+        return tailPosition
     }
 
     private fun sensorTypeNameForGen(gen: Int): String = when (gen) {
@@ -4310,14 +4349,15 @@ class GlucoseRepository(
                                         notifyWearComplications()
                                     }
                                 }
-                                if (appendReading(newPt)) {
-                                    requestStatsRecalculation()
-                                }
+                                if (isFreshReading) loadRecentReadings()
                             }
                         }
                     }
                     if (ticks % FAST_TICKS_PER_SENSOR_SWEEP == 0) {
                         sweepSensors()
+                        // Also without a new latest reading: after a reconnect the sensor hands over
+                        // the readings that were missed, and those belong in the graph right away.
+                        loadRecentReadings()
                     }
                     if (_insulinOnboardEnabled.value && ticks % FAST_TICKS_PER_IOB_REFRESH == 0) {
                         // Nothing on board changes on its own except by decaying, so this is the
@@ -4348,27 +4388,64 @@ class GlucoseRepository(
         } finally {
             nativeLoadMutex.unlock()
         }
+        drainPendingLoads()
     }
 
     /**
-     * Adds [point] to the published history when it is genuinely new. Returns whether the history
-     * actually changed.
+     * Rereads the last hours of the active sensors' streams and swaps them into the published
+     * history, which is all it takes to show a new reading or a backfilled one.
      *
-     * `readings` is kept sorted, and the same reading arrives here as both a raw and a calibrated
-     * point, so the insert has to be stable and the duplicate check has to key on the timestamp
-     * alone. [publishReadings] then decides whether anything is worth emitting.
+     * The readings have to come from the stream: [Natives.lastglucose] doesn't say which sensor it
+     * belongs to and returns the calibrated value when there is one. A point built from it ended up
+     * as a foreign sensor inside the raw curve, which cut the curve there and dimmed all the rest.
      */
-    private fun appendReading(point: GlucosePoint): Boolean {
+    private fun loadRecentReadings() {
+        // A running full load brings these readings along.
+        if (!nativeLoadMutex.tryLock()) return
+        val changed = try {
+            mergeRecentReadings()
+        } finally {
+            nativeLoadMutex.unlock()
+        }
+        drainPendingLoads()
+        if (changed) requestStatsRecalculation()
+    }
+
+    private fun mergeRecentReadings(): Boolean {
+        val tailStart = streamTailStart
+        if (tailStart == 0L) return false
+        val range = _range.value
+        val fresh = ArrayList<GlucosePoint>()
+        val sensors = HashSet<Int>()
+        for (ptr in Natives.activeSensorPtrs() ?: return false) {
+            if (ptr == 0L) continue
+            val sensorIndex = Natives.getSensorIndexFromSensorptr(ptr)
+            sensors.add(sensorIndex)
+            val tail = streamTails[ptr]
+            readStream(ptr, sensorIndex, false, tail?.rawPosition ?: 0, tailStart, tailStart, range, fresh)
+            readStream(ptr, sensorIndex, true, tail?.calibratedPosition ?: 0, tailStart, tailStart, range, fresh)
+        }
+        if (fresh.isEmpty()) return false
+
         val current = _readings.value
-        val insertAt = lowerBound(current, point.timestamp)
-        if (insertAt < current.size && current[insertAt].timestamp == point.timestamp) return false
-        val next = ArrayList<GlucosePoint>(current.size + 1)
-        next.addAll(current.subList(0, insertAt))
-        next.add(point)
-        next.addAll(current.subList(insertAt, current.size))
-        val before = _readings.value
+        val split = lowerBound(current, tailStart)
+        val recent = current.subList(split, current.size)
+        val merged = ArrayList<GlucosePoint>(recent.size + 8)
+        recent.filterTo(merged) { it.isScan || it.isHistory || it.sensorIndex !in sensors }
+        merged.addAll(fresh)
+        // The same order a full load ends up with, so that one following on publishes nothing new.
+        merged.sortWith(
+            compareBy<GlucosePoint> { it.timestamp }
+                .thenBy { it.sensorIndex }
+                .thenBy { it.isScan }
+                .thenBy { it.isCalibrated }
+        )
+        if (merged == recent) return false
+        val next = ArrayList<GlucosePoint>(split + merged.size)
+        next.addAll(current.subList(0, split))
+        next.addAll(merged)
         publishReadings(next)
-        return before !== _readings.value
+        return true
     }
 
     private fun notifyWearComplications() {
@@ -4468,6 +4545,12 @@ class GlucoseRepository(
          * activation, calibration, scans and Bluetooth transitions all arrive through [refreshAll].
          */
         const val FAST_TICKS_PER_FULL_REFRESH = 40
+
+        /**
+         * How far back [loadRecentReadings] rereads the streams. Covers what a sensor backfills
+         * after a lost connection; anything older waits for the full reload.
+         */
+        const val STREAM_TAIL_MILLIS = 6 * 3600 * 1000L
 
         /** Pre-sizing hint for a full sensor read; grows on its own if a sensor holds more. */
         const val INITIAL_READING_CAPACITY = 4096

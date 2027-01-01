@@ -10,70 +10,71 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import tk.glucodata.ui.theme.ClinicalColors
 
-private const val STREAM_GAP_MILLIS = 25 * 60 * 1000L
+/** Readings further apart than this are not joined: nobody knows what happened in between. */
+internal const val STREAM_GAP_MILLIS = 25 * 60 * 1000L
 private const val HISTORY_GAP_MILLIS = 35 * 60 * 1000L
 
 /**
- * The main sensor curve. Two modes: a smoothed spline while individual readings are resolvable,
- * and a per-pixel min/max envelope once the window holds more points than the chart has columns -
- * which keeps multi-day views both honest (peaks survive) and cheap.
+ * The main sensor curves, one per sensor ([SensorCurve]). Each has two modes: a smooth curve while
+ * individual readings are resolvable, and a per-column min/max envelope once the window holds more
+ * points than the chart has columns - which keeps multi-day views both honest (peaks survive) and
+ * cheap.
  *
- * Two sensors worn in parallel produce two interleaved curves in one [series]. They are never
- * stitched into each other: the curve is cut wherever the sensor changes, and every curve that
- * belongs to a sensor other than [primarySensorId] is darkened from [primaryStartTime] onwards,
- * which is where that sensor started and the two began to overlap. Before that point the older
- * sensor is on its own and keeps the normal colours, so the dimming always marks the overlap.
+ * Where a newer sensor was worn at the same time, the older one is drawn muted beneath it. On its
+ * own it keeps the normal colours, so the muting always marks the overlap.
  */
-internal fun DrawScope.drawCurveLayer(
+internal fun DrawScope.drawStreamCurves(
     chart: ChartTransform,
-    series: GraphSeries,
+    curves: List<SensorCurve>,
     clinicalColors: ClinicalColors,
     range: GlucoseRange,
-    surfaceColor: Color,
-    scratch: GraphScratch,
-    showHead: Boolean,
-    primarySensorId: Int,
-    primaryStartTime: Long,
-    hasOverlappingSensors: Boolean = false
+    scratch: GraphScratch
 ) {
-    if (series.isEmpty) return
-    val from = (series.firstIndexAtOrAfter(chart.startTime) - 1).coerceAtLeast(0)
-    val to = (series.lastIndexAtOrBefore(chart.endTime) + 1).coerceAtMost(series.size - 1)
-    if (to < from) return
+    for (curve in curves) {
+        val series = curve.series
+        val first = series.firstIndexAtOrAfter(chart.startTime)
+        val last = series.lastIndexAtOrBefore(chart.endTime)
+        // Two readings beyond either edge: one to run the line off the chart, and its neighbour so
+        // that the slope there doesn't depend on where the edge happens to be
+        val from = (first - 2).coerceAtLeast(0)
+        val to = (last + 2).coerceAtMost(series.size - 1)
+        if (to < from) continue
 
-    val brushes = scratch.zoneBrushes(chart, clinicalColors, range, dimmed = false)
-    val dimmedBrushes = if (hasOverlappingSensors) {
-        scratch.zoneBrushes(chart, clinicalColors, range, dimmed = true)
-    } else {
-        brushes
-    }
-    val effectiveStartTime = if (hasOverlappingSensors) primaryStartTime else Long.MAX_VALUE
-    val visibleCount = to - from + 1
-
-    if (visibleCount > chart.metrics.chartWidth * 1.2f) {
-        drawEnvelope(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, effectiveStartTime, scratch)
-    } else {
-        drawSpline(chart, series, from, to, brushes, dimmedBrushes, primarySensorId, effectiveStartTime, scratch)
-    }
-
-    if (showHead && to == series.size - 1) {
-        val headTime = series.times[to]
-        if (headTime in chart.startTime..chart.endTime) {
-            val hx = chart.x(headTime)
-            val hy = chart.y(series.values[to])
-            val color = statusColor(series.statuses[to].toInt(), clinicalColors)
-            // Subtle vertical "now" guide line from live head down to chart bottom
-            drawLine(
-                color = color.copy(alpha = 0.20f),
-                start = Offset(hx, hy + chart.px(5f)),
-                end = Offset(hx, chart.metrics.chartBottom),
-                strokeWidth = chart.px(1f)
-            )
-            drawCircle(color.copy(alpha = 0.22f), chart.px(8.5f), Offset(hx, hy))
-            drawCircle(surfaceColor, chart.px(4.5f), Offset(hx, hy))
-            drawCircle(color, chart.px(3.2f), Offset(hx, hy))
+        val brushes = scratch.zoneBrushes(chart, clinicalColors, range, dimmed = false)
+        val dimmedBrushes = if (curve.secondary != null) {
+            scratch.zoneBrushes(chart, clinicalColors, range, dimmed = true)
+        } else {
+            brushes
+        }
+        if (last - first + 1 > chart.metrics.chartWidth * 1.2f) {
+            drawEnvelope(chart, curve, from, to, brushes, dimmedBrushes, scratch)
+        } else {
+            drawSmoothCurve(chart, curve, from, to, brushes, dimmedBrushes, scratch)
         }
     }
+}
+
+/** Marks the newest reading, with a faint line down to the time axis. */
+internal fun DrawScope.drawCurveHead(
+    chart: ChartTransform,
+    stream: GraphSeries,
+    clinicalColors: ClinicalColors,
+    surfaceColor: Color
+) {
+    val last = stream.size - 1
+    if (last < 0 || stream.times[last] !in chart.startTime..chart.endTime) return
+    val hx = chart.x(stream.times[last])
+    val hy = chart.y(stream.values[last])
+    val color = statusColor(stream.statuses[last].toInt(), clinicalColors)
+    drawLine(
+        color = color.copy(alpha = 0.20f),
+        start = Offset(hx, hy + chart.px(5f)),
+        end = Offset(hx, chart.metrics.chartBottom),
+        strokeWidth = chart.px(1f)
+    )
+    drawCircle(color.copy(alpha = 0.22f), chart.px(8.5f), Offset(hx, hy))
+    drawCircle(surfaceColor, chart.px(4.5f), Offset(hx, hy))
+    drawCircle(color, chart.px(3.2f), Offset(hx, hy))
 }
 
 private const val PROJECTION_MINUTES = 15
@@ -93,8 +94,8 @@ internal fun DrawScope.drawTrendProjection(
     surfaceColor: Color
 ) {
     if (!ratePerMinute.isFinite() || headTime < chart.startTime || headTime > chart.endTime) return
+    // Zoomed in far enough the 15 minutes don't fit; the line then simply leaves the chart
     val projectedTime = headTime + PROJECTION_MILLIS
-    if (projectedTime > chart.endTime) return
 
     val projectedValue = (headValueMgDl + ratePerMinute * PROJECTION_MINUTES)
         .coerceIn(chart.minValue, chart.maxValue)
@@ -126,206 +127,175 @@ internal fun DrawScope.drawTrendProjection(
     )
 }
 
-/**
- * A point is dimmed when it belongs to a sensor other than the primary one *and* the primary
- * sensor had already started by then, so the darkening begins exactly at the first overlap.
- */
-private fun GraphSeries.isDimmedAt(index: Int, primarySensorId: Int, primaryStartTime: Long): Boolean =
-    sensorIds[index] != primarySensorId && times[index] >= primaryStartTime
+/** A new run starts after a gap, and where the curve changes between its normal and muted colours. */
+private fun SensorCurve.breaksRunAt(index: Int): Boolean =
+    series.times[index] - series.times[index - 1] > STREAM_GAP_MILLIS ||
+        isSecondary(index) != isSecondary(index - 1)
 
-/** Starts a new curve run: no point before it, a reading gap, a different sensor, or a dim switch. */
-private fun GraphSeries.breaksRunAt(index: Int, from: Int, primarySensorId: Int, primaryStartTime: Long): Boolean {
-    if (index <= from) return false
-    val previous = index - 1
-    return times[index] - times[previous] > STREAM_GAP_MILLIS ||
-        sensorIds[index] != sensorIds[previous] ||
-        isDimmedAt(index, primarySensorId, primaryStartTime) != isDimmedAt(previous, primarySensorId, primaryStartTime)
-}
-
-/**
- * Smoothed curve, drawn as one run per sensor per dim state. The two passes rebuild the identical
- * runs: all areas go down first, so an older sensor's fill can never paint over the primary curve
- * that shares the same columns, and only then are the curves stroked on top.
- */
-private fun DrawScope.drawSpline(
+private fun DrawScope.drawSmoothCurve(
     chart: ChartTransform,
-    series: GraphSeries,
+    curve: SensorCurve,
     from: Int,
     to: Int,
     brushes: ZoneBrushes,
     dimmedBrushes: ZoneBrushes,
-    primarySensorId: Int,
-    primaryStartTime: Long,
     scratch: GraphScratch
 ) {
-    val bottom = chart.metrics.chartBottom
-
-    val area = scratch.areaPath.apply { reset() }
-    var areaStartX = 0f
-    var areaOpen = false
-    var areaDimmed = false
-    var areaPrevX = 0f
-    var areaPrevY = 0f
-
-    fun flushArea() {
-        if (!areaOpen) return
-        area.lineTo(areaPrevX, bottom)
-        area.lineTo(areaStartX, bottom)
-        area.close()
-        drawPath(area, if (areaDimmed) dimmedBrushes.area else brushes.area)
-        area.reset()
-        areaOpen = false
+    val series = curve.series
+    val count = to - from + 1
+    scratch.preparePoints(count)
+    val xs = scratch.pointX
+    val ys = scratch.pointY
+    for (i in 0 until count) {
+        xs[i] = chart.x(series.times[from + i])
+        ys[i] = chart.y(series.values[from + i])
     }
 
-    for (i in from..to) {
-        val x = chart.x(series.times[i])
-        val y = chart.y(series.values[i])
-        if (!areaOpen || series.breaksRunAt(i, from, primarySensorId, primaryStartTime)) {
-            flushArea()
-            area.moveTo(x, bottom)
-            area.lineTo(x, y)
-            areaStartX = x
-            areaDimmed = series.isDimmedAt(i, primarySensorId, primaryStartTime)
-            areaOpen = true
-        } else {
-            val midX = (areaPrevX + x) / 2f
-            area.cubicTo(midX, areaPrevY, midX, y, x, y)
-        }
-        areaPrevX = x
-        areaPrevY = y
+    var runStart = 0
+    for (i in 1..count) {
+        if (i < count && !curve.breaksRunAt(from + i)) continue
+        val runBrushes = if (curve.isSecondary(from + runStart)) dimmedBrushes else brushes
+        // Where only the colour changes the curve carries on, so this run reaches the next point
+        val joinsNext = i < count && series.times[from + i] - series.times[from + i - 1] <= STREAM_GAP_MILLIS
+        drawRun(chart, scratch, runStart, if (joinsNext) i else i - 1, runBrushes)
+        runStart = i
     }
-    flushArea()
-
-    val line = scratch.linePath.apply { reset() }
-    var lineOpen = false
-    var lineDimmed = false
-    var linePrevX = 0f
-    var linePrevY = 0f
-
-    fun flushLine() {
-        if (!lineOpen) return
-        drawPath(
-            path = line,
-            brush = if (lineDimmed) dimmedBrushes.line else brushes.line,
-            style = Stroke(width = chart.px(2.6f), cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-        line.reset()
-        lineOpen = false
-    }
-
-    for (i in from..to) {
-        val x = chart.x(series.times[i])
-        val y = chart.y(series.values[i])
-        if (!lineOpen || series.breaksRunAt(i, from, primarySensorId, primaryStartTime)) {
-            flushLine()
-            line.moveTo(x, y)
-            lineDimmed = series.isDimmedAt(i, primarySensorId, primaryStartTime)
-            lineOpen = true
-        } else {
-            val midX = (linePrevX + x) / 2f
-            line.cubicTo(midX, linePrevY, midX, y, x, y)
-        }
-        linePrevX = x
-        linePrevY = y
-    }
-    flushLine()
 }
 
 /**
- * Per-column min/max envelope with a mean line, used once the window holds more points than the
- * chart has columns. A column that saw a primary-sensor reading is drawn in the normal colours; a
- * column holding only an older sensor's readings is drawn dimmed, so a zoomed-out view darkens
- * exactly where the two sensors overlap rather than merging them into one band.
+ * Draws the points [first]..[last] of the scratch buffers as one monotone cubic curve: it passes
+ * through every reading, and between two of them never leaves their range. So there are no peaks that
+ * were not measured, nor the stair steps that level control points give a steady rise.
+ */
+private fun DrawScope.drawRun(
+    chart: ChartTransform,
+    scratch: GraphScratch,
+    first: Int,
+    last: Int,
+    brushes: ZoneBrushes
+) {
+    val xs = scratch.pointX
+    val ys = scratch.pointY
+    if (first == last) {
+        // A reading without neighbours, cut off by gaps on both sides
+        drawCircle(brushes.line, chart.px(1.8f), Offset(xs[first], ys[first]))
+        return
+    }
+
+    val line = scratch.linePath.apply { reset() }
+    val area = scratch.areaPath.apply { reset() }
+    line.moveTo(xs[first], ys[first])
+    area.moveTo(xs[first], chart.metrics.chartBottom)
+    area.lineTo(xs[first], ys[first])
+    var slope = monotoneSlope(xs, ys, first, first, last)
+    for (i in first + 1..last) {
+        val nextSlope = monotoneSlope(xs, ys, i, first, last)
+        val third = (xs[i] - xs[i - 1]) / 3f
+        val c1x = xs[i - 1] + third
+        val c1y = ys[i - 1] + slope * third
+        val c2x = xs[i] - third
+        val c2y = ys[i] - nextSlope * third
+        line.cubicTo(c1x, c1y, c2x, c2y, xs[i], ys[i])
+        area.cubicTo(c1x, c1y, c2x, c2y, xs[i], ys[i])
+        slope = nextSlope
+    }
+    area.lineTo(xs[last], chart.metrics.chartBottom)
+    area.close()
+    drawPath(area, brushes.area)
+    drawPath(line, brushes.line, style = curveStroke(chart))
+}
+
+private fun curveStroke(chart: ChartTransform) =
+    Stroke(width = chart.px(2.6f), cap = StrokeCap.Round, join = StrokeJoin.Round)
+
+/** Fritsch-Carlson slope at point [i] of the run [first]..[last]. */
+private fun monotoneSlope(xs: FloatArray, ys: FloatArray, i: Int, first: Int, last: Int): Float {
+    val before = if (i > first) secant(xs, ys, i - 1) else secant(xs, ys, i)
+    val after = if (i < last) secant(xs, ys, i) else before
+    if (before * after <= 0f) return 0f
+    if (i == first || i == last) return before
+    val h0 = xs[i] - xs[i - 1]
+    val h1 = xs[i + 1] - xs[i]
+    val w0 = 2f * h1 + h0
+    val w1 = h1 + 2f * h0
+    return (w0 + w1) / (w0 / before + w1 / after)
+}
+
+private fun secant(xs: FloatArray, ys: FloatArray, i: Int): Float {
+    val dx = xs[i + 1] - xs[i]
+    return if (dx > 0f) (ys[i + 1] - ys[i]) / dx else 0f
+}
+
+/**
+ * Per-column min/max band with a mean line, used once the window holds more points than the chart
+ * has columns.
+ *
+ * Columns are cut at fixed times rather than at fixed pixels, so a reading stays with the same
+ * neighbours and the curve doesn't flicker while it is panned. A column without a reading is skipped
+ * over; only a real gap interrupts the line.
  */
 private fun DrawScope.drawEnvelope(
     chart: ChartTransform,
-    series: GraphSeries,
+    curve: SensorCurve,
     from: Int,
     to: Int,
     brushes: ZoneBrushes,
     dimmedBrushes: ZoneBrushes,
-    primarySensorId: Int,
-    primaryStartTime: Long,
     scratch: GraphScratch
 ) {
-    val metrics = chart.metrics
-    val columns = metrics.chartWidth.toInt().coerceIn(1, GraphScratch.MAX_COLUMNS)
-    scratch.prepareColumns(columns)
-    val minV = scratch.columnMin
-    val maxV = scratch.columnMax
-    val sumV = scratch.columnSum
-    val counts = scratch.columnCount
-    val primary = scratch.columnPrimary
+    val series = curve.series
+    val columnMillis = (chart.spanMillis * chart.px(ENVELOPE_COLUMN_DP) / chart.metrics.chartWidth)
+        .toLong().coerceAtLeast(1L)
+    scratch.preparePoints(to - from + 1)
+    val xs = scratch.pointX
+    val means = scratch.pointY
+    val tops = scratch.pointTop
+    val bottoms = scratch.pointBottom
+    var columns = 0
 
-    for (i in from..to) {
-        val time = series.times[i]
-        if (time < chart.startTime || time > chart.endTime) continue
-        val fraction = (time - chart.startTime).toFloat() / chart.spanMillis
-        val col = (fraction * columns).toInt().coerceIn(0, columns - 1)
-        val v = series.values[i]
-        if (counts[col] == 0) {
-            minV[col] = v
-            maxV[col] = v
-            sumV[col] = v
-        } else {
-            if (v < minV[col]) minV[col] = v
-            if (v > maxV[col]) maxV[col] = v
-            sumV[col] += v
+    fun flushRun(dimmed: Boolean) {
+        if (columns == 0) return
+        val runBrushes = if (dimmed) dimmedBrushes else brushes
+        if (columns > 1) {
+            val band = scratch.markerPath.apply { reset() }
+            band.moveTo(xs[0], tops[0])
+            for (c in 1 until columns) band.lineTo(xs[c], tops[c])
+            for (c in columns - 1 downTo 0) band.lineTo(xs[c], bottoms[c])
+            band.close()
+            drawPath(band, runBrushes.line, alpha = 0.28f)
         }
-        counts[col]++
-        if (!series.isDimmedAt(i, primarySensorId, primaryStartTime)) primary[col] = true
+        drawRun(chart, scratch, 0, columns - 1, runBrushes)
+        columns = 0
     }
 
-    val band = scratch.areaPath.apply { reset() }
-    val mean = scratch.linePath.apply { reset() }
-    val columnWidth = metrics.chartWidth / columns
-    var runStart = -1
-    var runPrimary = false
-
-    fun flushRun(runEnd: Int) {
-        if (runStart < 0) return
-        for (c in runStart..runEnd) {
-            val x = metrics.chartLeft + (c + 0.5f) * columnWidth
-            val y = chart.y(maxV[c])
-            if (c == runStart) band.moveTo(x, y) else band.lineTo(x, y)
-        }
-        for (c in runEnd downTo runStart) {
-            val x = metrics.chartLeft + (c + 0.5f) * columnWidth
-            band.lineTo(x, chart.y(minV[c]))
-        }
-        band.close()
-        for (c in runStart..runEnd) {
-            val x = metrics.chartLeft + (c + 0.5f) * columnWidth
-            val y = chart.y(sumV[c] / counts[c])
-            if (c == runStart) mean.moveTo(x, y) else mean.lineTo(x, y)
-        }
-        // Runs are horizontally disjoint, so each can be drawn as soon as it is complete and the
-        // dimming decided per run instead of needing a second pass.
-        val runBrushes = if (runPrimary) brushes.line else dimmedBrushes.line
-        drawPath(band, runBrushes, alpha = 0.28f)
-        drawPath(mean, runBrushes, style = Stroke(width = chart.px(1.6f), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        band.reset()
-        mean.reset()
-        runStart = -1
+    var i = from
+    while (i <= to) {
+        if (i > from && curve.breaksRunAt(i)) flushRun(curve.isSecondary(i - 1))
+        val column = series.times[i] / columnMillis
+        var low = series.values[i]
+        var high = low
+        var sum = 0f
+        var timeSum = 0L
+        val start = i
+        do {
+            val value = series.values[i]
+            if (value < low) low = value
+            if (value > high) high = value
+            sum += value
+            timeSum += series.times[i] - series.times[start]
+            i++
+        } while (i <= to && series.times[i] / columnMillis == column && !curve.breaksRunAt(i))
+        val readings = i - start
+        xs[columns] = chart.x(series.times[start] + timeSum / readings)
+        means[columns] = chart.y(sum / readings)
+        tops[columns] = chart.y(high)
+        bottoms[columns] = chart.y(low)
+        columns++
     }
-
-    for (c in 0 until columns) {
-        if (counts[c] > 0) {
-            if (runStart < 0) {
-                runStart = c
-                runPrimary = primary[c]
-            } else if (primary[c] != runPrimary) {
-                // A column of the other kind starts a new run rather than being blended into this.
-                flushRun(c - 1)
-                runStart = c
-                runPrimary = primary[c]
-            }
-        } else if (runStart >= 0) {
-            flushRun(c - 1)
-        }
-    }
-    if (runStart >= 0) flushRun(columns - 1)
+    flushRun(curve.isSecondary(to))
 }
+
+private const val ENVELOPE_COLUMN_DP = 1.5f
 
 /** 15-minute sensor history: dots joined by a light dashed line. */
 internal fun DrawScope.drawPointLayer(

@@ -87,7 +87,7 @@ internal class ZoneBrushes(val line: Brush, val area: Brush)
 private const val SECONDARY_SENSOR_ALPHA = 0.40f
 
 /**
- * Per-frame scratch space: paths, envelope column buffers and cached value-zone gradients.
+ * Per-frame scratch space: paths, curve point buffers and cached value-zone gradients.
  * Normal and secondary-sensor brushes are cached together under one shared geometry key so
  * alternating calls never evict each other or reallocate shaders during panning.
  */
@@ -97,29 +97,37 @@ internal class GraphScratch {
     val dashedPath = Path()
     val markerPath = Path()
 
-    var columnMin = FloatArray(0)
+    /** Screen positions of the curve being drawn; an envelope adds the edges of its band. */
+    var pointX = FloatArray(0)
         private set
-    var columnMax = FloatArray(0)
+    var pointY = FloatArray(0)
         private set
-    var columnSum = FloatArray(0)
+    var pointTop = FloatArray(0)
         private set
-    var columnCount = IntArray(0)
-        private set
-
-    /** True per column that saw at least one reading of the primary sensor. */
-    var columnPrimary = BooleanArray(0)
+    var pointBottom = FloatArray(0)
         private set
 
-    fun prepareColumns(count: Int) {
-        if (columnMin.size < count) {
-            columnMin = FloatArray(count)
-            columnMax = FloatArray(count)
-            columnSum = FloatArray(count)
-            columnCount = IntArray(count)
-            columnPrimary = BooleanArray(count)
+    fun preparePoints(count: Int) {
+        if (pointX.size >= count) return
+        val size = count + count / 2
+        pointX = FloatArray(size)
+        pointY = FloatArray(size)
+        pointTop = FloatArray(size)
+        pointBottom = FloatArray(size)
+    }
+
+    private val eventLabels = java.util.IdentityHashMap<LogRecord, String>()
+    private var eventLabelsOf: GraphEvents? = null
+    private var eventLabelsUnit: GlucoseUnit? = null
+
+    /** [eventLabel], formatted once per entry instead of once per frame. */
+    fun labelOf(context: Context, events: GraphEvents, record: LogRecord, unit: GlucoseUnit): String {
+        if (eventLabelsOf !== events || eventLabelsUnit != unit) {
+            eventLabels.clear()
+            eventLabelsOf = events
+            eventLabelsUnit = unit
         }
-        java.util.Arrays.fill(columnCount, 0, count, 0)
-        java.util.Arrays.fill(columnPrimary, 0, count, false)
+        return eventLabels.getOrPut(record) { eventLabel(context, record, unit) }
     }
 
     private var normalBrushes: ZoneBrushes? = null
@@ -205,10 +213,6 @@ internal class GraphScratch {
             line = Brush.verticalGradient(colorStops = stops, startY = top, endY = bottom),
             area = Brush.verticalGradient(colorStops = areaStops, startY = top, endY = bottom)
         )
-    }
-
-    companion object {
-        const val MAX_COLUMNS = 2048
     }
 }
 

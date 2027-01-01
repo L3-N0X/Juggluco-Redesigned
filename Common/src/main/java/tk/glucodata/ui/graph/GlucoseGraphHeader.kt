@@ -78,7 +78,9 @@ internal fun GraphHeader(
     val context = LocalContext.current
     val windowLabel = remember(dayKey, isLive, locale, context) {
         Snapshot.withoutReadObservation {
-            formatWindowLabel(context, viewportState.startTimeMillis, viewportState.endTimeMillis, isLive, locale)
+            // The window reaches ahead of now, which late in the evening is already tomorrow
+            val end = viewportState.endTimeMillis.coerceAtMost(System.currentTimeMillis())
+            formatWindowLabel(context, viewportState.startTimeMillis, end, isLive, locale)
         }
     }
 

@@ -27,6 +27,16 @@
 
 ---
 
+## Glucose Graph
+- **One window, drawn as is:** `GraphViewportState.startTimeMillis..endTimeMillis` is exactly what the canvas shows. The room ahead of now (`headroom`) is part of it; never add padding while drawing, or the curve jumps whenever the window leaves the live edge. Presets count history only (`showHistory`/`historyOf`).
+- **Zooming keeps now in view:** a pinch or double tap that starts live in the right part of the chart stays pinned to the live edge, anywhere else it zooms around the fingers. The graph decides the range and the selector follows, never the other way round.
+- **Gestures** live in `detectGraphGestures`: pan, fling, pinch, tap, double tap, hold to scrub. Mostly vertical drags belong to the scrolling page.
+- **One curve per sensor:** `GraphRenderData.streamCurves`. An older sensor is muted only where a newer one was measuring too.
+- **Readings come from the sensor streams:** `GlucoseRepository.loadRecentReadings` rereads the last hours of the active sensors. Never append `Natives.lastglucose()` to the history: it has no sensor index and may be calibrated, which cut and dimmed the whole curve.
+- **The grid is counted from local midnight**, and entries are clustered independently of the window's edges, so nothing regroups while panning.
+
+---
+
 ## Insulin Onboard (IOB)
 - **Off by default, and that is a decision:** the toggle lives in Settings → Glucose & alerts → Insulin on board (`SettingsDestination.INSULIN_ONBOARD`, `ui/screens/settings/InsulinOnboardSettingsScreen.kt`). Nothing is calculated or shown until someone turns it on.
 - **The types come first:** native refuses `setIOB(true)` while every label still holds `Insulin::Not` (`javasettings.cpp` `hasRapidInsulin()`), so the screen offers the per-label picker *and* spells the refusal out under the switch. Never add a switch somewhere that can only snap back silently.

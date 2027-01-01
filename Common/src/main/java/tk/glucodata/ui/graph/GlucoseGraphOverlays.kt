@@ -80,19 +80,19 @@ internal fun DrawScope.drawAlertIndicators(
 /**
  * Draws logged treatments in a dedicated lane below [ChartMetrics.chartBottom] so markers
  * never sit inside the low-glucose zone. Co-occurring events (such as carbs + bolus at the
- * same timestamp) render side-by-side dots and a combined label in their matching hues,
- * clamped safely inside the plot bounds so right-edge entries are never clipped.
+ * same timestamp) render side-by-side dots and a combined label in their matching hues.
  */
 internal fun DrawScope.drawEventStrip(
     context: Context,
     chart: ChartTransform,
-    events: GraphEvents,
-    stream: GraphSeries,
+    data: GraphRenderData,
     unit: GlucoseUnit,
     surfaceColor: Color,
     paints: GraphPaints,
-    logbookColors: LogbookColors
+    logbookColors: LogbookColors,
+    scratch: GraphScratch
 ) {
+    val events = data.events
     if (events.size == 0) return
     val dotY = chart.metrics.eventDotY
     val labelY = chart.metrics.eventLabelY
@@ -102,9 +102,20 @@ internal fun DrawScope.drawEventStrip(
     val edgeInset = chart.metrics.edgeInset
     val stemDash = PathEffect.dashPathEffect(floatArrayOf(chart.px(2.5f), chart.px(3f)), 0f)
 
+    // Over several days entries are never far apart on screen and would all chain into one cluster,
+    // so there they are grouped by fixed stretches of time instead
+    val clusterGapMillis = (clusterGapPx / chart.metrics.chartWidth * chart.spanMillis).toLong().coerceAtLeast(1L)
+    val groupByStretch = clusterGapMillis > MAX_CHAINED_GAP_MILLIS
+    fun belongTogether(earlier: Long, later: Long): Boolean =
+        if (groupByStretch) earlier / clusterGapMillis == later / clusterGapMillis
+        else later - earlier <= clusterGapMillis
+
     // 1. Collect all visible clusters left-to-right (carrying cluster center time for curve ticks)
     val clusters = ArrayList<Triple<Float, Long, List<LogRecord>>>()
+    // A cluster is complete even where part of it is off the chart: cut at the edge it would
+    // regroup, and its label jump, while it is panned out of view
     var index = events.firstIndexAtOrAfter(chart.startTime)
+    while (index > 0 && index < events.size && belongTogether(events.times[index - 1], events.times[index])) index--
     while (index < events.size && events.times[index] <= chart.endTime) {
         val anchorTime = events.times[index]
         val anchorX = chart.x(anchorTime)
@@ -114,9 +125,9 @@ internal fun DrawScope.drawEventStrip(
         group.add(events.records[index])
         index++
 
-        while (index < events.size && events.times[index] <= chart.endTime) {
+        while (index < events.size) {
+            if (!belongTogether(lastTime, events.times[index])) break
             val nextX = chart.x(events.times[index])
-            if (nextX - lastX > clusterGapPx) break
             group.add(events.records[index])
             lastX = nextX
             lastTime = events.times[index]
@@ -131,22 +142,23 @@ internal fun DrawScope.drawEventStrip(
     // 2. Draw subtle vertical hairline connectors up to the curve + colored dots in the bottom lane
     for ((centerX, centerTime, cluster) in clusters) {
         val primaryColor = logbookColors.colorFor(cluster.first().type)
-        val clampedStemX = centerX.coerceIn(chart.metrics.chartLeft + edgeInset, chart.metrics.chartRight - edgeInset)
-        val curveValue = interpolateGlucoseAt(stream, centerTime)
+        val curveValue = data.streamCurves.asReversed().firstNotNullOfOrNull {
+            interpolateGlucoseAt(it.series, centerTime)
+        }
         if (curveValue != null) {
             val curveY = chart.y(curveValue)
             drawLine(
                 color = primaryColor.copy(alpha = 0.28f),
-                start = Offset(clampedStemX, chart.metrics.chartBottom),
-                end = Offset(clampedStemX, curveY + chart.px(3.5f)),
+                start = Offset(centerX, chart.metrics.chartBottom),
+                end = Offset(centerX, curveY + chart.px(3.5f)),
                 strokeWidth = chart.px(1f),
                 pathEffect = stemDash
             )
-            drawCircle(surfaceColor, chart.px(3.2f), Offset(clampedStemX, curveY))
+            drawCircle(surfaceColor, chart.px(3.2f), Offset(centerX, curveY))
             drawCircle(
                 color = primaryColor.copy(alpha = 0.85f),
                 radius = chart.px(2.6f),
-                center = Offset(clampedStemX, curveY),
+                center = Offset(centerX, curveY),
                 style = Stroke(width = chart.px(1.4f))
             )
         }
@@ -155,10 +167,7 @@ internal fun DrawScope.drawEventStrip(
         val dotStep = radius * 2.15f
         val startDotX = centerX - ((visibleDots.size - 1) * dotStep) / 2f
         visibleDots.forEachIndexed { dotIdx, rec ->
-            val dx = (startDotX + dotIdx * dotStep).coerceIn(
-                chart.metrics.chartLeft + edgeInset + radius,
-                chart.metrics.chartRight - edgeInset - radius
-            )
+            val dx = startDotX + dotIdx * dotStep
             val color = logbookColors.colorFor(rec.type)
             drawCircle(color, radius, Offset(dx, dotY))
             drawCircle(surfaceColor, radius * 0.38f, Offset(dx, dotY))
@@ -173,7 +182,7 @@ internal fun DrawScope.drawEventStrip(
     for (cIdx in clusters.lastIndex downTo 0) {
         val (centerX, _, cluster) = clusters[cIdx]
         val baseLabels = cluster.take(2).mapNotNull { rec ->
-            val text = eventLabel(context, rec, unit)
+            val text = scratch.labelOf(context, events, rec, unit)
             if (text.isBlank()) null else text to logbookColors.colorFor(rec.type)
         }
         val extraCount = (cluster.size - baseLabels.size).coerceAtLeast(0)
@@ -187,10 +196,14 @@ internal fun DrawScope.drawEventStrip(
         val totalWidth = labels.sumOf { paints.event.measureText(it.first).toDouble() }.toFloat() +
             (labels.size - 1).coerceAtLeast(0) * paints.event.measureText(separatorText)
         val halfW = totalWidth / 2f
-        val clampedCenterX = centerX.coerceIn(
-            chart.metrics.chartLeft + edgeInset + halfW,
-            chart.metrics.chartRight - edgeInset - halfW
-        )
+        // Kept inside the chart while its dot is, then leaves together with it
+        val left = chart.metrics.chartLeft
+        val right = chart.metrics.chartRight
+        val clampedCenterX = when {
+            centerX - halfW < left + edgeInset -> minOf(centerX, left) + edgeInset + halfW
+            centerX + halfW > right - edgeInset -> maxOf(centerX, right) - edgeInset - halfW
+            else -> centerX
+        }
         val leftEdge = clampedCenterX - halfW
         val rightEdge = clampedCenterX + halfW
         if (rightEdge + labelMinGap <= earliestLabelLeft) {
@@ -209,6 +222,7 @@ internal fun DrawScope.drawEventStrip(
     paints.event.textAlign = prevAlign
 }
 
+private const val MAX_CHAINED_GAP_MILLIS = 2 * 3600 * 1000L
 private const val MAX_CONNECTOR_GAP_MILLIS = 12 * 60 * 1000L
 
 private fun interpolateGlucoseAt(stream: GraphSeries, time: Long): Float? {
@@ -280,10 +294,9 @@ internal fun DrawScope.drawMealLayer(
             var textY = chart.metrics.chartBottom - chart.px(6f)
             for (ingredient in ingredients) {
                 val halfW = paints.event.measureText(ingredient) / 2f
-                val clampedX = x.coerceIn(
-                    chart.metrics.chartLeft + halfW + chart.px(2f),
-                    chart.metrics.chartRight - halfW - chart.px(2f)
-                )
+                val clampedX = x
+                    .coerceAtMost(chart.metrics.chartRight - halfW - chart.px(2f))
+                    .coerceAtLeast(chart.metrics.chartLeft + halfW + chart.px(2f))
                 drawContext.canvas.nativeCanvas.drawText(
                     ingredient,
                     clampedX,

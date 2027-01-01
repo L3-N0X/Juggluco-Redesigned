@@ -77,7 +77,6 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 
 private const val DAY_MILLIS = 24 * 3600 * 1000L
 private const val MIN_TODAY_SPAN_MILLIS = 4 * 3600 * 1000L
@@ -127,23 +126,15 @@ fun GlucoseScreen(
     }
 
     val viewportState = rememberGraphViewportState(
-        initialDurationMillis = selectedRange?.durationMillis ?: TimeRange.SIX_HOURS.durationMillis
+        initialHistoryMillis = selectedRange?.durationMillis ?: TimeRange.SIX_HOURS.durationMillis
     )
-
-    LaunchedEffect(selectedRange) {
-        val range = selectedRange ?: return@LaunchedEffect
-        val currentDuration = viewportState.durationMillis
-        val tolerance = (range.durationMillis * 0.15).toLong()
-        if (abs(currentDuration - range.durationMillis) > tolerance) {
-            viewportState.setDuration(range.durationMillis)
-        }
-    }
 
     val settledWindow = rememberSettledWindow(viewportState)
 
+    // The graph decides the range and the selector follows. Never the other way round as well: a
+    // preset picked up halfway through a pinch would zoom the graph back while it is being used.
     LaunchedEffect(settledWindow.durationMillis) {
-        val currentDuration = settledWindow.durationMillis
-        val matched = TimeRange.matchPreset(currentDuration)
+        val matched = TimeRange.matchPreset(GraphViewportState.historyOf(settledWindow.durationMillis))
         if (matched != null) {
             if (selectedRange != matched) repository.setTimeRange(matched)
         } else if (selectedRange != null) {
@@ -317,7 +308,7 @@ fun GlucoseScreen(
                         selectedRange = selectedRange,
                         onRangeSelected = {
                             repository.setTimeRange(it)
-                            viewportState.setDuration(it.durationMillis)
+                            viewportState.showHistory(it.durationMillis)
                         }
                     )
                 }
@@ -395,7 +386,7 @@ fun GlucoseScreen(
                             selectedRange = selectedRange,
                             onRangeSelected = {
                                 repository.setTimeRange(it)
-                                viewportState.setDuration(it.durationMillis)
+                                viewportState.showHistory(it.durationMillis)
                             }
                         )
                     }
@@ -459,7 +450,7 @@ fun GlucoseScreen(
                             selectedRange = selectedRange,
                             onRangeSelected = {
                                 repository.setTimeRange(it)
-                                viewportState.setDuration(it.durationMillis)
+                                viewportState.showHistory(it.durationMillis)
                             },
                             modifier = Modifier.padding(horizontal = ScreenLayout.Gutter)
                         )

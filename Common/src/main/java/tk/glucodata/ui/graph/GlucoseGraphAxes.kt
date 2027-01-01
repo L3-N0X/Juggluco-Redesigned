@@ -16,7 +16,9 @@ import java.util.Date
 import kotlin.math.abs
 import kotlin.math.ceil
 
-private const val HOUR_MILLIS = 3600 * 1000L
+private const val MINUTE_MILLIS = 60 * 1000L
+private const val HOUR_MILLIS = 60 * MINUTE_MILLIS
+private const val DAY_MINUTES = 24 * 60
 
 internal fun DrawScope.drawTargetBand(
     chart: ChartTransform,
@@ -124,32 +126,25 @@ internal fun DrawScope.drawTimeAxis(
 ) {
     val metrics = chart.metrics
     val hours = windowDuration / HOUR_MILLIS.toFloat()
-    val stepHours = when {
-        hours <= 1.5f -> 0.25f
-        hours <= 3.5f -> 1f
-        hours <= 8f -> 2f
-        hours <= 16f -> 3f
-        hours <= 30f -> 6f
-        hours <= 80f -> 12f
-        hours <= 200f -> 24f
-        else -> 48f
+    val stepMinutes = when {
+        hours <= 0.8f -> 10
+        hours <= 1.6f -> 15
+        hours <= 2.6f -> 30
+        hours <= 5f -> 60
+        hours <= 9f -> 2 * 60
+        hours <= 16f -> 3 * 60
+        hours <= 32f -> 6 * 60
+        hours <= 80f -> 12 * 60
+        else -> DAY_MINUTES
     }
-    val stepMillis = (stepHours * HOUR_MILLIS).toLong()
-    val showTimeOfDay = hours <= 80f
+    // As many dates as fit side by side, in whatever length the language gives them
+    val dayWidth = metrics.chartWidth * (DAY_MINUTES * MINUTE_MILLIS) / chart.spanMillis
+    val dateWidth = paints.dayLabel.measureText(paints.dayFormat.format(Date(chart.startTime))) * 1.1f + chart.px(10f)
+    val dayStep = ceil(dateWidth / dayWidth).toInt().coerceIn(1, 7)
 
-    val cal = Calendar.getInstance()
-    cal.timeInMillis = chart.startTime
-    cal.set(Calendar.MILLISECOND, 0)
-    cal.set(Calendar.SECOND, 0)
-    if (stepMillis >= HOUR_MILLIS) cal.set(Calendar.MINUTE, 0)
-    if (stepMillis >= 24 * HOUR_MILLIS) cal.set(Calendar.HOUR_OF_DAY, 0)
-
-    var tick = cal.timeInMillis
-    while (tick < chart.startTime) tick += stepMillis
     val labelY = metrics.timeLabelY
     val gridStroke = chart.px(0.8f)
     val dayStroke = chart.px(1.2f)
-    var guard = 0
 
     // Hairline separating glucose plot from the dedicated bottom event lane
     drawLine(
@@ -159,34 +154,40 @@ internal fun DrawScope.drawTimeAxis(
         strokeWidth = gridStroke
     )
 
-    while (tick <= chart.endTime && guard++ < 256) {
-        val x = chart.x(tick)
-        val isMidnight = isMidnight(tick, cal)
-        drawLine(
-            color = if (isMidnight) dayLineColor else gridColor,
-            start = Offset(x, metrics.chartTop),
-            end = Offset(x, metrics.chartBottom),
-            strokeWidth = if (isMidnight) dayStroke else gridStroke
-        )
+    // Ticks are counted from each local midnight, never from the edge of the window: the grid has
+    // to stand still on the curve while it is panned. The day before and after come along for
+    // labels that reach into the chart from just outside.
+    val cal = Calendar.getInstance()
+    cal.timeInMillis = chart.startTime
+    cal.set(Calendar.HOUR_OF_DAY, 0)
+    cal.set(Calendar.MINUTE, 0)
+    cal.set(Calendar.SECOND, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    val margin = (chart.spanMillis * chart.px(48f) / metrics.chartWidth).toLong()
+    if (cal.timeInMillis > chart.startTime - margin) cal.add(Calendar.DAY_OF_YEAR, -1)
 
-        val label: String
-        val paint: Paint
-        if (isMidnight || !showTimeOfDay) {
-            label = paints.dayFormat.format(Date(tick))
-            paint = paints.dayLabel
-        } else {
-            label = paints.timeFormat.format(Date(tick))
-            paint = paints.time
+    while (cal.timeInMillis <= chart.endTime + margin) {
+        val midnight = cal.timeInMillis
+        val dayNumber = Math.floorDiv(midnight + cal.timeZone.getOffset(midnight), DAY_MINUTES * MINUTE_MILLIS)
+        cal.add(Calendar.DAY_OF_YEAR, 1)
+        if (Math.floorMod(dayNumber, dayStep.toLong()) != 0L) continue
+
+        val nextMidnight = cal.timeInMillis
+        val firstStep = ((chart.startTime - margin - midnight) / (stepMinutes * MINUTE_MILLIS)).coerceAtLeast(0L)
+        var tick = midnight + firstStep * stepMinutes * MINUTE_MILLIS
+        while (tick < nextMidnight && tick <= chart.endTime + margin) {
+            val x = chart.x(tick)
+            val isMidnight = tick == midnight
+            drawLine(
+                color = if (isMidnight) dayLineColor else gridColor,
+                start = Offset(x, metrics.chartTop),
+                end = Offset(x, metrics.chartBottom),
+                strokeWidth = if (isMidnight) dayStroke else gridStroke
+            )
+            val format = if (isMidnight) paints.dayFormat else paints.timeFormat
+            val paint = if (isMidnight) paints.dayLabel else paints.time
+            drawContext.canvas.nativeCanvas.drawText(format.format(Date(tick)), x, labelY, paint)
+            tick += stepMinutes * MINUTE_MILLIS
         }
-        val half = paint.measureText(label) / 2f
-        val inset = metrics.edgeInset
-        val labelX = x.coerceIn(metrics.chartLeft + half + inset, metrics.chartRight - half - inset)
-        drawContext.canvas.nativeCanvas.drawText(label, labelX, labelY, paint)
-        tick += stepMillis
     }
-}
-
-private fun isMidnight(timeMillis: Long, cal: Calendar): Boolean {
-    cal.timeInMillis = timeMillis
-    return cal.get(Calendar.HOUR_OF_DAY) == 0 && cal.get(Calendar.MINUTE) == 0
 }
