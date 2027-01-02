@@ -67,6 +67,13 @@
     <string name="wear_color_pink">Pink</string>
 
     <string name="wear_ui_quick_log">Quick log</string>
+    <string name="wear_ui_quick_log_automatic">Automatic</string>
+    <string name="wear_ui_quick_log_automatic_desc">Most used in the last %1$d days</string>
+    <string name="wear_ui_quick_log_favorites">Favorites</string>
+    <string name="wear_ui_quick_log_favorites_desc">Two labels you pick</string>
+    <string name="wear_ui_quick_log_first">First label</string>
+    <string name="wear_ui_quick_log_second">Second label</string>
+    <string name="wear_ui_quick_log_deleted">Deleted, now %1$s</string>
     <string name="wear_ui_graph">Graph</string>
     <string name="wear_ui_sensors">Sensors</string>
     <string name="wear_ui_hours_short">%1$dh</string>

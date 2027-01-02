@@ -18,6 +18,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import tk.glucodata.ui.components.WearQuickLogPreferences
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.screens.WearAlertEditScreen
 import tk.glucodata.ui.screens.WearAlertsScreen
@@ -25,7 +26,9 @@ import tk.glucodata.ui.screens.WearAppearanceScreen
 import tk.glucodata.ui.screens.WearGraphScreen
 import tk.glucodata.ui.screens.WearHomeScreen
 import tk.glucodata.ui.screens.WearQuickLogDialScreen
+import tk.glucodata.ui.screens.WearQuickLogFavoriteScreen
 import tk.glucodata.ui.screens.WearQuickLogScreen
+import tk.glucodata.ui.screens.WearQuickLogSettingsScreen
 import tk.glucodata.ui.screens.WearSensorsScreen
 import tk.glucodata.ui.screens.WearSettingsScreen
 import tk.glucodata.ui.theme.WearJugglucoTheme
@@ -41,6 +44,7 @@ object WearNavRoutes {
     const val ALERTS = "alerts"
     const val ALERT_EDIT = "alertEdit"
     const val APPEARANCE = "appearance"
+    const val QUICK_LOG_SETTINGS = "quickLogSettings"
 }
 
 @Composable
@@ -73,6 +77,12 @@ fun WearApp(
         if (resetHomeNonce > 0L) {
             returnToHome()
         }
+    }
+
+    // Watched from here rather than on the home screen, so a label that is deleted and replaced while
+    // another screen is open is still noticed.
+    LaunchedEffect(repository) {
+        repository.labelConfig.collect { WearQuickLogPreferences.onLabels(it) }
     }
 
     // Auto-return to Home after inactivity in background. The repository reloads by itself when the
@@ -160,12 +170,28 @@ fun WearApp(
                     WearSettingsScreen(
                         repository = repository,
                         onOpenAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) },
-                        onOpenAppearance = { navigateSingleTop(WearNavRoutes.APPEARANCE) }
+                        onOpenAppearance = { navigateSingleTop(WearNavRoutes.APPEARANCE) },
+                        onOpenQuickLog = { navigateSingleTop(WearNavRoutes.QUICK_LOG_SETTINGS) }
                     )
                 }
 
                 composable(WearNavRoutes.APPEARANCE) {
                     WearAppearanceScreen()
+                }
+
+                composable(WearNavRoutes.QUICK_LOG_SETTINGS) {
+                    WearQuickLogSettingsScreen(
+                        repository = repository,
+                        onPickFavorite = { slot -> navigateSingleTop("${WearNavRoutes.QUICK_LOG_SETTINGS}/$slot") }
+                    )
+                }
+
+                composable("${WearNavRoutes.QUICK_LOG_SETTINGS}/{slot}") { entry ->
+                    WearQuickLogFavoriteScreen(
+                        repository = repository,
+                        slot = entry.arguments?.getString("slot")?.toIntOrNull() ?: 0,
+                        onDone = { navController.popBackStack() }
+                    )
                 }
 
                 composable(WearNavRoutes.ALERTS) {

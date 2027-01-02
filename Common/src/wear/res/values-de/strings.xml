@@ -55,6 +55,13 @@
     <string name="wear_color_pink">Rosa</string>
 
     <string name="wear_ui_quick_log">Schnell erfassen</string>
+    <string name="wear_ui_quick_log_automatic">Automatisch</string>
+    <string name="wear_ui_quick_log_automatic_desc">Meistgenutzt in den letzten %1$d Tagen</string>
+    <string name="wear_ui_quick_log_favorites">Favoriten</string>
+    <string name="wear_ui_quick_log_favorites_desc">Zwei Labels deiner Wahl</string>
+    <string name="wear_ui_quick_log_first">Erstes Label</string>
+    <string name="wear_ui_quick_log_second">Zweites Label</string>
+    <string name="wear_ui_quick_log_deleted">Gelöscht, jetzt %1$s</string>
     <string name="wear_ui_graph">Graph</string>
     <string name="wear_ui_sensors">Sensoren</string>
     <string name="wear_ui_hours_short">%1$d h</string>

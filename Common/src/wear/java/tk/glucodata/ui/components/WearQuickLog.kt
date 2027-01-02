@@ -20,7 +20,8 @@ import kotlin.math.roundToInt
 private const val DAY_MILLIS = 24 * 3600 * 1000L
 
 /** How far back the logbook is looked at for what is logged often and in which amounts. */
-private const val HISTORY_MILLIS = 90 * DAY_MILLIS
+const val HISTORY_DAYS = 90
+private const val HISTORY_MILLIS = HISTORY_DAYS * DAY_MILLIS
 
 /** A label that can be logged from the watch, with the entry last saved under it. */
 @Immutable
@@ -28,6 +29,10 @@ data class QuickLogTarget(val label: LogLabel, val last: LogRecord?)
 
 /** Entries under a label before it counts as one that is used, rather than tried once. */
 private const val REGULAR_USES = 5
+
+/** The labels entries can be logged under; native also keeps nameless ones. */
+fun LabelConfig.loggable(): List<LogLabel> =
+    labels.filter { it.name.isNotBlank() || it.type != LogType.CUSTOM }
 
 /**
  * Everything that can be logged, the most used first. Labels hardly used lately follow in the
@@ -44,8 +49,7 @@ fun quickLogTargets(labels: LabelConfig, logs: List<LogRecord>, now: Long): List
     }
     fun role(label: LogLabel): Int =
         LabelConfig.ROLE_TYPES.indexOf(label.type).let { if (it < 0) LabelConfig.ROLE_TYPES.size else it }
-    return labels.labels
-        .filter { it.name.isNotBlank() || it.type != LogType.CUSTOM }
+    return labels.loggable()
         .sortedWith(
             compareByDescending<LogLabel> { label -> uses[label.index]?.takeIf { it >= REGULAR_USES } ?: 0 }
                 .thenBy { role(it) }.thenBy { it.index }
