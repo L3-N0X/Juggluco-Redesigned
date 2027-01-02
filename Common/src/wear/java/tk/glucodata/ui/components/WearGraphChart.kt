@@ -56,12 +56,12 @@ internal class WearGraphChartSpec {
     /** The inspected reading, which need not be one of the curve's own points. 0 for none. */
     var selectedTime = 0L
     var selectedValue = 0f
+    var selectedStatus = GlucoseStatus.IN_RANGE
 
     var clinicalColors: ClinicalColors? = null
     var gridColor: Color = Color.Transparent
     var surfaceColor: Color = Color.Transparent
     var crosshairColor: Color = Color.Transparent
-    var highlightColor: Color = Color.Transparent
 
     val visibleCount: Int get() = if (toIndex < fromIndex) 0 else toIndex - fromIndex + 1
     val isEmpty: Boolean get() = visibleCount == 0
@@ -182,7 +182,7 @@ internal class WearGraphChartRenderer(
             drawValueAxis(spec)
             drawTimeAxis(spec)
             drawCurve(spec, colors)
-            drawSelection(spec)
+            drawSelection(spec, colors)
         }
     }
 
@@ -354,7 +354,7 @@ internal class WearGraphChartRenderer(
         drawCircle(color, headRadiusPx, center)
     }
 
-    private fun DrawScope.drawSelection(spec: WearGraphChartSpec) {
+    private fun DrawScope.drawSelection(spec: WearGraphChartSpec, colors: ClinicalColors) {
         val time = spec.selectedTime
         if (time < spec.windowStart || time > spec.windowEnd) return
         val x = xFor(time)
@@ -365,8 +365,9 @@ internal class WearGraphChartRenderer(
             end = Offset(x, chartBottom),
             strokeWidth = crosshairStrokePx
         )
-        drawCircle(spec.highlightColor.copy(alpha = 0.25f), selectGlowPx, Offset(x, y))
-        drawCircle(spec.highlightColor, selectRadiusPx, Offset(x, y))
+        val color = wearStatusColor(spec.selectedStatus, colors)
+        drawCircle(color.copy(alpha = 0.25f), selectGlowPx, Offset(x, y))
+        drawCircle(color, selectRadiusPx, Offset(x, y))
         drawCircle(spec.surfaceColor, selectCorePx, Offset(x, y))
     }
 

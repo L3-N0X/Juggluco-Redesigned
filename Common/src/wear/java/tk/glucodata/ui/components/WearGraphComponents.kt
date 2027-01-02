@@ -26,7 +26,6 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import tk.glucodata.R
 import tk.glucodata.ui.model.GlucosePoint
-import tk.glucodata.ui.model.GlucoseStatus
 import tk.glucodata.ui.model.GlucoseUnit
 import tk.glucodata.ui.theme.ClinicalColors
 import java.text.SimpleDateFormat
@@ -57,7 +56,7 @@ internal fun WearGraphHeader(
         when {
             selectedPoint != null -> HeaderReading(
                 value = selectedPoint.formatted(unit),
-                color = glucoseStatusColor(selectedPoint.status, clinicalColors),
+                color = wearStatusColor(selectedPoint.status, clinicalColors),
                 detail = remember(selectedPoint.timestamp) { timeLabel(selectedPoint.timestamp) }
             )
             window != null -> Text(
@@ -71,7 +70,7 @@ internal fun WearGraphHeader(
                 HeaderReading(
                     value = currentReading.formatted(unit),
                     color = if (age.isStale) MaterialTheme.colorScheme.onSurfaceVariant
-                    else glucoseStatusColor(currentReading.status, clinicalColors),
+                    else wearStatusColor(currentReading.status, clinicalColors),
                     detail = when {
                         age.minutes < 1 -> stringResource(R.string.wear_ui_just_now)
                         age.minutes < 60 -> stringResource(R.string.wear_ui_mins_ago, age.minutes)
@@ -172,12 +171,4 @@ private fun WearTimeRangePill(
             modifier = Modifier.fillMaxWidth()
         )
     }
-}
-
-private fun glucoseStatusColor(status: GlucoseStatus, colors: ClinicalColors) = when (status) {
-    GlucoseStatus.VERY_LOW -> colors.veryLow
-    GlucoseStatus.LOW -> colors.low
-    GlucoseStatus.IN_RANGE -> colors.inRange
-    GlucoseStatus.HIGH -> colors.high
-    GlucoseStatus.VERY_HIGH -> colors.veryHigh
 }
