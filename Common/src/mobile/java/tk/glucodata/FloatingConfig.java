@@ -54,7 +54,6 @@ import android.widget.RadioButton;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import yuku.ambilwarna.AmbilWarnaDialog;
 
@@ -217,7 +216,7 @@ static public void show(MainActivity act,View parent) {
                     var siz=Integer.parseInt(String.valueOf(v.getText()));
                     int maxfont=height*7/10;
                     if(siz>maxfont) {
-                        Applic.argToaster(act, act.getString(R.string.fonttoolarge)+maxfont, Toast.LENGTH_SHORT);
+                        Applic.showFieldError(sizeview,act.getString(R.string.fonttoolarge)+maxfont);
                         return true;
                         }
                     else  {

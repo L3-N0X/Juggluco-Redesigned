@@ -132,7 +132,7 @@ private static boolean keepLink(SuperGattCallback cb) {
 private boolean connectToAllActiveDevices(long delayMillis) {
     if(doLog) {Log.i(LOG_ID, "connectToAllActiveDevices("+delayMillis+")");};
     if(!bluetoothIsEnabled()) {
-        Applic.Toaster(R.string.enable_bluetooth);
+        Applic.showProblem(R.string.enable_bluetooth);
         return false;
         }
     boolean scan=false;
@@ -179,7 +179,7 @@ private SuperGattCallback  getCallback(BluetoothDevice device) {
     } catch(Throwable e) {
         Log.stack(LOG_ID,    "getCallback",e);
         if(!Applic.canBluetooth())
-            Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+            Applic.showBluetoothPermissionProblem();
         return null;
     }
 }
@@ -225,7 +225,7 @@ private boolean checkdevice(BluetoothDevice device,byte[] advertised) {
     } catch (Throwable e) {
         Log.stack(LOG_ID, "checkdevice", e);
         if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-            Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+            Applic.showBluetoothPermissionProblem();
         return true;
     }
 }
@@ -345,7 +345,7 @@ private int scanTries=0;
                  } 
              catch (Throwable e) {
                 Log.stack(LOG_ID, e);
-                if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan()) Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+                if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan()) Applic.showBluetoothPermissionProblem();
                 return false;
                 }
            return true;
@@ -517,12 +517,12 @@ private     boolean scanStarter(long delayMillis) {
       {if(doLog) {Log.i(LOG_ID,"scanStarter("+delayMillis+")");};};
       var main=MainActivity.thisone;
         if(!((main==null&&Applic.mayscan())||(main!=null&&main.finepermission())) ) {
-          Applic.Toaster((Build.VERSION.SDK_INT > 30)?R.string.turn_on_nearby_devices_permission: R.string.turn_on_location_permission );
+          Applic.showBluetoothPermissionProblem();
          return true;
          }
 
     if(!bluetoothIsEnabled()) {
-        Applic.Toaster(R.string.bluetooth_is_turned_off);
+        Applic.showProblem(R.string.bluetooth_is_turned_off);
         return false;
         }
          scanstart=true;    
@@ -815,7 +815,7 @@ private boolean checkandconnectNoScan(SuperGattCallback  cb,long delay) {
 private boolean connectDevices(long delayMillis) {
     Log.i(LOG_ID,"connectDevices "+delayMillis);
     if(!bluetoothIsEnabled()) {
-        Applic.Toaster(R.string.enable_bluetooth);
+        Applic.showProblem(R.string.enable_bluetooth);
         return false;
         }
     boolean scan=false;
@@ -1141,6 +1141,7 @@ private void addBluetoothStateReceiver() {
                 } 
             else if (intExtra == BluetoothAdapter.STATE_ON) {
                 {if(doLog) {Log.v(LOG_ID,"BLUETOOTH switched ON");};};
+                MessageDisplay.clearProblem();
                 if(!isWearable) {
                     Applic.app.numdata.startall();
                     }
@@ -1317,7 +1318,7 @@ private void removeBondStateReceiver() {
 private boolean initializeBluetooth() {
         {if(doLog) {Log.v(LOG_ID,"initializeBluetooth");};};
         if(!Applic.canBluetooth()) {
-                Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+                Applic.showBluetoothPermissionProblem();
                 Log.e(LOG_ID,"No Blueotooth permission");
                 return false;
                 } 

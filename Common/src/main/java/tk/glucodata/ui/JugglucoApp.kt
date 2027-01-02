@@ -1,14 +1,20 @@
 package tk.glucodata.ui
 
 import android.content.res.Configuration
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,10 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -37,7 +40,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -46,10 +48,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.components.AlertIndicatorAction
 import tk.glucodata.ui.components.LogEntryEditor
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.components.NfcActivationOverlay
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.data.SensorActivationState
@@ -126,9 +129,7 @@ fun JugglucoApp(
     var searchSummaryText by remember { mutableStateOf("") }
     var pendingSearchJumpMillis by remember { mutableStateOf<Long?>(null) }
 
-    val snackbarHostState = remember { SnackbarHostState() }
     val settingsScrollState = rememberScrollState()
-    val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
 
     val configuration = LocalConfiguration.current
@@ -163,18 +164,8 @@ fun JugglucoApp(
     BackHandler(enabled = isOnTopLevelSubTab) {
         selectedTab = NavigationTab.GLUCOSE
     }
-    val showUndoSnackbar: (String, () -> Unit) -> Unit = { message, undo ->
-        coroutineScope.launch {
-            snackbarHostState.currentSnackbarData?.dismiss()
-            val result = snackbarHostState.showSnackbar(
-                message = message,
-                actionLabel = undoLabel,
-                duration = SnackbarDuration.Short
-            )
-            if (result == SnackbarResult.ActionPerformed) {
-                undo()
-            }
-        }
+    val showWithUndo: (String, () -> Unit) -> Unit = { message, undo ->
+        Applic.showMessage(message, undoLabel, undo)
     }
 
     JugglucoTheme(darkTheme = darkTheme) {
@@ -188,10 +179,8 @@ fun JugglucoApp(
                             showAddEntryScreen = false
                             editingLogEntry = null
                         },
-                        onSaved = { message ->
-                            coroutineScope.launch { snackbarHostState.showSnackbar(message) }
-                        },
-                        onFeedbackWithUndo = showUndoSnackbar
+                        onSaved = { message -> Applic.showMessage(message) },
+                        onFeedbackWithUndo = showWithUndo
                     )
                 }
 
@@ -207,7 +196,7 @@ fun JugglucoApp(
                         repository = repository,
                         onOpenAddEntry = { showAddEntryScreen = true },
                         onClose = { isFullLogbookOpen = false },
-                        onFeedbackWithUndo = showUndoSnackbar
+                        onFeedbackWithUndo = showWithUndo
                     )
                 }
 
@@ -245,7 +234,7 @@ fun JugglucoApp(
                                 pendingSearchJumpMillis = matches.last()
                                 selectedTab = NavigationTab.GLUCOSE
                             } else {
-                                Toast.makeText(context, R.string.notfound, Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(R.string.notfound)
                             }
                         }
                     )
@@ -488,14 +477,22 @@ fun JugglucoApp(
                         },
                         bottomBar = {
                             if (showBottomBar) {
-                                JugglucoBottomNavBar(
-                                    selectedTab = selectedTab,
-                                    onTabSelected = { selectedTab = it }
+                                Column {
+                                    MessageBar()
+                                    JugglucoBottomNavBar(
+                                        selectedTab = selectedTab,
+                                        onTabSelected = { selectedTab = it }
+                                    )
+                                }
+                            } else if (!isFullscreenGraph) {
+                                MessageBar(
+                                    modifier = Modifier.windowInsetsPadding(
+                                        ScaffoldDefaults.contentWindowInsets.only(
+                                            WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                        )
+                                    )
                                 )
                             }
-                        },
-                        snackbarHost = {
-                            SnackbarHost(hostState = snackbarHostState)
                         },
                         floatingActionButton = {
                             if (showAddEntryFab) {
@@ -522,84 +519,95 @@ fun JugglucoApp(
                     ) { innerPadding ->
                         val contentPadding = if (isFullscreenGraph) PaddingValues(0.dp) else innerPadding
 
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(contentPadding)
                         ) {
-                            if (showNavRail) {
-                                JugglucoNavigationRail(
-                                    selectedTab = selectedTab,
-                                    onTabSelected = { selectedTab = it }
-                                )
-                            }
-
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .fillMaxSize()
                                     .weight(1f)
+                                    .fillMaxWidth()
                             ) {
-                                when (selectedTab) {
-                                    NavigationTab.GLUCOSE -> {
-                                        GlucoseScreen(
-                                            repository = repository,
-                                            onOpenAddEntry = { showAddEntryScreen = true },
-                                            onEditLogEntry = { record -> editingLogEntry = record },
-                                            onOpenFullLogbook = { isFullLogbookOpen = true },
-                                            onOpenInsights = { selectedTab = NavigationTab.STATS },
-                                            onOpenSensors = { selectedTab = NavigationTab.SENSORS },
-                                            onOpenSearch = { isSearchScreenOpen = true },
-                                            pendingSearchJumpMillis = pendingSearchJumpMillis,
-                                            onConsumeSearchJump = { pendingSearchJumpMillis = null },
-                                            searchMatches = searchMatches,
-                                            searchSummaryText = searchSummaryText,
-                                            onClearSearch = {
-                                                searchMatches = emptyList()
-                                                searchSummaryText = ""
-                                                repository.stopSearch()
-                                            },
-                                            isFullscreen = isFullscreenGraph,
-                                            onToggleFullscreen = { isFullscreenGraph = !isFullscreenGraph }
-                                        )
-                                    }
-                                    NavigationTab.STATS -> {
-                                        StatsScreen(
-                                            repository = repository,
-                                            onExportData = handleOpenExport,
-                                            onOpenMetricsGuide = { isMetricsGuideOpen = true },
-                                            onOpenWebServerSettings = { activeSettingsDestination = SettingsDestination.WEB_SERVER }
-                                        )
-                                    }
-                                    NavigationTab.SENSORS -> {
-                                        SensorsScreen(
-                                            repository = repository,
-                                            onTriggerNfcScan = {
-                                                repository.beginSensorActivation()
-                                                onTriggerNfcScan()
-                                            },
-                                            onTriggerQrScan = onTriggerQrScan,
-                                            onOpenSensorDetail = { sensor -> selectedSensorDetailPtr = sensor.sensorPtr }
-                                        )
-                                    }
-                                    NavigationTab.SETTINGS -> {
-                                        SettingsScreen(
-                                            repository = repository,
-                                            isDarkTheme = darkTheme,
-                                            darkThemeOverride = isDarkThemeOverride,
-                                            onDarkThemeChanged = {
-                                                isDarkThemeOverride = it
-                                                repository.setInvertColors(it ?: systemDark)
-                                            },
-                                            onOpenLegacyView = onOpenLegacyView,
-                                            onExportData = handleOpenExport,
-                                            currentDestination = activeSettingsDestination,
-                                            onNavigateToDestination = { activeSettingsDestination = it },
-                                            selectedMirrorIndex = selectedMirrorIndex,
-                                            onSelectMirrorIndex = { selectedMirrorIndex = it },
-                                            scrollState = settingsScrollState
-                                        )
+                                if (showNavRail) {
+                                    JugglucoNavigationRail(
+                                        selectedTab = selectedTab,
+                                        onTabSelected = { selectedTab = it }
+                                    )
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .weight(1f)
+                                ) {
+                                    when (selectedTab) {
+                                        NavigationTab.GLUCOSE -> {
+                                            GlucoseScreen(
+                                                repository = repository,
+                                                onOpenAddEntry = { showAddEntryScreen = true },
+                                                onEditLogEntry = { record -> editingLogEntry = record },
+                                                onOpenFullLogbook = { isFullLogbookOpen = true },
+                                                onOpenInsights = { selectedTab = NavigationTab.STATS },
+                                                onOpenSensors = { selectedTab = NavigationTab.SENSORS },
+                                                onOpenSearch = { isSearchScreenOpen = true },
+                                                pendingSearchJumpMillis = pendingSearchJumpMillis,
+                                                onConsumeSearchJump = { pendingSearchJumpMillis = null },
+                                                searchMatches = searchMatches,
+                                                searchSummaryText = searchSummaryText,
+                                                onClearSearch = {
+                                                    searchMatches = emptyList()
+                                                    searchSummaryText = ""
+                                                    repository.stopSearch()
+                                                },
+                                                isFullscreen = isFullscreenGraph,
+                                                onToggleFullscreen = { isFullscreenGraph = !isFullscreenGraph }
+                                            )
+                                        }
+                                        NavigationTab.STATS -> {
+                                            StatsScreen(
+                                                repository = repository,
+                                                onExportData = handleOpenExport,
+                                                onOpenMetricsGuide = { isMetricsGuideOpen = true },
+                                                onOpenWebServerSettings = { activeSettingsDestination = SettingsDestination.WEB_SERVER }
+                                            )
+                                        }
+                                        NavigationTab.SENSORS -> {
+                                            SensorsScreen(
+                                                repository = repository,
+                                                onTriggerNfcScan = {
+                                                    repository.beginSensorActivation()
+                                                    onTriggerNfcScan()
+                                                },
+                                                onTriggerQrScan = onTriggerQrScan,
+                                                onOpenSensorDetail = { sensor -> selectedSensorDetailPtr = sensor.sensorPtr }
+                                            )
+                                        }
+                                        NavigationTab.SETTINGS -> {
+                                            SettingsScreen(
+                                                repository = repository,
+                                                isDarkTheme = darkTheme,
+                                                darkThemeOverride = isDarkThemeOverride,
+                                                onDarkThemeChanged = {
+                                                    isDarkThemeOverride = it
+                                                    repository.setInvertColors(it ?: systemDark)
+                                                },
+                                                onOpenLegacyView = onOpenLegacyView,
+                                                onExportData = handleOpenExport,
+                                                currentDestination = activeSettingsDestination,
+                                                onNavigateToDestination = { activeSettingsDestination = it },
+                                                selectedMirrorIndex = selectedMirrorIndex,
+                                                onSelectMirrorIndex = { selectedMirrorIndex = it },
+                                                scrollState = settingsScrollState
+                                            )
+                                        }
                                     }
                                 }
+                            }
+                            if (isFullscreenGraph) {
+                                MessageBar(shownInsets = WindowInsets.safeDrawing.only(
+                                    WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+                                ))
                             }
                         }
                     }

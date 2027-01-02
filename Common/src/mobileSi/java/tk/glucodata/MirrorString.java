@@ -3,7 +3,6 @@ package tk.glucodata;
 import static tk.glucodata.Backup.changehostError;
 
 import android.content.Context;
-import android.widget.Toast;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -105,7 +104,7 @@ static String makestring(String[] names,int nr,boolean detect,String port,boolea
                if(pos<0) {
                       String mess=changehostError(act,pos);
                       Log.i(LOG_ID,mess);
-                      Applic.argToaster(Applic.getContext(),mess, Toast.LENGTH_SHORT);
+                      Applic.showMessage(mess);
                       }
                else   {
                   if(ICElabel==null)
@@ -118,7 +117,7 @@ static String makestring(String[] names,int nr,boolean detect,String port,boolea
                           "("+Natives.getbackuptransport(pos)+") bleRole="+
                           (qrClient?"client":"server")+
                           (ICElabel==null?" direction="+(Natives.getbackupblereverse(pos)?"reversed":"normal"):""));
-                  Applic.argToaster(Applic.getContext(),R.string.mirrorscansucces, Toast.LENGTH_SHORT);
+                  Applic.showMessage(R.string.mirrorscansucces);
                   BleMirror.configurationChanged(pos,true);
                   if(transport==BleMirror.TRANSPORT_BLUETOOTH||
                           (transport==BleMirror.TRANSPORT_AUTOMATIC&&!Applic.isWearable&&
@@ -126,7 +125,7 @@ static String makestring(String[] names,int nr,boolean detect,String port,boolea
                      act.finepermission();
                      final String blocker=BleMirror.blockingStatusForConnection(pos);
                      if(blocker!=null)
-                        Applic.argToaster(Applic.getContext(),blocker,Toast.LENGTH_LONG);
+                        Applic.showMessage(blocker);
                      }
                   Applic.wakemirrors();
                   }
@@ -140,7 +139,7 @@ static String makestring(String[] names,int nr,boolean detect,String port,boolea
             }
          catch(Exception th) {
             Log.stack(LOG_ID,"fromstring",th);
-            Applic.argToaster(Applic.getContext(),th.toString(),Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.wrongcode);
             }
         }
 public static   void      makeMirror(String jsonstr,MainActivity act) {

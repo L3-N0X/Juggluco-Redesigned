@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens.settings
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -100,6 +99,9 @@ fun UploaderSettingsScreen(
     val urlValid = trimmedUrl.isNotEmpty() &&
         (trimmedUrl.startsWith("http://") || trimmedUrl.startsWith("https://")) &&
         !trimmedUrl.any { it.isWhitespace() }
+    // An empty field is only wrong once someone wants to use it.
+    var attempted by remember { mutableStateOf(false) }
+    val urlWrong = !urlValid && (url.isNotEmpty() || attempted)
     val secretValid = secret.all { it.code in 0x20..0x7E }
 
     LaunchedEffect(Unit) {
@@ -140,12 +142,12 @@ fun UploaderSettingsScreen(
                     supportingText = {
                         Text(
                             stringResource(
-                                if (url.isEmpty() || urlValid) R.string.loc_uploader_url_help
-                                else R.string.loc_uploader_url_invalid
+                                if (urlWrong) R.string.loc_uploader_url_invalid
+                                else R.string.loc_uploader_url_help
                             )
                         )
                     },
-                    isError = url.isNotEmpty() && !urlValid,
+                    isError = urlWrong,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     modifier = Modifier.fillMaxWidth()
@@ -157,7 +159,14 @@ fun UploaderSettingsScreen(
                     value = secret,
                     onValueChange = { if (it.length <= UPLOADER_MAX_SECRET_LENGTH) secret = it },
                     label = { Text(stringResource(R.string.secret)) },
-                    supportingText = { Text(stringResource(R.string.loc_uploader_secret_help)) },
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                if (secretValid) R.string.loc_uploader_secret_help
+                                else R.string.loc_uploader_secret_invalid
+                            )
+                        )
+                    },
                     isError = !secretValid,
                     singleLine = true,
                     visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
@@ -196,14 +205,14 @@ fun UploaderSettingsScreen(
         SettingsSection(title = stringResource(R.string.loc_uploader_treatments)) {
             SettingsSwitchRow(
                 title = stringResource(R.string.sendamounts),
-                subtitle = stringResource(R.string.loc_uploader_treatments_desc),
+                subtitle = stringResource(
+                    if (uploader.canSendTreatments) R.string.loc_uploader_treatments_desc
+                    else R.string.libresetalllabels
+                ),
                 icon = Icons.Default.CloudUpload,
                 checked = sendAmounts,
+                enabled = uploader.canSendTreatments || sendAmounts,
                 onCheckedChange = { enabled ->
-                    if (enabled && !uploader.canSendTreatments) {
-                        Toast.makeText(context, R.string.libresetalllabels, Toast.LENGTH_LONG).show()
-                        return@SettingsSwitchRow
-                    }
                     sendAmounts = enabled
                     repository.setUploaderPostTreatments(enabled)
                 }
@@ -225,16 +234,10 @@ fun UploaderSettingsScreen(
             AdaptiveButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
                 Button(
                     onClick = {
-                        if (!urlValid) {
-                            Toast.makeText(context, R.string.loc_uploader_url_invalid, Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (!secretValid) {
-                            Toast.makeText(context, R.string.loc_uploader_secret_invalid, Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
+                        attempted = true
+                        if (!urlValid || !secretValid) return@Button
                         repository.saveUploaderConfig(trimmedUrl, secret, active, v3)
-                        Toast.makeText(context, R.string.loc_uploader_saved, Toast.LENGTH_SHORT).show()
+                        Applic.showMessage(R.string.loc_uploader_saved)
                     },
                     shape = RoundedCornerShape(12.dp)
                 ) {
@@ -245,10 +248,8 @@ fun UploaderSettingsScreen(
 
                 OutlinedButton(
                     onClick = {
-                        if (!urlValid) {
-                            Toast.makeText(context, R.string.loc_uploader_url_invalid, Toast.LENGTH_SHORT).show()
-                            return@OutlinedButton
-                        }
+                        attempted = true
+                        if (!urlValid || !secretValid) return@OutlinedButton
                         testing = true
                         scope.launch {
                             val result = repository.testUploader(trimmedUrl, secret)
@@ -260,7 +261,7 @@ fun UploaderSettingsScreen(
                             } else {
                                 context.getString(R.string.loc_uploader_test_ok)
                             }
-                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            Applic.showMessage(message)
                         }
                     },
                     enabled = !testing,
@@ -344,7 +345,7 @@ fun UploaderSettingsScreen(
                     onClick = {
                         showResendConfirm = false
                         repository.resendUploaderData()
-                        Toast.makeText(context, resendDoneLabel, Toast.LENGTH_SHORT).show()
+                        Applic.showMessage(resendDoneLabel)
                     }
                 ) {
                     Text(stringResource(R.string.ok))

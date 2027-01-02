@@ -7,6 +7,8 @@
     <string name="garmin_initialization_error">"فشل تهيئة Garmin Connect SDK: "</string>
     <string name="error_nfc_device_not_supported">المسح غير ممكن، لا يتوفر NFC على هذا الجهاز</string>
     <string name="error_nfc_disabled">تم تعطيل NFC، ويمكنك تفعيله من إعدادات الجهاز.</string>
+    <string name="nfc_tag_unsupported">علامة NFC هذه ليست مستشعرًا مدعومًا</string>
+    <string name="code_scanner_unavailable">ماسح الرموز غير متاح</string>
     <string name="kerfstok_missing_title">Kerfstok غير مثبّت على الساعة</string>
     <string name="kerfstok_missing_message">Kerfstok غير مثبّت على الساعة. يمكنك الحصول عليه من متجر Garmin Connect IQ</string>
     <string name="alarm_description">الغلوكوز منخفض جدًا أو مرتفع جدًا</string>
@@ -156,6 +158,8 @@
     <string name="savefailed">فشل الحفظ</string>
     <string name="notsaved">لم يتم الحفظ</string>
     <string name="failedbyexception">فشل بسبب استثناء</string>
+    <string name="not_enough_storage">لا توجد مساحة تخزين كافية</string>
+    <string name="cant_create_folder">تعذر إنشاء المجلد %1$s</string>
     <string name="nodata">لا توجد بيانات</string>
     <string name="addsensorenddate">إضافة تاريخ انتهاء المستشعر إلى تطبيق التقويم</string>
     <string name="enddatesensor">"تاريخ انتهاء المستشعر "</string>
@@ -302,9 +306,14 @@
     <string name="too_large">" كبير جدًا"</string>
     <string name="can_t_use_specification">تعذّر استخدام المواصفة</string>
     <string name="turn_on_nearby_devices_permission">فعّل إذن الأجهزة القريبة</string>
+    <string name="allow_permission">السماح</string>
     <string name="enable_bluetooth">فعّل البلوتوث</string>
     <string name="turn_on_location_permission">فعّل إذن الموقع</string>
     <string name="bluetooth_is_turned_off">البلوتوث مُعطّل</string>
+    <string name="bluetooth_le_unavailable">البلوتوث غير متاح على هذا الجهاز</string>
+    <string name="problem_sensor_not_connecting">يتعذر على المستشعر الاتصال</string>
+    <string name="problem_channel_title">مشاكل الاتصال</string>
+    <string name="problem_channel_description">إشعار صامت عندما يكون البلوتوث أو أحد الأذونات معطلاً ويتعذر على المستشعر الاتصال</string>
     <string name="allsentnoreceive">عند إرسال كل شيء إلى مضيف، يجب إيقاف "الاستلام من".</string>
     <string name="nomirrorport">يجب أن يختلف رقم المنفذ عن منفذ الاستنساخ</string>
     <string name="nohttpport">يجب أن يختلف رقم المنفذ عن منفذ HTTP</string>

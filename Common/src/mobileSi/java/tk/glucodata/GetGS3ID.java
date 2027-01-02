@@ -21,7 +21,6 @@
 package tk.glucodata;
 
 
-import static tk.glucodata.Applic.Toaster;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.scheduler;
 import static tk.glucodata.Applic.useZXing;
@@ -51,7 +50,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 
 
 class GetGS3ID {
@@ -104,14 +102,14 @@ private static void getUserid(String name,String oldid,MainActivity context) {
             if(!idstr.isEmpty()) {
                long id = Long.parseLong(idstr);
                Natives.saveGS3id(id);
-               Applic.argToaster(context, context.getString(R.string.saved)+ " "+ id, Toast.LENGTH_SHORT);
+               Applic.showMessage(context.getString(R.string.saved)+ " "+ id);
                prevID[0]=idstr;
             } else {
-               Applic.argToaster(context, context.getString(R.string.noaccountidspecified), Toast.LENGTH_SHORT);
+               Applic.showFieldError(editid,context.getString(R.string.noaccountidspecified));
                return;
             }
          } catch (Throwable th) {
-            Applic.argToaster(context, context.getString(R.string.wrongformat) + idstr, Toast.LENGTH_SHORT);
+            Applic.showFieldError(editid,context.getString(R.string.wrongformat) + idstr);
             Log.stack(LOG_ID, "parse account id", th);
             return;
          }
@@ -123,21 +121,21 @@ private static void getUserid(String name,String oldid,MainActivity context) {
          });
    }
 
-static private boolean validate(MainActivity act,String emailstr,String passstr) {
+static private boolean validate(MainActivity act,EditText email,EditText editpass,String emailstr,String passstr) {
             if(emailstr.length()<3) {
-               Applic.argToaster(act, act.getString( R.string.emailaddresstooshort)+emailstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(email,act.getString( R.string.emailaddresstooshort)+emailstr);
                return false;
                }
             if(emailstr.length()>255) {
-               Applic.argToaster(act,  act.getString( R.string.emailaddresstoolong)+emailstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(email,act.getString( R.string.emailaddresstoolong)+emailstr);
                return false;
                }
             if(passstr.length()<3) {
-               Applic.argToaster(act, act.getString(R.string.password8)+passstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(editpass,act.getString(R.string.password8));
                return false;
                }
             if(passstr.length()>36) {
-               Applic.argToaster(act,  act.getString(R.string.password36)+passstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(editpass,act.getString(R.string.password36));
                return false;
                }
         return true;
@@ -207,7 +205,7 @@ public static void  gs3fromserver(String name,MainActivity act) {
     getaccountid.setOnClickListener(v -> {
        String emailstr = email.getText().toString();
        String passstr  = editpass.getText().toString();
-       if (!validate(act, emailstr, passstr)) return;        
+       if (!validate(act, email, editpass, emailstr, passstr)) return;
 
        var md5pass = Natives.md5sum(passstr);
        statusview.setText(R.string.connecttoserver);
@@ -224,7 +222,7 @@ public static void  gs3fromserver(String name,MainActivity act) {
                 wasmail[0]=emailstr;
                 }
              else {
-                 Toast.makeText(act,R.string.retrievefailed, Toast.LENGTH_SHORT).show();
+                 Applic.showMessage(R.string.retrievefailed);
                  }
 
 

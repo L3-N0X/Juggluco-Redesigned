@@ -108,7 +108,7 @@ public class Libre2GattCallback extends SuperGattCallback {
 		} catch(Throwable e) {
 			Log.stack(LOG_ID, SerialNumber+" onDescriptorWrite", e);
 			if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-				Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+				Applic.showBluetoothPermissionProblem();
 			var gatt= mBluetoothGatt;
 			if(gatt!=null)
 				gatt.disconnect();
@@ -213,7 +213,7 @@ private PendingIntent onalarm=null;
 		} catch (Throwable e) {
 			Log.stack(LOG_ID, SerialNumber+" onConnectionStateChange", e);
 			if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-				Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+				Applic.showBluetoothPermissionProblem();
 			setConStatus(status);
 			constatchange[1] = tim;
 			if(bluetoothGatt!=null)
@@ -291,7 +291,7 @@ private PendingIntent onalarm=null;
 		} catch (Throwable e) {
 			Log.stack(LOG_ID, "onServicesDiscovered", e);
 			if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-				Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+				Applic.showBluetoothPermissionProblem();
 			return false;
 		}
 	}
@@ -374,7 +374,7 @@ private   boolean failedbefore=false;
 		} catch (Throwable e) {
 			Log.stack(LOG_ID, SerialNumber+" onCharacteristicWrite", e);
 			if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-				Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+				Applic.showBluetoothPermissionProblem();
 			bluetoothGatt.disconnect();
 		}
 	}

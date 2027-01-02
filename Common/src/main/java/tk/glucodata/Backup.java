@@ -50,7 +50,6 @@ import android.widget.RadioButton;
 import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -295,14 +294,14 @@ static public String changehostError(MainActivity act,int pos) {
                case -2 : yield act.getString(R.string.parseip);
                case -3 : yield act.getString(R.string.toomanyhosts);
                case -4 : yield act.getString(R.string.senthosts);
-               case -5 : yield "Hostname too long";
-            case -6 : yield "Database busy, try again";
-               case -7 : yield "Invalid mirror transport or missing connection label";
-               case -9 : yield "This connection label is already in use";
-              case -10 : yield "Connection label too long, at most 15 characters";
-              case -11 : yield "Password too long, at most 16 characters";
-              case -12 : yield "This connection has no address to change";
-                default : yield "Error";
+               case -5 : yield act.getString(R.string.loc_mirror_hostname_too_long);
+               case -6 : yield act.getString(R.string.loc_mirror_database_busy);
+               case -7 : yield act.getString(R.string.loc_mirror_invalid_transport);
+               case -9 : yield act.getString(R.string.loc_mirror_label_in_use);
+              case -10 : yield act.getString(R.string.loc_mirror_label_too_long);
+              case -11 : yield act.getString(R.string.loc_mirror_password_too_long);
+              case -12 : yield act.getString(R.string.specifyip);
+               default : yield act.getString(R.string.loc_failed_save_connection);
             };
             return mess;
             }
@@ -327,7 +326,7 @@ static public String changehostError(MainActivity act,int pos) {
 boolean makeQR(MainActivity act,int pos) {
         if(pos<0) {
                 var mess= changehostError(act,pos);
-                 Applic.argToaster(act,mess,Toast.LENGTH_SHORT);
+                 Applic.showMessage(mess);
                  return false;
                 }
           else {
@@ -473,7 +472,7 @@ CheckDirectionBox ICE;
 
        checkhostname.setOnCheckedChangeListener( (buttonView,  isChecked)-> {
          if(isChecked) {
-            Applic.argToaster(act,act.getString(R.string.hostname_is_slow),Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.hostname_is_slow);
             doHasName.run();
             }
          else {
@@ -599,11 +598,11 @@ CheckDirectionBox ICE;
          final boolean sender= Amounts.isChecked()|| Stream.isChecked()|| Scans.isChecked();
          final boolean receiver=receive.isChecked();
          if(!sender&&!receiver) {
-            Applic.argToaster(act, R.string.specifyreceiveordata,Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.specifyreceiveordata);
             return -15;
             }
          if(receiver&& Amounts.isChecked()&& Stream.isChecked()&& Scans.isChecked()) {
-            Applic.argToaster(act,R.string.allsentnoreceive ,Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.allsentnoreceive);
             return -15;
             }        
          hidekeyboard(act); //USE
@@ -621,17 +620,17 @@ CheckDirectionBox ICE;
          final String selectedLabel=haslabel.isChecked()?label.getText().toString():null;
          if((selectedTransport==BleMirror.TRANSPORT_MESSAGES||selectedTransport==BleMirror.TRANSPORT_BLUETOOTH)&&
                  (selectedLabel==null||selectedLabel.trim().isEmpty())) {
-            Applic.argToaster(act,R.string.transport_needs_label,Toast.LENGTH_LONG);
+            Applic.showFieldError(label,act.getString(R.string.transport_needs_label));
             return -15;
             }
          if(selectedTransport==BleMirror.TRANSPORT_BLUETOOTH&&
                  (!Password.isChecked()||editpass.getText().length()==0)) {
-            Applic.argToaster(act,R.string.transport_needs_password,Toast.LENGTH_LONG);
+            Applic.showFieldError(editpass,act.getString(R.string.transport_needs_password));
             return -15;
             }
          if(usesNetwork&&ice) {
             if(ICEstring.length()<16) {
-                Applic.argToaster(act,R.string.ICElabeltooshort,Toast.LENGTH_LONG);
+                Applic.showFieldError(ICElabel,act.getString(R.string.ICElabeltooshort));
                 return -16;
                 }
             }
@@ -650,7 +649,7 @@ CheckDirectionBox ICE;
                 struse=ipmax;
              if((testip.isChecked()&&!dodetect)||activeonly.isChecked()) {
                 if(struse==0) {
-                   Applic.argToaster(act, R.string.specifyip,Toast.LENGTH_SHORT);
+                   Applic.showFieldError(editIPs[0],act.getString(R.string.specifyip));
                    return -15;
                    }
                 }
@@ -680,7 +679,7 @@ CheckDirectionBox ICE;
 
          if(pos<0) {
             String mess=changehostError(act, pos);
-            Applic.argToaster(act,mess,Toast.LENGTH_SHORT);
+            Applic.showMessage(mess);
             return pos;
             }    
 
@@ -697,7 +696,7 @@ CheckDirectionBox ICE;
                  (ordinaryNearby?" direction="+(Natives.getbackupblereverse(pos)?"reversed":"normal"):""));
 
          if(!receiver&& !(Amounts.isChecked()&& Stream.isChecked()&& Scans.isChecked())) {
-            Applic.argToaster(act,R.string.notalldata ,Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.notalldata);
             }        
          configchanged=true;
          final boolean needsBlePermission=selectedTransport==BleMirror.TRANSPORT_BLUETOOTH||
@@ -710,7 +709,7 @@ CheckDirectionBox ICE;
          if(needsBlePermission) {
             final String blocker=BleMirror.blockingStatusForConnection(pos);
             if(blocker!=null)
-               Applic.argToaster(act,blocker,Toast.LENGTH_LONG);
+               Applic.showMessage(blocker);
             }
          if(pos==hostnr)  {
             delete.setVisibility(VISIBLE);
@@ -1288,7 +1287,7 @@ ViewGroup.LayoutParams params;
       Save.setOnClickListener(v->  {
          int portstatus=Natives.setreceiveport(portview.getText().toString());
          if(portstatus!=Natives.RECEIVEPORT_OK) {
-            Applic.argToaster(act,portstatus==Natives.RECEIVEPORT_RANGE?R.string.portrange:R.string.invalidport,Toast.LENGTH_LONG);
+            Applic.showFieldError(portview,portstatus==Natives.RECEIVEPORT_RANGE?act.getString(R.string.portrange):portview.getText()+act.getString(R.string.invalidport));
             return;
             }
          Save.setVisibility(GONE);

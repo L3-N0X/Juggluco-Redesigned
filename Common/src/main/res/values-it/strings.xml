@@ -10,6 +10,7 @@
 
     <string name="error_nfc_device_not_supported">Scansione impossibile, NFC non disponibile su questo dispositivo</string>
     <string name="error_nfc_disabled">NFC è disabilitato, abilitalo nelle impostazioni del dispositivo.</string>
+    <string name="nfc_tag_unsupported">Questo tag NFC non è un sensore supportato</string>
 
    <string name="kerfstok_missing_title">Kerfstok non è installato sull\'orologio</string>
     <string name="kerfstok_missing_message">Kerfstok non è installato sull\'orologio. Puoi scaricarlo dallo store di Garmin Connect IQ</string>
@@ -162,6 +163,8 @@
  <string name="savefailed">Salvataggio fallito</string>
  <string name="notsaved">Non salvato</string>
  <string name="failedbyexception">Fallito (eccezione)</string>
+    <string name="not_enough_storage">Spazio di archiviazione libero insufficiente</string>
+    <string name="cant_create_folder">Impossibile creare la cartella %1$s</string>
  <string name="nodata">Nessun dato</string>
  <string name="addsensorenddate">Aggiungi la data di fine sensore al calendario</string>
  <string name="enddatesensor">"Data di fine sensore "</string>
@@ -315,9 +318,14 @@
  <string name="too_large">" troppo grande"</string>
  <string name="can_t_use_specification">Impossibile usare la specifica</string>
  <string name="turn_on_nearby_devices_permission">Attiva il permesso DISPOSITIVI VICINI</string>
+    <string name="allow_permission">Consenti</string>
     <string name="enable_bluetooth">Abilita Bluetooth</string>
  <string name="turn_on_location_permission">Attiva il permesso di posizione</string>
  <string name="bluetooth_is_turned_off">Il Bluetooth è disattivato</string>
+    <string name="bluetooth_le_unavailable">Il Bluetooth non è disponibile su questo dispositivo</string>
+    <string name="problem_sensor_not_connecting">Il sensore non può connettersi</string>
+    <string name="problem_channel_title">Problemi di connessione</string>
+    <string name="problem_channel_description">Avviso silenzioso quando manca il Bluetooth o un permesso e il sensore non può connettersi</string>
  <string name="allsentnoreceive">Quando tutto è inviato a un host, \"Ricevi da\" deve essere disattivato.</string>
  <string name="nomirrorport">Il numero di porta deve essere diverso dalla porta del mirror</string>
  <string name="nohttpport">Il numero di porta deve essere diverso dalla porta http</string>
@@ -487,6 +495,7 @@
 
      <string name="retrieve">Recupera dal server</string>
      <string name="wrongcode">QR code errato</string>
+    <string name="code_scanner_unavailable">Lo scanner di codici non è disponibile</string>
      <string name="leave">Uscire?</string>
      <string name="id0message">L\'ID deve essere diverso da 0</string>
      <string name="emailnotused">La combinazione email-password non viene usata e non sarà salvata.</string>

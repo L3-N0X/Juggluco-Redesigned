@@ -35,7 +35,6 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Space;
-import android.widget.Toast;
 
 import com.google.android.gms.security.ProviderInstaller;
 
@@ -799,14 +798,14 @@ private static void getAccountid(MainActivity context,    Predicate<Boolean> get
                long id = Long.parseLong(idstr);
                Natives.setlibreAccountIDnumber(id);
 
-               Applic.argToaster(context, context.getString(R.string.saved)+ " "+ id, Toast.LENGTH_SHORT);
+               Applic.showMessage(context.getString(R.string.saved)+ " "+ id);
             } else {
 
-               Applic.argToaster(context, context.getString(R.string.noaccountidspecified), Toast.LENGTH_SHORT);
+               Applic.showFieldError(editid,context.getString(R.string.noaccountidspecified));
                return;
             }
          } catch (Throwable th) {
-            Applic.argToaster(context, context.getString(R.string.wrongformat) + idstr, Toast.LENGTH_SHORT);
+            Applic.showFieldError(editid,context.getString(R.string.wrongformat) + idstr);
             Log.stack(LOG_ID, "parse account id", th);
             return;
          }
@@ -939,19 +938,19 @@ new View[]{russia,clear,help},
          String passstr=editpass.getText().toString();
          if(use) {
             if(emailstr.length()<3) {
-               Applic.argToaster(act, act.getString( R.string.emailaddresstooshort)+emailstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(email,act.getString( R.string.emailaddresstooshort)+emailstr);
                return false;
                }
             if(emailstr.length()>255) {
-               Applic.argToaster(act,  act.getString( R.string.emailaddresstoolong)+emailstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(email,act.getString( R.string.emailaddresstoolong)+emailstr);
                return false;
                }
             if(passstr.length()<3) {
-               Applic.argToaster(act, act.getString(R.string.password8)+passstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(editpass,act.getString(R.string.password8));
                return false;
                }
             if(passstr.length()>36) {
-               Applic.argToaster(act,  act.getString(R.string.password36)+passstr, Toast.LENGTH_SHORT);
+               Applic.showFieldError(editpass,act.getString(R.string.password36));
                return false;
                }
             }   

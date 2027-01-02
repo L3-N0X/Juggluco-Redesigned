@@ -1,6 +1,12 @@
 package tk.glucodata.ui.screens
 
+import android.app.Activity
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +43,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +55,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import tk.glucodata.Applic
+import tk.glucodata.Log
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveButtonRow
 import tk.glucodata.ui.components.SpreadRow
@@ -70,6 +83,8 @@ fun SensorsScreen(
     val previousSensors by repository.previousSensors.collectAsState()
 
     ScreenContent(modifier = modifier) {
+        if (sensorDetails.any { !it.isMirrored }) BluetoothProblem()
+
         // 1. Active & Connected Sensors (shows ALL active sensors, not just the first)
         if (sensorDetails.isNotEmpty()) {
             val sectionHeader = if (sensorDetails.size > 1) {
@@ -116,6 +131,62 @@ fun SensorsScreen(
                     PreviousSensorItem(sensor = prev)
                 }
             }
+        }
+    }
+}
+
+/** Says why no sensor can connect, for as long as that is the case, with the way to solve it. */
+@Composable
+private fun BluetoothProblem() {
+    val context = LocalContext.current
+    var problem by remember { mutableIntStateOf(Applic.bluetoothProblem(context)) }
+    LifecycleResumeEffect(context) {
+        // Permissions change while another window is in front, Bluetooth also from the quick settings.
+        problem = Applic.bluetoothProblem(context)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(receiverContext: Context, intent: Intent) {
+                problem = Applic.bluetoothProblem(context)
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED
+        )
+        onPauseOrDispose { context.unregisterReceiver(receiver) }
+    }
+    if (problem == 0) return
+    val bluetoothOff = problem == R.string.bluetooth_is_turned_off
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.BluetoothDisabled,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error
+        )
+        Text(
+            text = stringResource(problem),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.weight(1f)
+        )
+        FilledTonalButton(
+            onClick = {
+                if (bluetoothOff) {
+                    try {
+                        context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                    } catch (e: Throwable) {
+                        Log.stack("SensorsScreen", "enable Bluetooth", e)
+                        runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
+                    }
+                } else {
+                    Applic.requestBluetoothPermissions(context as? Activity)
+                }
+            },
+            modifier = Modifier.heightIn(min = 40.dp)
+        ) {
+            Text(stringResource(if (bluetoothOff) R.string.enable_bluetooth else R.string.allow_permission))
         }
     }
 }

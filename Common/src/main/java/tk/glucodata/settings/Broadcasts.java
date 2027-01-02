@@ -46,7 +46,6 @@ import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.Scroller;
 import android.widget.Space;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 
@@ -94,7 +93,7 @@ static private void  getselected(MainActivity context, View parent,String title,
 
 	int len= names.size();
 	if(len==0) {
-		Applic.argToaster(context, context.getString(R.string.noapplisteningto)+title, Toast.LENGTH_SHORT);
+		Applic.showMessage(context.getString(R.string.noapplisteningto)+title);
 		String[] niets=new String[0];
 		saveproc.accept(niets);
 		return;

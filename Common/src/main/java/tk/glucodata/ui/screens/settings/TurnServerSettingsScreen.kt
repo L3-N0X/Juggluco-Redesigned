@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens.settings
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,13 +35,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import tk.glucodata.Applic
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
@@ -52,8 +51,6 @@ fun TurnServerSettingsScreen(
     repository: GlucoseRepository,
     onNavigateBack: () -> Unit
 ) {
-    val context = LocalContext.current
-
     val hasServer = remember {
         try { Natives.TurnServerNR() > 0 } catch (_: Throwable) { false }
     }
@@ -70,6 +67,10 @@ fun TurnServerSettingsScreen(
     var password by remember {
         mutableStateOf(try { if (hasServer) Natives.getTurnPassword(0) ?: "" else "" } catch (_: Throwable) { "" })
     }
+    // Nothing is wrong with a form nobody tried to save yet.
+    var saveAttempted by remember { mutableStateOf(false) }
+    val hostnameWrong = hostname.isBlank()
+    val portWrong = port.toIntOrNull()?.let { it in 1..65535 } != true
     var showPassword by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
@@ -89,6 +90,10 @@ fun TurnServerSettingsScreen(
                     onValueChange = { hostname = it },
                     label = { Text(stringResource(R.string.loc_server_hostname)) },
                     placeholder = { Text(stringResource(R.string.loc_hostname_example)) },
+                    isError = saveAttempted && hostnameWrong,
+                    supportingText = if (saveAttempted && hostnameWrong) {
+                        { Text(stringResource(R.string.loc_valid_hostname)) }
+                    } else null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -99,6 +104,10 @@ fun TurnServerSettingsScreen(
                     value = port,
                     onValueChange = { port = it },
                     label = { Text(stringResource(R.string.loc_turn_port)) },
+                    isError = saveAttempted && portWrong,
+                    supportingText = if (saveAttempted && portWrong) {
+                        { Text(stringResource(R.string.loc_turn_port_range)) }
+                    } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -169,10 +178,10 @@ fun TurnServerSettingsScreen(
                                     onClick = {
                                         try {
                                             Natives.deleteTurnServer(0)
-                                            Toast.makeText(context, context.getString(R.string.loc_turn_removed), Toast.LENGTH_SHORT).show()
+                                            Applic.showMessage(R.string.loc_turn_removed)
                                             onNavigateBack()
-                                        } catch (e: Throwable) {
-                                            Toast.makeText(context, context.getString(R.string.loc_error_with_detail, e.message), Toast.LENGTH_SHORT).show()
+                                        } catch (_: Throwable) {
+                                            Applic.showMessage(R.string.loc_action_failed)
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -191,25 +200,19 @@ fun TurnServerSettingsScreen(
                 ) {
                     Button(
                         onClick = {
+                            saveAttempted = true
                             val p = port.toIntOrNull()
-                            if (hostname.isBlank()) {
-                                Toast.makeText(context, context.getString(R.string.loc_valid_hostname), Toast.LENGTH_SHORT).show()
-                                return@Button
-                            }
-                            if (p == null || p !in 1..65535) {
-                                Toast.makeText(context, context.getString(R.string.loc_turn_port_range), Toast.LENGTH_SHORT).show()
-                                return@Button
-                            }
+                            if (hostnameWrong || portWrong || p == null) return@Button
 
                             try {
                                 Natives.setTurnHost(0, hostname.trim())
                                 Natives.setTurnPort(0, p)
                                 Natives.setTurnUser(0, username.trim())
                                 Natives.setTurnPassword(0, password)
-                                Toast.makeText(context, context.getString(R.string.loc_turn_saved), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(R.string.loc_turn_saved)
                                 onNavigateBack()
-                            } catch (e: Throwable) {
-                                Toast.makeText(context, context.getString(R.string.loc_error_saving, e.message), Toast.LENGTH_SHORT).show()
+                            } catch (_: Throwable) {
+                                Applic.showMessage(R.string.loc_error_saving)
                             }
                         },
                         modifier = Modifier.weight(1f),

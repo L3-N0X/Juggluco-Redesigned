@@ -31,7 +31,6 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import static tk.glucodata.Layout.getMargins;
 import static android.view.View.INVISIBLE;
@@ -120,7 +119,7 @@ final Runnable closeonback=()-> {
          stack(LOG_ID, e);
          };
       if(get<=0) {
-              Applic.argToaster(act, "'"+str+act.getString(R.string.invaliddays), Toast.LENGTH_SHORT);
+              Applic.showFieldError(days,"'"+str+act.getString(R.string.invaliddays));
          return;
          }
       act.poponback();   
@@ -224,7 +223,7 @@ static void mkstats(MainActivity act) {
               Natives.analysedays(-1,isChecked);
               final boolean usehistory=Natives.getAnalysehistory();
               if(usehistory!=isChecked) {
-                    Applic.argToaster(act,usehistory?R.string.nostreamvalues:R.string.nohistoryvalues, Toast.LENGTH_SHORT);
+                    Applic.showMessage(usehistory?R.string.nostreamvalues:R.string.nohistoryvalues);
                     dontswitch[0]=true;
                     history.setChecked(usehistory);
                     dontswitch[0]=false;

@@ -10,6 +10,7 @@
 
     <string name="error_nfc_device_not_supported">이 기기에는 NFC가 없어 스캔할 수 없습니다</string>
     <string name="error_nfc_disabled">NFC가 꺼져 있습니다. 기기 설정에서 켤 수 있습니다.</string>
+    <string name="nfc_tag_unsupported">이 NFC 태그는 지원되는 센서가 아닙니다</string>
 
    <string name="kerfstok_missing_title">워치에 Kerfstok이 설치되어 있지 않습니다</string>
     <string name="kerfstok_missing_message">워치에 Kerfstok이 설치되어 있지 않습니다. Garmin Connect IQ 스토어에서 받을 수 있습니다</string>
@@ -162,6 +163,8 @@
  <string name="savefailed">저장 실패</string>
  <string name="notsaved">저장되지 않음</string>
  <string name="failedbyexception">실패(예외)</string>
+    <string name="not_enough_storage">저장 공간이 부족합니다</string>
+    <string name="cant_create_folder">%1$s 폴더를 만들 수 없습니다</string>
  <string name="nodata">데이터 없음</string>
  <string name="addsensorenddate">센서 종료일을 캘린더 앱에 추가</string>
  <string name="enddatesensor">"센서 종료일 "</string>
@@ -314,9 +317,14 @@
  <string name="too_large">" 너무 큽니다"</string>
  <string name="can_t_use_specification">지정한 값을 사용할 수 없습니다</string>
  <string name="turn_on_nearby_devices_permission">주변 기기 권한을 켜십시오</string>
+    <string name="allow_permission">허용</string>
     <string name="enable_bluetooth">Bluetooth 켜기</string>
  <string name="turn_on_location_permission">위치 권한을 켜십시오</string>
  <string name="bluetooth_is_turned_off">Bluetooth가 꺼져 있습니다</string>
+    <string name="bluetooth_le_unavailable">이 기기에서는 블루투스를 사용할 수 없습니다</string>
+    <string name="problem_sensor_not_connecting">센서를 연결할 수 없습니다</string>
+    <string name="problem_channel_title">연결 문제</string>
+    <string name="problem_channel_description">블루투스나 권한이 꺼져 있어 센서를 연결할 수 없을 때 표시되는 무음 알림</string>
  <string name="allsentnoreceive">모든 데이터를 호스트로 보내는 경우 "수신"을 꺼야 합니다.</string>
  <string name="nomirrorport">포트 번호는 미러 포트와 달라야 합니다</string>
  <string name="nohttpport">포트 번호는 HTTP 포트와 달라야 합니다</string>
@@ -487,6 +495,7 @@
 
      <string name="retrieve">서버에서 가져오기</string>
      <string name="wrongcode">잘못된 QR 코드</string>
+    <string name="code_scanner_unavailable">코드 스캐너를 사용할 수 없습니다</string>
      <string name="leave">나갈까요?</string>
      <string name="id0message">ID는 0이 아니어야 합니다</string>
      <string name="emailnotused">이메일/비밀번호 조합은 사용되지 않으며 저장되지 않습니다.</string>

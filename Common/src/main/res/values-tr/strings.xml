@@ -10,6 +10,8 @@
 
     <string name="error_nfc_device_not_supported">Tarama mümkün değil, bu cihazda NFC yok.</string>
     <string name="error_nfc_disabled">NFC devre dışı, cihaz ayarlarından etkinleştirebilirsiniz.</string>
+    <string name="nfc_tag_unsupported">Bu NFC etiketi desteklenen bir sensör değil</string>
+    <string name="code_scanner_unavailable">Kod tarayıcı kullanılamıyor</string>
 
    <string name="kerfstok_missing_title">Kerfstok saate yüklenmiyor.</string>
     <string name="kerfstok_missing_message">Kerfstok saate yüklenmiyor. Garmin Connect IQ mağazasından alabilirsiniz.</string>
@@ -161,6 +163,8 @@
  <string name="savefailed">Kayıt başarısız</string>
  <string name="notsaved">Kaydedilmedi</string>
  <string name="failedbyexception">Özel durum nedeniyle başarısız oldu.</string>
+    <string name="not_enough_storage">Yeterli boş depolama alanı yok</string>
+    <string name="cant_create_folder">%1$s klasörü oluşturulamıyor</string>
  <string name="nodata">Veri Yok</string>
  <string name="addsensorenddate">Takvime sensör bitiş tarihi ekle</string>
  <string name="enddatesensor">"Sensör bitiş tarihi"</string>
@@ -313,9 +317,14 @@
  <string name="too_large">" Çok büyük"</string>
  <string name="can_t_use_specification">Belirtim kullanılamıyor</string>
  <string name="turn_on_nearby_devices_permission">YAKINDAKİ CİHAZLAR iznini açın</string>
+    <string name="allow_permission">İzin ver</string>
     <string name="enable_bluetooth">Bluetooth Etkin</string>
  <string name="turn_on_location_permission">Konum iznini açın</string>
  <string name="bluetooth_is_turned_off">Bluetooth kapatıldı</string>
+    <string name="bluetooth_le_unavailable">Bluetooth bu cihazda kullanılamıyor</string>
+    <string name="problem_sensor_not_connecting">Sensör bağlanamıyor</string>
+    <string name="problem_channel_title">Bağlantı sorunları</string>
+    <string name="problem_channel_description">Bluetooth veya bir izin kapalıyken sensör bağlanamadığında sessiz bildirim</string>
  <string name="allsentnoreceive">Her şey bir ana bilgisayara gönderildiğinde, \"Şuradan al:\" kapatılmalıdır.</string>
  <string name="nomirrorport">Port numarası, klon(yansıtma) portundan farklı olmalıdır.</string>
  <string name="nohttpport">Port numarası, http portundan farklı olmalıdır.</string>

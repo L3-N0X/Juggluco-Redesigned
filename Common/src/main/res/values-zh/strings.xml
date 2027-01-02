@@ -10,6 +10,8 @@
 
     <string name="error_nfc_device_not_supported">无法扫描，此设备上没有 NFC</string>
     <string name="error_nfc_disabled">NFC 已禁用，您可以在设置中启用它。</string>
+    <string name="nfc_tag_unsupported">此 NFC 标签不是受支持的传感器</string>
+    <string name="code_scanner_unavailable">扫码器不可用</string>
 
    <string name="kerfstok_missing_title">手表上未安装 Kerfstok</string>
     <string name="kerfstok_missing_message">手表上未安装 Kerfstok。您可以在 Garmin connectiq 商店中获取它</string>
@@ -162,6 +164,8 @@
  <string name="savefailed">保存失败</string>
  <string name="notsaved">未保存</string>
  <string name="failedbyexception">由异常导致失败</string>
+    <string name="not_enough_storage">可用存储空间不足</string>
+    <string name="cant_create_folder">无法创建文件夹 %1$s</string>
  <string name="nodata">没有数据</string>
  <string name="addsensorenddate">将传感器结束日期添加到日历应用程序</string>
  <string name="enddatesensor">"传感器结束日期 "</string>
@@ -312,9 +316,14 @@
  <string name="too_large">"值太大"</string>
  <string name="can_t_use_specification">无法使用规格</string>
  <string name="turn_on_nearby_devices_permission">打开附近设备权限</string>
+    <string name="allow_permission">允许</string>
     <string name="enable_bluetooth">启用蓝牙</string>
  <string name="turn_on_location_permission">打开位置权限</string>
  <string name="bluetooth_is_turned_off">蓝牙已关闭</string>
+    <string name="bluetooth_le_unavailable">此设备不支持蓝牙</string>
+    <string name="problem_sensor_not_connecting">传感器无法连接</string>
+    <string name="problem_channel_title">连接问题</string>
+    <string name="problem_channel_description">蓝牙或权限关闭导致传感器无法连接时的静音通知</string>
  <string name="allsentnoreceive">当一切都发送给主机时，“接收自”应该关闭。</string>
  <string name="nomirrorport">端口号应与镜像端口不同</string>
  <string name="nohttpport">端口号应与http端口不同</string>

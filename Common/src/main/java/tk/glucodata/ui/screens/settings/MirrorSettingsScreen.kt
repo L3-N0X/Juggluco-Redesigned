@@ -3,7 +3,6 @@ package tk.glucodata.ui.screens.settings
 import android.app.Activity
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -163,12 +162,14 @@ fun MirrorSettingsScreen(
 
     // Listen Port state
     var editListenPort by remember { mutableStateOf(currentListenPort) }
+    var listenPortWrong by remember(editListenPort) { mutableStateOf(false) }
 
     // Connection code import and quick code creation
     val codesSupported = repository.mirrorCodesSupported()
     var showImportDialog by remember { mutableStateOf(false) }
     var showQuickCodeDialog by remember { mutableStateOf(false) }
     var importText by remember { mutableStateOf("") }
+    var importError by remember(importText) { mutableStateOf<Int?>(null) }
     var importWorking by remember { mutableStateOf(false) }
     var pendingOverwrite by remember { mutableStateOf<MirrorImportPreview?>(null) }
     var pendingQuickCode by remember { mutableStateOf<PendingQuickCode?>(null) }
@@ -200,29 +201,19 @@ fun MirrorSettingsScreen(
         scope.launch {
             val result = repository.importMirrorCode(preview)
             importWorking = false
-            showImportDialog = false
             pendingOverwrite = null
             if (result.ok) {
+                showImportDialog = false
                 if (result.needsBluetoothPermission) {
                     (context as? Activity)?.let { Applic.requestBluetoothPermissions(it) }
                 }
                 val warning = result.blocker?.takeIf { it.isNotBlank() }
                     ?: context.getString(R.string.loc_mirror_data_not_all)
                         .takeIf { result.partialData }
-                warning?.let {
-                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
-                }
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.loc_connection_saved),
-                    Toast.LENGTH_SHORT
-                ).show()
+                Applic.showMessage(R.string.loc_connection_saved)
+                Applic.showMessage(warning)
             } else {
-                Toast.makeText(
-                    context,
-                    context.getString(result.error.messageRes),
-                    Toast.LENGTH_SHORT
-                ).show()
+                importError = result.error.messageRes
             }
         }
     }
@@ -236,11 +227,7 @@ fun MirrorSettingsScreen(
         scope.launch {
             val result = repository.createMirrorQuickCode(kind)
             if (!result.ok) {
-                Toast.makeText(
-                    context,
-                    context.getString(result.error.messageRes),
-                    Toast.LENGTH_SHORT
-                ).show()
+                Applic.showMessage(result.error.messageRes)
                 return@launch
             }
             if (result.needsBluetoothPermission) {
@@ -249,15 +236,11 @@ fun MirrorSettingsScreen(
             // The same reason the native side speaks up: a nearby link cannot start
             // until whatever holds it back is out of the way.
             result.blocker?.takeIf { it.isNotBlank() }?.let {
-                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                Applic.showMessage(it)
             }
             val code = result.code
             if (code.isNullOrBlank()) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.loc_mirror_no_code),
-                    Toast.LENGTH_SHORT
-                ).show()
+                Applic.showMessage(R.string.loc_mirror_no_code)
             } else {
                 shownCode = code
             }
@@ -373,13 +356,17 @@ fun MirrorSettingsScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Bottom,
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     OutlinedTextField(
                         value = editListenPort,
                         onValueChange = { editListenPort = it },
                         label = { Text(stringResource(R.string.dialog_tcp_port)) },
+                        isError = listenPortWrong,
+                        supportingText = if (listenPortWrong) {
+                            { Text(portInvalidMsg) }
+                        } else null,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -388,9 +375,9 @@ fun MirrorSettingsScreen(
                         onClick = {
                             val ok = repository.setMirrorReceivePort(editListenPort)
                             if (ok) {
-                                Toast.makeText(context, portSavedMsg.format(editListenPort), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(portSavedMsg.format(editListenPort))
                             } else {
-                                Toast.makeText(context, portInvalidMsg, Toast.LENGTH_SHORT).show()
+                                listenPortWrong = true
                             }
                         },
                         modifier = Modifier.heightIn(min = 56.dp),
@@ -484,9 +471,9 @@ fun MirrorSettingsScreen(
                             try {
                                 Applic.switchSync()
                                 repository.refreshMirrorConnections()
-                                Toast.makeText(context, syncToggledMsg, Toast.LENGTH_SHORT).show()
-                            } catch (e: Throwable) {
-                                Toast.makeText(context, context.getString(R.string.loc_sync_error_with_detail, e.message), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(syncToggledMsg)
+                            } catch (_: Throwable) {
+                                Applic.showMessage(R.string.loc_sync_failed)
                             }
                         },
                         shape = RoundedCornerShape(10.dp)
@@ -501,9 +488,9 @@ fun MirrorSettingsScreen(
                             try {
                                 MessageSender.reinit()
                                 repository.refreshMirrorConnections()
-                                Toast.makeText(context, reinitSuccessMsg, Toast.LENGTH_SHORT).show()
-                            } catch (e: Throwable) {
-                                Toast.makeText(context, context.getString(R.string.loc_reinit_error_with_detail, e.message), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(reinitSuccessMsg)
+                            } catch (_: Throwable) {
+                                Applic.showMessage(R.string.loc_reinit_failed)
                             }
                         },
                         shape = RoundedCornerShape(10.dp)
@@ -568,9 +555,9 @@ fun MirrorSettingsScreen(
                         onClick = {
                             val ok = repository.addLocalReceiverConnection(targetPort, connLabel)
                             if (ok) {
-                                Toast.makeText(context, connAddedMsg, Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(connAddedMsg)
                             } else {
-                                Toast.makeText(context, context.getString(R.string.loc_failed_add_receiver), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(R.string.loc_failed_add_receiver)
                             }
                         },
                         shape = RoundedCornerShape(10.dp)
@@ -586,9 +573,9 @@ fun MirrorSettingsScreen(
                         onClick = {
                             val ok = repository.addLocalSenderConnection(targetPort, connLabel)
                             if (ok) {
-                                Toast.makeText(context, connAddedMsg, Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(connAddedMsg)
                             } else {
-                                Toast.makeText(context, context.getString(R.string.loc_failed_add_sender), Toast.LENGTH_SHORT).show()
+                                Applic.showMessage(R.string.loc_failed_add_sender)
                             }
                         },
                         shape = RoundedCornerShape(10.dp)
@@ -668,6 +655,8 @@ fun MirrorSettingsScreen(
                         value = importText,
                         onValueChange = { importText = it },
                         label = { Text(stringResource(R.string.loc_mirror_import)) },
+                        isError = importError != null,
+                        supportingText = importError?.let { { Text(stringResource(it)) } },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth()
@@ -710,11 +699,7 @@ fun MirrorSettingsScreen(
                             val preview = repository.previewMirrorImport(payload)
                             importWorking = false
                             when {
-                                preview == null -> Toast.makeText(
-                                    context,
-                                    context.getString(R.string.loc_mirror_import_empty),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                preview == null -> importError = R.string.loc_mirror_import_empty
                                 // Only a receiving connection replaces the data the other
                                 // device already holds, so that is the only case to confirm.
                                 preview.overwritesData && preview.draft.receiveFrom ->

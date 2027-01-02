@@ -1,7 +1,6 @@
 package tk.glucodata.ui.screens.settings
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.GarminShortcut
@@ -65,6 +65,8 @@ fun GarminShortcutsScreen(
 
     LaunchedEffect(Unit) { repository.refreshGarminShortcuts() }
     val shortcuts = edited ?: stored
+    // The entry native turned down, until the list changes.
+    var saveError by remember(shortcuts) { mutableStateOf<GarminShortcutError?>(null) }
 
     SettingsDetailScaffold(
         title = stringResource(R.string.loc_garmin_shortcuts_title),
@@ -80,6 +82,7 @@ fun GarminShortcutsScreen(
             shortcuts.forEachIndexed { index, shortcut ->
                 GarminShortcutRow(
                     shortcut = shortcut,
+                    error = saveError?.takeIf { it.index == index }?.let { context.shortcutError(it, shortcuts) },
                     onEdit = { editing = ShortcutEdit(index, shortcut.label, shortcut.value) },
                     onDelete = { edited = shortcuts.filterIndexed { i, _ -> i != index } }
                 )
@@ -97,12 +100,16 @@ fun GarminShortcutsScreen(
                 onClick = {
                     scope.launch {
                         val error = repository.saveGarminShortcuts(shortcuts)
-                        edited = null
-                        Toast.makeText(
-                            context,
-                            context.shortcutSaveMessage(error, shortcuts),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        if (error == null) {
+                            edited = null
+                            Applic.showMessage(R.string.loc_garmin_shortcuts_saved)
+                        } else {
+                            saveError = error
+                            // More entries than the store takes: this one may not be on screen.
+                            if (error.index !in shortcuts.indices) {
+                                Applic.showMessage(context.shortcutError(error, shortcuts))
+                            }
+                        }
                     }
                 }
             )
@@ -141,6 +148,7 @@ private data class ShortcutEdit(val index: Int, val label: String, val value: St
 @Composable
 private fun GarminShortcutRow(
     shortcut: GarminShortcut,
+    error: String?,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -167,6 +175,13 @@ private fun GarminShortcutRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (error != null) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
         }
         IconButton(onClick = onDelete) {
             Icon(
@@ -232,11 +247,10 @@ private fun GarminShortcutDialog(
  * The native store fixes the size of both halves and names the one that did not
  * fit, so the message is the same one the native shortcut screen gave.
  */
-private fun Context.shortcutSaveMessage(
-    error: GarminShortcutError?,
+private fun Context.shortcutError(
+    error: GarminShortcutError,
     shortcuts: List<GarminShortcut>
 ): String = when {
-    error == null -> getString(R.string.loc_garmin_shortcuts_saved)
     error.field == null -> getString(R.string.index_too_large, error.index)
     error.field == GarminShortcutField.LABEL ->
         getString(R.string.label_too_long, shortcuts.getOrNull(error.index)?.label.orEmpty())

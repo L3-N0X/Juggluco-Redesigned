@@ -3,7 +3,6 @@ package tk.glucodata.ui.screens.settings
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.GarminStatus
@@ -63,6 +63,7 @@ fun GarminConfigScreen(
     val scope = rememberCoroutineScope()
     val status by repository.garminStatus.collectAsState()
     var editingAppId by remember { mutableStateOf(false) }
+    var appIdRejected by remember(editingAppId) { mutableStateOf(false) }
     var helpHtml by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { repository.refreshGarminStatus() }
@@ -134,23 +135,17 @@ fun GarminConfigScreen(
     if (editingAppId) {
         GarminAppIdDialog(
             status = status,
+            rejected = appIdRejected,
+            onEdit = { appIdRejected = false },
             onDismiss = { editingAppId = false },
             onSave = { id ->
                 scope.launch {
                     val saved = repository.saveGarminAppId(id)
-                    editingAppId = false
                     if (saved) {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.loc_garmin_app_id_saved),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        editingAppId = false
+                        Applic.showMessage(R.string.loc_garmin_app_id_saved)
                     } else {
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.garmin_id_change_failed),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        appIdRejected = true
                     }
                 }
             }
@@ -177,6 +172,8 @@ fun GarminConfigScreen(
 @Composable
 private fun GarminAppIdDialog(
     status: GarminStatus,
+    rejected: Boolean,
+    onEdit: () -> Unit,
     onDismiss: () -> Unit,
     onSave: (String?) -> Unit
 ) {
@@ -189,10 +186,12 @@ private fun GarminAppIdDialog(
         text = {
             GarminAppIdField(
                 id = id,
-                onIdChange = { id = it },
+                rejected = rejected,
+                onIdChange = { id = it; onEdit() },
                 useDefault = useDefault,
                 onUseDefaultChange = {
                     useDefault = it
+                    onEdit()
                     if (it) id = status.defaultAppId
                 }
             )
@@ -212,6 +211,7 @@ private fun GarminAppIdDialog(
 @Composable
 private fun GarminAppIdField(
     id: String,
+    rejected: Boolean,
     onIdChange: (String) -> Unit,
     useDefault: Boolean,
     onUseDefaultChange: (Boolean) -> Unit
@@ -240,8 +240,10 @@ private fun GarminAppIdField(
             onValueChange = { onIdChange(it.uppercaseHex()) },
             enabled = !useDefault,
             singleLine = true,
-            isError = !useDefault && id.length != GARMIN_APP_ID_LENGTH,
-            supportingText = if (useDefault || id.length == GARMIN_APP_ID_LENGTH) {
+            isError = rejected || (!useDefault && id.length != GARMIN_APP_ID_LENGTH),
+            supportingText = if (rejected) {
+                { Text(stringResource(R.string.garmin_id_change_failed)) }
+            } else if (useDefault || id.length == GARMIN_APP_ID_LENGTH) {
                 null
             } else {
                 { Text(stringResource(R.string.garmin_id_length, id.length)) }

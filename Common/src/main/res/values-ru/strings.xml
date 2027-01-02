@@ -19,6 +19,10 @@
     <string name="backgroundshort">Позади</string>
     <string name="blueormirror">Датчик через Bluetooth должен быть включен или он должен быть настроен как клон</string>
     <string name="bluetooth_is_turned_off">Bluetooth выключен</string>
+    <string name="bluetooth_le_unavailable">Bluetooth недоступен на этом устройстве</string>
+    <string name="problem_sensor_not_connecting">Сенсор не может подключиться</string>
+    <string name="problem_channel_title">Проблемы с подключением</string>
+    <string name="problem_channel_description">Беззвучное уведомление, когда Bluetooth или разрешение отключены и сенсор не может подключиться</string>
     <string name="bluetoothdisabled">Откл. Bluetooth</string>
     <string name="bluetoothenabled">Вкл. Bluetooth</string>
     <string name="both">Обе</string>
@@ -79,10 +83,13 @@
     <string name="error">Ошибка</string>
     <string name="error_nfc_device_not_supported">Сканирование невозможно, на этом устройстве нет функции NFC</string>
     <string name="error_nfc_disabled">NFC отключен, вы можете включить его в настройках устройства.</string>
+    <string name="nfc_tag_unsupported">Эта NFC-метка не является поддерживаемым сенсором</string>
     <string name="exchangedata">Для обмена данными</string>
     <string name="export">Экспорт</string>
     <string name="exporthelp">Сохраняется до последнего значения, отображаемого на экране. Начало - это количество заданных дней назад во времени.</string>
     <string name="failedbyexception">Сбой из-за исключения</string>
+    <string name="not_enough_storage">Недостаточно свободного места в памяти</string>
+    <string name="cant_create_folder">Не удалось создать папку %1$s</string>
     <string name="failure_info">Инфо о сбое</string>
     <string name="finish">Завершить</string>
     <string name="finishsensormessage">Прекратить использовать этот датчик для потоковой передачи?</string>
@@ -288,6 +295,7 @@
     <string name="triednothing">Ничего не проверено</string>
     <string name="turn_on_location_permission">Включить разрешение на определение местоположения</string>
     <string name="turn_on_nearby_devices_permission">Включите разрешение "УСТРОЙСТВА ПО БЛИЗОСТИ“</string>
+    <string name="allow_permission">Разрешить</string>
     <string name="type">"Тип: "</string>
     <string name="unit">"Порция: "</string>
     <string name="unknown">Неизвестный</string>
@@ -469,6 +477,7 @@
     <string name="jugglucoupdate">Возраст показания</string>
     <string name="retrieve">Получить с сервера</string>
     <string name="wrongcode">Неверный QR-код</string>
+    <string name="code_scanner_unavailable">Сканер кодов недоступен</string>
     <string name="leave">Выйти?</string>
     <string name="id0message">ID должен отличаться от 0</string>
     <string name="emailnotused">Комбинация email и пароля не используется и не будет сохранена.</string>

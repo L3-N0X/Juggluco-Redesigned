@@ -35,7 +35,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 
@@ -124,9 +123,9 @@ void saveall(View v) {
             int ret;
             if((ret=Natives.setShortcut(i,(String)el.get(0),(String)el.get(1)))!=-1) {
                 if(ret==-5)
-                    Applic.argToaster(v.getContext(), v.getContext().getString(R.string.index_too_large, i), Toast.LENGTH_SHORT);
+                    Applic.showMessage(v.getContext().getString(R.string.index_too_large, i));
                 else
-                    Applic.argToaster(v.getContext(), v.getContext().getString(R.string.label_too_long, (String)el.get(ret)), Toast.LENGTH_SHORT);
+                    Applic.showMessage(v.getContext().getString(R.string.label_too_long, (String)el.get(ret)));
                 return;
                 }
             }

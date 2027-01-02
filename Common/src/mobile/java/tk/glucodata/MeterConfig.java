@@ -38,7 +38,6 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
-import android.widget.Toast;
 
 import java.text.DateFormat;
 import java.util.Calendar;
@@ -143,7 +142,7 @@ static void config(MainActivity context, int meterIndex, View parent, BluetoothD
    MainActivity.setonback(closeall);
    ok.setOnClickListener(v -> {
       if(bloodposptr[0]>=(labels.size()-1)) {
-         Applic.argToaster(context,context.getString(R.string.specifyblood), Toast.LENGTH_LONG);
+         Applic.showMessage(R.string.specifyblood);
          return;
          }
       MainActivity.doonback();
@@ -157,7 +156,7 @@ static void config(MainActivity context, int meterIndex, View parent, BluetoothD
    cancel.setOnClickListener(v -> {
            MainActivity.doonback();
            Natives.GlucoseMeterSetActive(meterIndex,false); //TODO: only when new meter? Remove altogether?
-           Applic.argToaster(context,context.getString(R.string.glucose_meter_not_used), Toast.LENGTH_LONG);
+           Applic.showMessage(R.string.glucose_meter_not_used);
            if(adapter!=null)
                adapter.notifyDataSetChanged();
            BluetoothGlucoseMeter.restartDevices();

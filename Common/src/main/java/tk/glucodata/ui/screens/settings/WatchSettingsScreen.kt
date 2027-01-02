@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens.settings
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +37,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +53,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import tk.glucodata.Applic
 import tk.glucodata.BleMirror
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveButtonRow
@@ -62,6 +64,8 @@ import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.WearWatchDevice
 import tk.glucodata.ui.screens.ScreenLayout
+
+private const val WATCH_SCAN_SHOWN_MS = 3_000L
 
 @Composable
 fun WatchSettingsScreen(
@@ -76,6 +80,14 @@ fun WatchSettingsScreen(
     val watchConfig by repository.watchConfig.collectAsState()
     val wearDevices by repository.wearDevices.collectAsState()
     val wearDiagnosticInfo by repository.wearDiagnosticInfo.collectAsState()
+    var scanning by remember { mutableStateOf(false) }
+    // Found watches show up in the list below by themselves; there is no event for "nothing found".
+    LaunchedEffect(scanning) {
+        if (scanning) {
+            delay(WATCH_SCAN_SHOWN_MS)
+            scanning = false
+        }
+    }
 
     SettingsDetailScaffold(
         title = stringResource(R.string.settings_group_watch_title),
@@ -91,22 +103,17 @@ fun WatchSettingsScreen(
                 checked = watchConfig.wearOsEnabled,
                 onCheckedChange = { enabled ->
                     repository.setWearOsEnabled(context, enabled)
-                    Toast.makeText(
-                        context,
-                        context.getString(if (enabled) R.string.loc_wear_service_enabled else R.string.loc_wear_service_disabled),
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
             )
 
             if (watchConfig.wearOsEnabled) {
                 SettingsActionRow(
                     title = stringResource(R.string.settings_search_watches),
-                    subtitle = stringResource(R.string.loc_wear_scan_desc),
+                    subtitle = stringResource(if (scanning) R.string.loc_scanning_watches else R.string.loc_wear_scan_desc),
                     icon = Icons.Default.Refresh,
                     onClick = {
                         repository.scanForWatches()
-                        Toast.makeText(context, context.getString(R.string.loc_scanning_watches), Toast.LENGTH_SHORT).show()
+                        scanning = true
                     }
                 )
             }
@@ -137,15 +144,15 @@ fun WatchSettingsScreen(
                         },
                         onInitWatch = {
                             repository.initWatchApp(device.id, device.isGalaxy)
-                            Toast.makeText(context, context.getString(R.string.loc_init_watch_app), Toast.LENGTH_SHORT).show()
+                            Applic.showMessage(R.string.loc_init_watch_app)
                         },
                         onSync = {
                             repository.syncWatch(device.id)
-                            Toast.makeText(context, context.getString(R.string.loc_trigger_watch_sync), Toast.LENGTH_SHORT).show()
+                            Applic.showMessage(R.string.loc_trigger_watch_sync)
                         },
                         onResetDefaults = {
                             repository.resetWatchDefaults(device.id, device.isGalaxy, context)
-                            Toast.makeText(context, context.getString(R.string.loc_reset_watch_defaults), Toast.LENGTH_SHORT).show()
+                            Applic.showMessage(R.string.loc_reset_watch_defaults)
                         }
                     )
                 }

@@ -3,7 +3,6 @@ package tk.glucodata.ui.screens
 import android.content.Intent
 import android.graphics.Paint
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
@@ -76,6 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import tk.glucodata.Applic
+import tk.glucodata.Log
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveButtonRow
@@ -150,7 +150,8 @@ fun StatsScreen(
             }
             context.startActivity(intent)
         } catch (e: Throwable) {
-            Toast.makeText(context, context.getString(R.string.report_error, e.message), Toast.LENGTH_SHORT).show()
+            Log.stack("StatsScreen", "report", e)
+            Applic.showMessage(R.string.report_error)
         }
     }
 

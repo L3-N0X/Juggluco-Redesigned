@@ -1082,7 +1082,6 @@ else {
                     if(gatt.sensorgen!=0x50) {
                         final String message="ERROR: divorcebutton on sensorgen="+gatt.sensorgen;
                         Log.i(LOG_ID,message);
-                        Applic.Toaster(message);
                         }
                     Confirm.ask(act,gatt.SerialNumber,act.getString(R.string.divorcemessage),()-> {
                         var aid=(AidexXGattCallback)gatt;
@@ -1103,7 +1102,6 @@ else {
                 if(gatt.sensorgen!=0x50) {
                     final String message="ERROR: clear on sensorgen="+gatt.sensorgen;
                     Log.i(LOG_ID,message);
-                    Applic.Toaster(message);
                     }
                 Confirm.ask(act,gatt.SerialNumber,act.getString(R.string.clearmessage),()-> {
                     var aid=(AidexXGattCallback)gatt;
@@ -1123,20 +1121,18 @@ else {
                     if(gatt.sensorgen!=0x10) {
                         final String message="ERROR: resetbutton on sensorgen="+gatt.sensorgen;
                         Log.i(LOG_ID,message);
-                        Applic.Toaster(message);
                         return;
                         }
                      final int subtype=Natives.getSiSubtype(gatt.dataptr);
                      if(subtype!=3) {
                         final String message="ERROR: resetbutton on "+subtype;
                         Log.i(LOG_ID,message);
-                        Applic.Toaster(message);
                         return;
                         }
                     Log.i(LOG_ID,"resetbutton");
                     Natives.setResetSibionics2(gatt.dataptr,true);
     //                Log.showbytes("Reset Bytes",Natives.getSIResetBytes());
-                    Applic.Toaster(act.getString(R.string.resetted_suffix));
+                    Applic.showMessage(R.string.resetted_suffix);
                     }
                 });
             });

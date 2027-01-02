@@ -38,7 +38,6 @@ import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import tk.glucodata.settings.Settings;
 
@@ -165,7 +164,7 @@ static private void subEnableControls(View view,boolean enable){
 			    context.startActivityForResult(openInChooser, request);
 			    }
 		    catch(Throwable th) {
-			Applic.argToaster(context, R.string.no_ringtone_picker_found, Toast.LENGTH_LONG);
+			Applic.showMessage(R.string.no_ringtone_picker_found);
 		    	}
 		});
 		Button help=getbutton(context,R.string.helpname);
@@ -226,7 +225,7 @@ static private void subEnableControls(View view,boolean enable){
 				Notify.playring(ringtone,dur,sound.isChecked(),hasflash&&flashview.isChecked(),vibration.isChecked(),isWearable||Build.VERSION.SDK_INT < Build.VERSION_CODES.M||disturb.isChecked(),kind);
 				} catch(Throwable e) {
 				Log.stack(LOG_ID,"play",e);
-					Applic.argToaster(context, context.getString(R.string.can_t_play)+str+ context.getString(R.string.seconds), Toast.LENGTH_SHORT);
+					Applic.showFieldError(duredit,context.getString(R.string.can_t_play)+str+ context.getString(R.string.seconds));
 				
 				}
 			});
@@ -353,11 +352,11 @@ View[] durviews;
 			if(str!=null) {
 				int durs=Integer.parseInt(str);
 				if(durs<0) {
-					Applic.argToaster(context, context.getString(R.string.duration_can_t_be_negative)+durs, Toast.LENGTH_SHORT);
+					Applic.showFieldError(duredit,context.getString(R.string.duration_can_t_be_negative)+durs);
 					return;
 					}
 				if(durs>65535) {
-					Applic.argToaster(context, durs+context.getString(R.string.too_large_maximum_65535), Toast.LENGTH_SHORT);
+					Applic.showFieldError(duredit,durs+context.getString(R.string.too_large_maximum_65535));
 					return;
 					}
 				Natives.writealarmduration(kind,durs);
@@ -367,11 +366,11 @@ View[] durviews;
 				if (str != null) {
 					short wa = Short.parseShort(str);
                     if(wa<0) {
-					    Applic.argToaster(context, context.getString(R.string.delay_can_t_be_negative)+wa, Toast.LENGTH_SHORT);
+					    Applic.showFieldError(waitedit,context.getString(R.string.delay_can_t_be_negative)+wa);
                         return;
                         }
                     if(wa>4095) {
-                        Applic.argToaster(context, wa+context.getString(R.string.too_large_maximum_4095), Toast.LENGTH_SHORT);
+                        Applic.showFieldError(waitedit,wa+context.getString(R.string.too_large_maximum_4095));
                         return;
                         }
 					tk.glucodata.SuperGattCallback.writealarmsuspension(kind, wa);
@@ -381,13 +380,13 @@ View[] durviews;
 			if(def.isChecked())
 				uri="";
 			  if(!Natives.writering(kind,uri,sound.isChecked(),hasflash&&flashview.isChecked(),vibration.isChecked())) {
-				Applic.argToaster(context, uri+context.getString(R.string.too_large), Toast.LENGTH_SHORT);
+				Applic.showMessage(uri+context.getString(R.string.too_large));
 				return;
 			  	}
 			//   Notify.setring(kind);
 			} catch(Throwable e) {
 				Log.stack(LOG_ID,"save",e);
-				Applic.argToaster(context, context.getString(R.string.can_t_use_specification), Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.can_t_use_specification);
 				return;
 				};
 

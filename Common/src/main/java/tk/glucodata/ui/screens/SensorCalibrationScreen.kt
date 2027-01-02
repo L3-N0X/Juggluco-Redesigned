@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.GlucoseUnit
@@ -80,15 +80,13 @@ fun SensorCalibrationScreen(
         if (raw <= 0f) return
         val mgdl = if (unit == GlucoseUnit.MMOL_L) GlucoseUnit.MMOL_L.toMgDl(raw) else raw
         if (repository.addCalibrationReference(mgdl, context.getString(R.string.calibration_reference_input))) {
-            Toast.makeText(
-                context,
+            Applic.showMessage(
                 context.getString(
                     R.string.sensor_calibration_reference_saved,
                     unit.format(mgdl),
                     context.getString(unit.labelRes)
-                ),
-                Toast.LENGTH_SHORT
-            ).show()
+                )
+            )
             bloodGlucoseText = ""
             if (!displayConfig.calibrationEnabled) {
                 repository.setCalibrationEnabled(true)
@@ -96,7 +94,7 @@ fun SensorCalibrationScreen(
             }
             onNavigateBack()
         } else {
-            Toast.makeText(context, R.string.savefailed, Toast.LENGTH_SHORT).show()
+            Applic.showMessage(R.string.savefailed)
         }
     }
 

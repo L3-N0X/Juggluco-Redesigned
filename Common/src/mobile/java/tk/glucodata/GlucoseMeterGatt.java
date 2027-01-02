@@ -598,10 +598,7 @@ private void setCareSenseTime(BluetoothGatt bluetoothGatt) {
 
             if(doLog) {Log.i(LOG_ID,meterIndex+" after connectGatt ="+mBluetoothGatt);};
             } catch (SecurityException se) {
-                var mess = se.getMessage();
-                mess = mess == null ? "" : mess;
-                String uit = ((Build.VERSION.SDK_INT > 30) ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)  : mess) ;
-                Applic.Toaster(uit);
+                if(!Applic.canBluetooth()) Applic.showBluetoothPermissionProblem();
 
                 Log.stack(LOG_ID, meterIndex +" "+ "connectGatt", se);
             } catch (Throwable e) {
@@ -619,10 +616,7 @@ private void setCareSenseTime(BluetoothGatt bluetoothGatt) {
                 tmpgatt.disconnect();
                 tmpgatt.close();
             } catch (Throwable se) {
-                var mess = se.getMessage();
-                mess = mess == null ? "" : mess;
-                String uit = ((Build.VERSION.SDK_INT > 30) ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)  : mess) ;
-                Applic.Toaster(uit);
+                if(!Applic.canBluetooth()) Applic.showBluetoothPermissionProblem();
                 Log.stack(LOG_ID, meterIndex +" "+ "BluetoothGatt.close()", se);
             }
         finally {    

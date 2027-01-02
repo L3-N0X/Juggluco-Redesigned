@@ -27,7 +27,6 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.widget.Toast;
 
 import com.garmin.android.connectiq.ConnectIQ;
 import com.garmin.android.connectiq.ConnectIQ.IQApplicationEventListener;
@@ -1483,10 +1482,8 @@ private void applicationOpened(GarminPeer gp,IQOpenApplicationStatus status) {
            gp.applicationBootstrapPending=false;
            ++gp.applicationBootstrapGeneration;
            if (status == IQOpenApplicationStatus.APP_IS_ALREADY_RUNNING) {
-                Applic.argToaster(getApplication(), Applic.getContext().getString(R.string.app_is_already_running), Toast.LENGTH_SHORT);
                 mAppIsOpen = true;
             } else {
-                Applic.argToaster(getApplication(), Applic.getContext().getString(R.string.open_app), Toast.LENGTH_SHORT);
                 mAppIsOpen = false;
             }
            // Bootstrap this peer independently.  START's reply marks it ready
@@ -2178,13 +2175,15 @@ public final static Application getApplication() {
    return Applic.app;
     }
 
-static private void senderror(int type) {
-   errorm("Senderror "+type);
+private void senderror(long peerId,int type) {
+   errorm(peerId,"Senderror "+type);
    }
 
-static private void errorm(String mess) {
+/** Happens in the background: the Garmin screen shows it until the watch answers properly again. */
+private void errorm(long peerId,String mess) {
     Log.e(LOG_ID,mess);
-    Applic.Toaster(mess);
+    final GarminPeer gp=garminPeers.get(peerId);
+    if(gp!=null) gp.lastError="Invalid message format";
     }
 static final int sendchunk = 50;
 private int[] sendgoal = {0,0};
@@ -2416,7 +2415,7 @@ void onPeerMessage(long peerId,IQDevice device,IQApp sourceApp,List<Object> mess
       if(kind==GOTSTOPALARM || kind==COLORBLACK) continue;
       if(kind==STOPALARM) { Notify.stopalarmnotsend(false); continue; }
       if(kind==STRING && li.size()>1) { infostr=String.valueOf(li.get(1)); continue; }
-      if(kind==SENDERROR && li.size()>1 && li.get(1) instanceof Integer) { senderror((Integer)li.get(1)); continue; }
+      if(kind==SENDERROR && li.size()>1 && li.get(1) instanceof Integer) { senderror(peerId,(Integer)li.get(1)); continue; }
 
       if(!isNumbersPeer(peerId)) {
          if(doLog) Log.i(LOG_ID,"ignore number/config message from glucose-only peer "+(gp==null?peerId:gp.name)+": "+li);
@@ -2516,7 +2515,7 @@ void onPeerMessage(long peerId,IQDevice device,IQApp sourceApp,List<Object> mess
                   log("NUMS "+base+" "+size+" "+end);
                   List<Object> gegs=(List<Object>)li.get(4);
                   if(size!=gegs.size()) {
-                     errorm("input said "+size+" got "+gegs.size());
+                     errorm(peerId,"input said "+size+" got "+gegs.size());
                      break;
                      }
                   int datiter=end-gegs.size(),start=datiter;
@@ -2529,7 +2528,7 @@ void onPeerMessage(long peerId,IQDevice device,IQApp sourceApp,List<Object> mess
             } break;
 
          default:
-            errorm("Don't know messages of size="+li.size());
+            errorm(peerId,"Don't know messages of size="+li.size());
             break;
          }
       }

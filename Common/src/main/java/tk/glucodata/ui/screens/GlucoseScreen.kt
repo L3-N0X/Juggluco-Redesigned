@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens
 
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,10 +54,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.alerts.AlertStore
 import tk.glucodata.ui.components.CurrentGlucoseHeroCard
 import tk.glucodata.ui.components.GlucoseStatsCard
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.components.shortDisplayName
 import tk.glucodata.ui.data.GlucoseRepository
@@ -489,6 +490,7 @@ fun GlucoseScreen(
                 onDismissRequest = { showLayersSheet = false },
                 sheetState = layersSheetState
             ) {
+                MessageBar()
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -600,16 +602,15 @@ fun GlucoseScreen(
                                     cal.get(Calendar.MONTH) + 1,
                                     cal.get(Calendar.DAY_OF_MONTH)
                                 )
-                                val dateFmt = SimpleDateFormat(
-                                    android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "yMMMd"),
-                                    Locale.getDefault()
-                                )
-                                val msg = if (clamped) {
-                                    context.getString(R.string.date_navigated_clamped, dateFmt.format(Date(targetMillis)))
-                                } else {
-                                    context.getString(R.string.date_navigated, dateFmt.format(Date(targetMillis)))
+                                if (clamped) {
+                                    val dateFmt = SimpleDateFormat(
+                                        android.text.format.DateFormat.getBestDateTimePattern(Locale.getDefault(), "yMMMd"),
+                                        Locale.getDefault()
+                                    )
+                                    Applic.showMessage(
+                                        context.getString(R.string.date_navigated_clamped, dateFmt.format(Date(targetMillis)))
+                                    )
                                 }
-                                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                             }
                         }
                     ) {

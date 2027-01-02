@@ -49,7 +49,6 @@ import android.view.ViewGroup;
 
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import java.io.File;
 
@@ -84,11 +83,11 @@ static private int getport(MainActivity context,EditText view,String which) {
         }
     catch(Throwable e) {
         Log.stack(LOG_ID,"parseInt "+which, e);
-        Applic.argToaster(context,portstr+context.getString(R.string.invalidport),Toast.LENGTH_LONG);
+        Applic.showFieldError(view,portstr+context.getString(R.string.invalidport));
         return -1;
         }
     if(portnum<Natives.WEBSERVER_MIN_PORT||portnum>Natives.WEBSERVER_MAX_PORT) {
-        Applic.argToaster(context,R.string.portrange,Toast.LENGTH_LONG);
+        Applic.showFieldError(view,context.getString(R.string.portrange));
         return -1;
         }
     return portnum;
@@ -102,11 +101,11 @@ static private int getinterval(MainActivity context,EditText view) {
         }
     catch(Throwable e) {
         Log.stack(LOG_ID,"parseInt interval", e);
-        Applic.argToaster(context,context.getString(R.string.invalid_value, intervalstr),Toast.LENGTH_LONG);
+        Applic.showFieldError(view,context.getString(R.string.invalid_value, intervalstr));
         return -1;
         }
     if(intervalnum<1||intervalnum>Natives.WEBSERVER_MAX_INTERVAL) {
-        Applic.argToaster(context,context.getString(R.string.loc_interval_range,Natives.WEBSERVER_MAX_INTERVAL),Toast.LENGTH_LONG);
+        Applic.showFieldError(view,context.getString(R.string.loc_interval_range,Natives.WEBSERVER_MAX_INTERVAL));
         return -1;
         }
     return intervalnum;
@@ -114,30 +113,32 @@ static private int getinterval(MainActivity context,EditText view) {
 
 //Turn a rejected native configuration into a message, the secret itself is never
 //part of any message.
-static private void showconfigerror(MainActivity context,int status) {
+static private void showconfigerror(MainActivity context,int status,EditText httpport,EditText sslport,EditText interval,EditText secret) {
     switch(status) {
         case Natives.WEBSERVERCONFIG_HTTPPORT:
+            Applic.showFieldError(httpport,context.getString(R.string.portrange));
+            break;
         case Natives.WEBSERVERCONFIG_SSLPORT:
-            Applic.argToaster(context,R.string.portrange,Toast.LENGTH_LONG);
+            Applic.showFieldError(sslport,context.getString(R.string.portrange));
             break;
         case Natives.WEBSERVERCONFIG_IDENTICAL:
-            Applic.argToaster(context,R.string.nohttpport,Toast.LENGTH_LONG);
+            Applic.showFieldError(httpport,context.getString(R.string.nohttpport));
             break;
         case Natives.WEBSERVERCONFIG_INTERVAL:
-            Applic.argToaster(context,context.getString(R.string.loc_interval_range,Natives.WEBSERVER_MAX_INTERVAL),Toast.LENGTH_LONG);
+            Applic.showFieldError(interval,context.getString(R.string.loc_interval_range,Natives.WEBSERVER_MAX_INTERVAL));
             break;
         case Natives.WEBSERVERCONFIG_SECRETLONG:
-            Applic.argToaster(context,context.getString(R.string.toolongsecret)+Natives.WEBSERVER_MAX_APISECRET,Toast.LENGTH_LONG);
+            Applic.showFieldError(secret,context.getString(R.string.toolongsecret)+Natives.WEBSERVER_MAX_APISECRET);
             break;
         case Natives.WEBSERVERCONFIG_SECRETTYPE:
-            Applic.argToaster(context,R.string.loc_secret_charset,Toast.LENGTH_LONG);
+            Applic.showFieldError(secret,context.getString(R.string.loc_secret_charset));
             break;
         case Natives.WEBSERVERCONFIG_MIRRORPORT:
-            Applic.argToaster(context,R.string.nomirrorport,Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.nomirrorport);
             break;
         default:
             Log.e(LOG_ID,"setWebServerConfig status "+status);
-            Applic.argToaster(context,context.getString(R.string.invalid_value,Integer.toString(status)),Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.savefailed);
             break;
         }
     }
@@ -188,7 +189,7 @@ public static void show(MainActivity context,View parent) {
 		v -> {
 		 var newkey=editkey.getText().toString();
 		 if(newkey.length()>Natives.WEBSERVER_MAX_APISECRET) {
-			Applic.argToaster(context,context.getString(R.string.toolongsecret)+Natives.WEBSERVER_MAX_APISECRET, Toast.LENGTH_LONG);
+			Applic.showFieldError(editkey,context.getString(R.string.toolongsecret)+Natives.WEBSERVER_MAX_APISECRET);
 			return;
 		 	}
 		 final int portnum=getport(context,portview,"SSL");
@@ -198,7 +199,7 @@ public static void show(MainActivity context,View parent) {
 		 if(httpportnum<0)
 			return;
 		 if(portnum==httpportnum) {
-			Applic.argToaster(context,R.string.nohttpport,Toast.LENGTH_LONG);
+			Applic.showFieldError(httpportview,context.getString(R.string.nohttpport));
 			return;
 			}
 		 final int intervalnum=getinterval(context,intervalview);
@@ -208,15 +209,15 @@ public static void show(MainActivity context,View parent) {
 		 //One native call validates everything and only stores when it is all acceptable.
 		 final int status=Natives.setWebServerConfig(httpportnum,portnum,intervalnum,newkey);
 		 if(status!=Natives.WEBSERVERCONFIG_OK) {
-			showconfigerror(context,status);
+			showconfigerror(context,status,httpportview,portview,intervalview,editkey);
 			return;
 			}
 		 if(!newkey.equals(oldkey[0])) {
 			oldkey[0]=newkey;
-			Applic.argToaster(context,context.getString(R.string.newsecret), Toast.LENGTH_LONG);
+			Applic.showMessage(R.string.newsecret);
 			}
 		 if(portnum!=oldport) {
-			Applic.argToaster(context,context.getString(R.string.newport)+portnum, Toast.LENGTH_LONG);
+			Applic.showMessage(context.getString(R.string.newport)+portnum);
 			if(Natives.getuseSSL())
 				Natives.setuseSSL(true);
 			}
@@ -229,9 +230,9 @@ public static void show(MainActivity context,View parent) {
 		 final boolean warnhttpport=httpportchanged&&httpportnum!=defaulthttpport;
 		tk.glucodata.help.hidekeyboard(context);
 		if(warnhttpport)
-			Applic.argToaster(context,R.string.httpportxdripwarning,Toast.LENGTH_LONG);
+			Applic.showMessage(R.string.httpportxdripwarning);
 		else
-			Applic.argToaster(context, R.string.saved,Toast.LENGTH_SHORT);
+			Applic.showMessage(R.string.saved);
 		});
 	var chain=getbutton(context,R.string.fullchain);
 	chain.setOnClickListener(
@@ -282,7 +283,7 @@ public static void show(MainActivity context,View parent) {
 				enabled[0]=false;
 				sslbox.setChecked(!isChecked);
 				enabled[0]=true;
-				Applic.argToaster(context, res, Toast.LENGTH_LONG);
+				Applic.showMessage(context.getString(R.string.loc_https_start_failed,res));
 				}
 			else {
 				if(isChecked)

@@ -1,6 +1,5 @@
 package tk.glucodata;
 
-import static tk.glucodata.Applic.Toaster;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.useZXing;
 import static tk.glucodata.Log.doLog;
@@ -54,11 +53,8 @@ class ZXing {
                    IntentResult intentResult = IntentIntegrator.parseActivityResult(resultCode, data);
                    if(intentResult != null) {
                       final var scan=intentResult.getContents();
-                      if (scan== null) 
-                        Toaster( act.getString(R.string.cancelled));
-                       else {
+                      if(scan!=null) {
                             Log.i(LOG_ID,"Scan: "+scan);
-                            Toaster(scan);
                             connectSensor(scan,act,type,sensorptr);
                             return;
                          }

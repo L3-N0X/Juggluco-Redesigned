@@ -27,12 +27,6 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
@@ -66,8 +60,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.components.LogEntryEditor
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.components.icon
 import tk.glucodata.ui.components.shortDisplayName
@@ -102,8 +98,6 @@ fun LogbookScreen(
     val unit by repository.unit.collectAsState()
     val displayConfig by repository.displayConfig.collectAsState()
     val labels by repository.labelConfig.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val undoLabel = stringResource(R.string.action_undo)
 
     var selectedTypeFilter by remember { mutableStateOf<LogType?>(null) }
@@ -184,55 +178,81 @@ fun LogbookScreen(
         BackHandler(onBack = onClose)
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .then(if (onClose != null) Modifier.statusBarsPadding().navigationBarsPadding() else Modifier)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            // Header
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = if (onClose != null) 4.dp else ScreenLayout.Gutter, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (onClose != null) {
-                    IconButton(onClick = onClose) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.loc_action_back)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (onClose != null) 4.dp else ScreenLayout.Gutter, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (onClose != null) {
+                        IconButton(onClick = onClose) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.loc_action_back)
+                            )
+                        }
+                    }
+                    Text(
+                        text = stringResource(R.string.tab_logbook),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // 1. Time Interval Selector Pills (Customizable time intervals)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = ScreenLayout.Gutter, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LogbookTimeFilter.entries.forEach { filter ->
+                        val isSelected = customDays == null && filter == selectedTimeFilter
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                customDays = null
+                                selectedTimeFilter = filter
+                            },
+                            label = { Text(stringResource(filter.labelRes), fontSize = 12.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         )
                     }
-                }
-                Text(
-                    text = stringResource(R.string.tab_logbook),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
 
-            // 1. Time Interval Selector Pills (Customizable time intervals)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = ScreenLayout.Gutter, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LogbookTimeFilter.entries.forEach { filter ->
-                    val isSelected = customDays == null && filter == selectedTimeFilter
+                    // Custom interval chip
                     FilterChip(
-                        selected = isSelected,
-                        onClick = {
-                            customDays = null
-                            selectedTimeFilter = filter
+                        selected = customDays != null,
+                        onClick = { showCustomRangeDialog = true },
+                        label = {
+                            Text(
+                                text = if (customDays != null) {
+                                    pluralStringResource(R.plurals.day_count, customDays!!, customDays!!)
+                                } else {
+                                    stringResource(R.string.timerange_custom)
+                                },
+                                fontWeight = if (customDays != null) FontWeight.Bold else FontWeight.Normal,
+                                fontSize = 12.sp
+                            )
                         },
-                        label = { Text(stringResource(filter.labelRes), fontSize = 12.sp) },
+                        leadingIcon = {
+                            Icon(imageVector = Icons.Default.Tune, contentDescription = stringResource(R.string.custom_range), modifier = Modifier.size(14.dp))
+                        },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -240,195 +260,165 @@ fun LogbookScreen(
                     )
                 }
 
-                // Custom interval chip
-                FilterChip(
-                    selected = customDays != null,
-                    onClick = { showCustomRangeDialog = true },
-                    label = {
-                        Text(
-                            text = if (customDays != null) {
-                                pluralStringResource(R.plurals.day_count, customDays!!, customDays!!)
-                            } else {
-                                stringResource(R.string.timerange_custom)
-                            },
-                            fontWeight = if (customDays != null) FontWeight.Bold else FontWeight.Normal,
-                            fontSize = 12.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(imageVector = Icons.Default.Tune, contentDescription = stringResource(R.string.custom_range), modifier = Modifier.size(14.dp))
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                )
-            }
-
-            // 2. Summary KPI Row for selected time window (hidden when empty)
-            if (timeFilteredLogs.isNotEmpty()) {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = ScreenLayout.Gutter, vertical = 6.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = ScreenLayout.cardContainerColor)
-                ) {
-                    Column(modifier = Modifier.padding(ScreenLayout.CardPadding)) {
-                        Text(
-                            text = totalsTitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        SpreadRow(modifier = Modifier.fillMaxWidth()) {
-                            DailyTotalPill(
-                                label = labels.shortDisplayName(LogType.RAPID_INSULIN),
-                                value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBolus)),
-                                color = logbookColors.bolus.primary
-                            )
-                            DailyTotalPill(
-                                label = labels.shortDisplayName(LogType.BASAL_INSULIN),
-                                value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBasal)),
-                                color = logbookColors.basal.primary
-                            )
-                            DailyTotalPill(
-                                label = labels.shortDisplayName(LogType.CARBS),
-                                value = stringResource(R.string.log_value_carbs, windowCarbs.toInt().toString()),
-                                color = logbookColors.carbs.primary
-                            )
-                            DailyTotalPill(
-                                label = labels.shortDisplayName(LogType.BLOOD_GLUCOSE),
-                                value = windowChecks.toString(),
-                                color = logbookColors.bloodGlucose.primary
-                            )
-                        }
-                    }
-                }
-            }
-
-            // 3. Filter Chips Header (Category filter: Bolus, Basal, Carbs, BG)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = ScreenLayout.Gutter, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
-                    selected = selectedTypeFilter == null,
-                    onClick = { selectedTypeFilter = null },
-                    label = { Text(stringResource(R.string.log_all), fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = selectedTypeFilter == LogType.RAPID_INSULIN,
-                    onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.RAPID_INSULIN) null else LogType.RAPID_INSULIN },
-                    label = { Text(labels.shortDisplayName(LogType.RAPID_INSULIN), fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = selectedTypeFilter == LogType.BASAL_INSULIN,
-                    onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.BASAL_INSULIN) null else LogType.BASAL_INSULIN },
-                    label = { Text(labels.shortDisplayName(LogType.BASAL_INSULIN), fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = selectedTypeFilter == LogType.CARBS,
-                    onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.CARBS) null else LogType.CARBS },
-                    label = { Text(labels.shortDisplayName(LogType.CARBS), fontSize = 12.sp) }
-                )
-                FilterChip(
-                    selected = selectedTypeFilter == LogType.BLOOD_GLUCOSE,
-                    onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.BLOOD_GLUCOSE) null else LogType.BLOOD_GLUCOSE },
-                    label = { Text(labels.shortDisplayName(LogType.BLOOD_GLUCOSE, R.string.log_short_bg), fontSize = 12.sp) }
-                )
-                // Custom labels only get a filter once there is something to filter.
-                if (hasCustomEntries || selectedTypeFilter == LogType.CUSTOM) {
-                    FilterChip(
-                        selected = selectedTypeFilter == LogType.CUSTOM,
-                        onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.CUSTOM) null else LogType.CUSTOM },
-                        label = { Text(stringResource(R.string.log_type_custom), fontSize = 12.sp) }
-                    )
-                }
-            }
-
-            if (finalFilteredLogs.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(32.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                // 2. Summary KPI Row for selected time window (hidden when empty)
+                if (timeFilteredLogs.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = ScreenLayout.Gutter, vertical = 6.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(containerColor = ScreenLayout.cardContainerColor)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(20.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            modifier = Modifier.size(56.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(28.dp)
+                        Column(modifier = Modifier.padding(ScreenLayout.CardPadding)) {
+                            Text(
+                                text = totalsTitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            SpreadRow(modifier = Modifier.fillMaxWidth()) {
+                                DailyTotalPill(
+                                    label = labels.shortDisplayName(LogType.RAPID_INSULIN),
+                                    value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBolus)),
+                                    color = logbookColors.bolus.primary
+                                )
+                                DailyTotalPill(
+                                    label = labels.shortDisplayName(LogType.BASAL_INSULIN),
+                                    value = stringResource(R.string.log_value_insulin, String.format(Locale.getDefault(), "%.1f", windowBasal)),
+                                    color = logbookColors.basal.primary
+                                )
+                                DailyTotalPill(
+                                    label = labels.shortDisplayName(LogType.CARBS),
+                                    value = stringResource(R.string.log_value_carbs, windowCarbs.toInt().toString()),
+                                    color = logbookColors.carbs.primary
+                                )
+                                DailyTotalPill(
+                                    label = labels.shortDisplayName(LogType.BLOOD_GLUCOSE),
+                                    value = windowChecks.toString(),
+                                    color = logbookColors.bloodGlucose.primary
                                 )
                             }
                         }
-                        Text(
-                            text = stringResource(R.string.logbook_no_records_range).let {
-                                if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it."
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    }
+                }
+
+                // 3. Filter Chips Header (Category filter: Bolus, Basal, Carbs, BG)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = ScreenLayout.Gutter, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = selectedTypeFilter == null,
+                        onClick = { selectedTypeFilter = null },
+                        label = { Text(stringResource(R.string.log_all), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTypeFilter == LogType.RAPID_INSULIN,
+                        onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.RAPID_INSULIN) null else LogType.RAPID_INSULIN },
+                        label = { Text(labels.shortDisplayName(LogType.RAPID_INSULIN), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTypeFilter == LogType.BASAL_INSULIN,
+                        onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.BASAL_INSULIN) null else LogType.BASAL_INSULIN },
+                        label = { Text(labels.shortDisplayName(LogType.BASAL_INSULIN), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTypeFilter == LogType.CARBS,
+                        onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.CARBS) null else LogType.CARBS },
+                        label = { Text(labels.shortDisplayName(LogType.CARBS), fontSize = 12.sp) }
+                    )
+                    FilterChip(
+                        selected = selectedTypeFilter == LogType.BLOOD_GLUCOSE,
+                        onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.BLOOD_GLUCOSE) null else LogType.BLOOD_GLUCOSE },
+                        label = { Text(labels.shortDisplayName(LogType.BLOOD_GLUCOSE, R.string.log_short_bg), fontSize = 12.sp) }
+                    )
+                    // Custom labels only get a filter once there is something to filter.
+                    if (hasCustomEntries || selectedTypeFilter == LogType.CUSTOM) {
+                        FilterChip(
+                            selected = selectedTypeFilter == LogType.CUSTOM,
+                            onClick = { selectedTypeFilter = if (selectedTypeFilter == LogType.CUSTOM) null else LogType.CUSTOM },
+                            label = { Text(stringResource(R.string.log_type_custom), fontSize = 12.sp) }
                         )
                     }
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                        start = ScreenLayout.Gutter,
-                        end = ScreenLayout.Gutter,
-                        top = 6.dp,
-                        bottom = ScreenLayout.BottomPadding
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(0.dp)
-                ) {
-                    itemsIndexed(finalFilteredLogs, key = { index, item -> "${item.id}_${item.timestamp}_$index" }) { index, item ->
-                        if (index > 0) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                if (finalFilteredLogs.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.size(56.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = stringResource(R.string.logbook_no_records_range).let {
+                                    if (it.endsWith(".") || it.endsWith("!") || it.endsWith("?")) it else "$it."
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
                         }
-                        LogItemCard(
-                            record = item,
-                            unit = unit,
-                            minimalistUnits = displayConfig.minimalistUnits,
-                            onClick = if (item.nativeSource != null) ({ editingEntry = item }) else null
-                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            start = ScreenLayout.Gutter,
+                            end = ScreenLayout.Gutter,
+                            top = 6.dp,
+                            bottom = ScreenLayout.BottomPadding
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        itemsIndexed(finalFilteredLogs, key = { index, item -> "${item.id}_${item.timestamp}_$index" }) { index, item ->
+                            if (index > 0) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            }
+                            LogItemCard(
+                                record = item,
+                                unit = unit,
+                                minimalistUnits = displayConfig.minimalistUnits,
+                                onClick = if (item.nativeSource != null) ({ editingEntry = item }) else null
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 84.dp)
-        )
-
-        FloatingActionButton(
-            onClick = onOpenAddEntry,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 24.dp)
-        ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.logbook_add_description))
+            FloatingActionButton(
+                onClick = onOpenAddEntry,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 24.dp)
+            ) {
+                Icon(imageVector = Icons.Default.Add, contentDescription = stringResource(R.string.logbook_add_description))
+            }
         }
+        MessageBar()
     }
 
     if (showCustomRangeDialog) {
@@ -447,17 +437,7 @@ fun LogbookScreen(
             repository = repository,
             entry = entry,
             onDismiss = { editingEntry = null },
-            onFeedbackWithUndo = { message, undo ->
-                scope.launch {
-                    snackbarHostState.currentSnackbarData?.dismiss()
-                    val result = snackbarHostState.showSnackbar(
-                        message = message,
-                        actionLabel = undoLabel,
-                        duration = SnackbarDuration.Short
-                    )
-                    if (result == SnackbarResult.ActionPerformed) undo()
-                }
-            }
+            onFeedbackWithUndo = { message, undo -> Applic.showMessage(message, undoLabel, undo) }
         )
     }
 }

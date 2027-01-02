@@ -10,6 +10,8 @@
 
     <string name="error_nfc_device_not_supported">Skanowanie niemożliwe, na tym urządzeniu brak NFC</string>
     <string name="error_nfc_disabled">NFC wyłączone, można je włączyć w ustawieniach.</string>
+    <string name="nfc_tag_unsupported">Ten tag NFC nie jest obsługiwanym sensorem</string>
+    <string name="code_scanner_unavailable">Skaner kodów jest niedostępny</string>
 
    <string name="kerfstok_missing_title">Kerfstok nie jest zainstalowany na zegarku</string>
     <string name="kerfstok_missing_message">Kerfstok nie jest zainstalowany na zegarku. Można go pobrać ze sklepu Garmin Connect IQ</string>
@@ -162,6 +164,8 @@
  <string name="savefailed">Zapisanie nie powiodło się</string>
  <string name="notsaved">Nie zapisano</string>
  <string name="failedbyexception">Błąd w drodze wyjątku</string>
+    <string name="not_enough_storage">Za mało wolnego miejsca w pamięci</string>
+    <string name="cant_create_folder">Nie można utworzyć folderu %1$s</string>
  <string name="nodata">Brak danych</string>
  <string name="addsensorenddate">Dodaj termin zakończenia działania sensora do kalendarza</string>
  <string name="enddatesensor">"Koniec działania sensora "</string>
@@ -314,9 +318,14 @@
  <string name="too_large">" za duży"</string>
  <string name="can_t_use_specification">Nie można użyć specyfikacji</string>
  <string name="turn_on_nearby_devices_permission">Włącz uprawnienie SKANOWANIE URZĄDZEŃ W POBLIŻU</string>
+    <string name="allow_permission">Zezwól</string>
     <string name="enable_bluetooth">Włącz Bluetooth</string>
  <string name="turn_on_location_permission">Włącz uprawnienia lokalizacji</string>
  <string name="bluetooth_is_turned_off">Bluetooth jest wyłączony</string>
+    <string name="bluetooth_le_unavailable">Bluetooth jest niedostępny na tym urządzeniu</string>
+    <string name="problem_sensor_not_connecting">Sensor nie może się połączyć</string>
+    <string name="problem_channel_title">Problemy z połączeniem</string>
+    <string name="problem_channel_description">Ciche powiadomienie, gdy brakuje Bluetooth lub uprawnienia i sensor nie może się połączyć</string>
  <string name="allsentnoreceive">Gdy wszystko jest wysyłane do hosta, opcja \"Odbieraj\" powinna być wyłączona.</string>
  <string name="nomirrorport">Numer portu powinien różnić się od numeru portu klona</string>
  <string name="nohttpport">Numer portu powinien różnić się od portu http</string>
