@@ -77,7 +77,7 @@
     <string name="email">E-Mail:</string>
     <string name="emailaddresstoolong">E-Mail-Адрес слишком длинный</string>
     <string name="emailaddresstooshort">E-Mail-Адрес слишком короткий</string>
-    <string name="enable_bluetooth">Bluetooth активен</string>
+    <string name="enable_bluetooth">Включить Bluetooth</string>
     <string name="enddatesensor">"Дата окончания срока датчика "</string>
     <string name="endstime">" заканчивается во время"</string>
     <string name="error">Ошибка</string>

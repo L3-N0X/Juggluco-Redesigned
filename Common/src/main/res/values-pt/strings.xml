@@ -35,6 +35,8 @@
 <string name="nobluetooth">Sem bluetooth</string>
 <string name="bluetoothenabled">Bluetooth ativado</string>
 <string name="bluetoothdisabled">Bluetooth desativado</string>
+<string name="enable_bluetooth">Ativar o Bluetooth</string>
+<string name="bluetooth_is_turned_off">O Bluetooth está desativado</string>
 <string name="amountsname">Valores</string>
 <string name="mealsname">Refeições</string>
 <string name="closename">Fechar</string>

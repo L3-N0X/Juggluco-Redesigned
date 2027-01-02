@@ -45,8 +45,8 @@ object MessageDisplay {
 
             override fun onActivityResumed(activity: Activity) {
                 hosts[activity]?.setResumed(true)
-                // From here on the app itself shows what is wrong.
-                clearProblem()
+                // From here on the app itself shows what is wrong. An alert that opens by itself does not.
+                if (activity is MainActivity) clearProblem()
             }
 
             override fun onActivityPaused(activity: Activity) {

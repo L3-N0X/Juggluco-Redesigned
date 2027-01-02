@@ -318,7 +318,7 @@
  <string name="can_t_use_specification">Belirtim kullanılamıyor</string>
  <string name="turn_on_nearby_devices_permission">YAKINDAKİ CİHAZLAR iznini açın</string>
     <string name="allow_permission">İzin ver</string>
-    <string name="enable_bluetooth">Bluetooth Etkin</string>
+    <string name="enable_bluetooth">Bluetooth\'u aç</string>
  <string name="turn_on_location_permission">Konum iznini açın</string>
  <string name="bluetooth_is_turned_off">Bluetooth kapatıldı</string>
     <string name="bluetooth_le_unavailable">Bluetooth bu cihazda kullanılamıyor</string>

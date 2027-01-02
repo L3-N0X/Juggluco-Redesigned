@@ -132,7 +132,7 @@ private static boolean keepLink(SuperGattCallback cb) {
 private boolean connectToAllActiveDevices(long delayMillis) {
     if(doLog) {Log.i(LOG_ID, "connectToAllActiveDevices("+delayMillis+")");};
     if(!bluetoothIsEnabled()) {
-        Applic.showProblem(R.string.enable_bluetooth);
+        Applic.showProblem(R.string.bluetooth_is_turned_off);
         return false;
         }
     boolean scan=false;
@@ -815,7 +815,7 @@ private boolean checkandconnectNoScan(SuperGattCallback  cb,long delay) {
 private boolean connectDevices(long delayMillis) {
     Log.i(LOG_ID,"connectDevices "+delayMillis);
     if(!bluetoothIsEnabled()) {
-        Applic.showProblem(R.string.enable_bluetooth);
+        Applic.showProblem(R.string.bluetooth_is_turned_off);
         return false;
         }
     boolean scan=false;
@@ -1137,7 +1137,11 @@ private void addBluetoothStateReceiver() {
                     cb.close();
                     }
                  scanStarts.clear();
-                if(keepBluetooth) mBluetoothAdapter.enable();
+                if(keepBluetooth)
+                    mBluetoothAdapter.enable();
+                // The next attempt to connect may be a loss of signal alarm away.
+                else if(!isWearable&&!gattcallbacks.isEmpty()&&!allSensorsPaused())
+                    Applic.showProblem(R.string.bluetooth_is_turned_off);
                 } 
             else if (intExtra == BluetoothAdapter.STATE_ON) {
                 {if(doLog) {Log.v(LOG_ID,"BLUETOOTH switched ON");};};
