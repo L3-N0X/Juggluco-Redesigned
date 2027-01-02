@@ -1,4 +1,4 @@
-package tk.glucodata.ui.components
+package tk.glucodata.ui
 
 import android.app.Activity
 import android.graphics.Color
@@ -6,9 +6,14 @@ import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
@@ -22,15 +27,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Lets a swipe to the right send the whole app to the background, drawn like going back a screen
  * but with the watch face behind it.
  *
- * Only needed up to Android 13. Later versions do this themselves once the activity has
- * `enableOnBackInvokedCallback`. The theme's `windowSwipeToDismiss` is no way out for the older
- * ones: it finishes the activity instead of keeping it for the next look.
+ * Up to Android 15 the app does this itself, as the navigation does for the other screens. The box
+ * excludes its area from system gestures, so a swipe is never handled twice. The theme's
+ * `windowSwipeToDismiss` is no way out: it finishes the activity instead of keeping it for the
+ * next look. From Android 16 on the system does it (`bool/system_back_swipe`).
  */
 @Composable
 fun SwipeToLeave(enabled: Boolean, content: @Composable () -> Unit) {
     val activity = LocalActivity.current
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE || activity == null) {
-        content()
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA || activity == null) {
+        // Takes sideways drags the system leaves alone, or they would end as a tap on what is below.
+        Box(
+            Modifier.draggable(rememberDraggableState {}, Orientation.Horizontal, enabled = enabled),
+            propagateMinConstraints = true
+        ) { content() }
         return
     }
     val state = rememberSwipeToDismissBoxState()

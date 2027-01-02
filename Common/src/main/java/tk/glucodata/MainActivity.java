@@ -428,11 +428,11 @@ private boolean isLightTheme=false;
 
 
 /*
- * From Android 14 on the back swipe of a watch belongs to the system. It only draws its animation
+ * From Android 16 on the back swipe of a watch belongs to the system. It only draws its animation
  * to the watch face while the app has no callback of its own, so there the callback is enabled
  * only as long as there is something in the app to go back to.
  */
-private static final boolean systemBackSwipe = Build.VERSION.SDK_INT >= 34 && "wear".equals(BuildConfig.FLAVOR_wearos);
+private static final boolean systemBackSwipe = Build.VERSION.SDK_INT >= 36 && "wear".equals(BuildConfig.FLAVOR_wearos);
 private OnBackPressedCallback backCallback = null;
 
 private static void updateBackCallback() {

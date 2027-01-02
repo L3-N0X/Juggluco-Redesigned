@@ -100,7 +100,8 @@
 
 ## Leaving the Watch App
 - **The swipe on the home screen leaves, and the activity stays:** every way out ends in `moveTaskToBack`, never in `finish()`, so coming back is immediate.
-- **Android 14+:** the system draws the swipe. `enableOnBackInvokedCallback` is set on the watch's `MainActivity` only (the theme's `windowSwipeToDismiss=false` would switch the gesture off), and `MainActivity`'s back callback is enabled only while `backrun` holds something, because any enabled callback replaces the system's animation. Up to Android 13 `SwipeToLeave` does the same in Compose.
+- **Up to Android 15 the app handles it:** `SwipeToLeave` wraps everything and is active on the home screen only, the nav host handles the other screens. Don't count on the system there: a watch on Android 14 never sent the gesture although the activity had opted in.
+- **From Android 16 the system draws it**, the same limit the nav host uses. `bool/system_back_swipe` (`values-v36`) opts in the watch's `MainActivity` only, and `MainActivity`'s back callback is enabled only while `backrun` holds something, because any enabled callback replaces the system's animation.
 - **Android 16 takes sub screen swipes from the app too**, so anything on the watch that is dragged sideways needs `Modifier.systemGestureExclusion` next to its `pointerInput` (graph, dial).
 
 ---
