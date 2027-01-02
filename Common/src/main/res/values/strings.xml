@@ -1263,7 +1263,6 @@
     <string name="sensor_activation_second_scan_title">Scan sensor again</string>
     <string name="sensor_activation_verifying_title">Confirming sensor</string>
     <string name="sensor_activation_failed_title">Sensor not activated</string>
-    <string name="sensor_activation_cancelled_title">Sensor scan cancelled</string>
     <string name="sensor_activation_waiting_desc">Hold the back of your phone over the selected sensor.</string>
     <string name="sensor_activation_reading_desc">Reading the sensor and checking its activation status…</string>
     <string name="sensor_activation_activating_desc">The sensor accepted the activation request. Keep it in place while setup finishes…</string>
@@ -1272,8 +1271,6 @@
     <string name="sensor_activation_failed_desc">The sensor could not be activated.</string>
     <string name="sensor_activation_failed_retry_desc">Check that the correct sensor is selected and in range, then try again.</string>
     <string name="sensor_activation_failed_code">The sensor could not be activated (code %1$d). Hold the phone to it and try again.</string>
-    <string name="sensor_activation_cancelled_desc">The scan was cancelled before the sensor was activated.</string>
-    <string name="sensor_activation_cancelled_retry_desc">You can start another scan with the same sensor model.</string>
     <string name="sensor_activation_retry">Try again</string>
     <string name="sensor_end_session_title">End Sensor Session?</string>
     <string name="sensor_end_session_confirm">Are you sure you want to end %1$s (Serial: %2$s)?\n\nFreeStyle Libre and CGM sensors cannot be restarted once permanently ended.</string>

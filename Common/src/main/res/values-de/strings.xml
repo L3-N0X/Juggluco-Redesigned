@@ -1889,9 +1889,6 @@
     <string name="sensor_activation_reading_desc">Sensor wird ausgelesen und sein Aktivierungsstatus geprüft…</string>
     <string name="sensor_activation_verifying_title">Sensor wird bestätigt</string>
     <string name="sensor_activation_verifying_desc">Es wird geprüft, ob der Sensor registriert und für die Aufwärmphase bereit ist…</string>
-    <string name="sensor_activation_cancelled_title">Sensor-Scan abgebrochen</string>
-    <string name="sensor_activation_cancelled_desc">Der Scan wurde abgebrochen, bevor der Sensor aktiviert wurde.</string>
-    <string name="sensor_activation_cancelled_retry_desc">Du kannst mit demselben Sensor-Modell einen neuen Scan starten.</string>
     <string name="sensor_activation_failed_title">Sensor nicht aktiviert</string>
     <string name="sensor_activation_failed_desc">Der Sensor konnte nicht aktiviert werden.</string>
     <string name="sensor_activation_failed_retry_desc">Prüfe, ob der richtige Sensor ausgewählt und in Reichweite ist, und versuche es dann erneut.</string>

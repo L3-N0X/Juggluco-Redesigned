@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -99,7 +98,6 @@ fun NfcActivationOverlay(
                 val icon = when (activationState) {
                     is SensorActivationState.Success -> Icons.Default.CheckCircle
                     is SensorActivationState.Failure -> Icons.Default.ErrorOutline
-                    SensorActivationState.Cancelled -> Icons.Default.Sensors
                     else -> Icons.Default.Nfc
                 }
                 val iconContainer = when (activationState) {
@@ -135,7 +133,6 @@ fun NfcActivationOverlay(
                         SensorActivationState.Verifying -> stringResource(R.string.sensor_activation_verifying_title)
                         is SensorActivationState.Success -> stringResource(R.string.sensor_started_success)
                         is SensorActivationState.Failure -> stringResource(R.string.sensor_activation_failed_title)
-                        SensorActivationState.Cancelled -> stringResource(R.string.sensor_activation_cancelled_title)
                     },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
@@ -218,14 +215,6 @@ fun NfcActivationOverlay(
                     is SensorActivationState.Failure -> {
                         Text(
                             text = activationState.reason ?: stringResource(R.string.sensor_activation_failed_retry_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    SensorActivationState.Cancelled -> {
-                        Text(
-                            text = stringResource(R.string.sensor_activation_cancelled_retry_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
