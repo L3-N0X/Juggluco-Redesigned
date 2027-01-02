@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- The app handles the back swipe itself up to Android 15: some watches never send it, not even after opting in. -->
-    <bool name="system_back_swipe">false</bool>
-</resources>
