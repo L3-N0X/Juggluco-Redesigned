@@ -51,6 +51,20 @@
 
 ---
 
+## Messages to the User
+- **No toasts on the phone.** Pick by what the message is about:
+  - *Result of an action:* `Applic.showMessage(...)`, from Java or Kotlin and from any thread. Give it an action (undo, try again) where there is one.
+  - *Wrong input:* at the field, `isError` + `supportingText` in Compose, `Applic.showFieldError(field, text)` in the classic screens. A dialog with wrong input stays open.
+  - *Progress and instructions:* text in the screen or dialog. *Needs a decision:* a dialog.
+  - *Happened in the background:* the affected screen shows the state for as long as it lasts (`BluetoothProblem` on the Sensors screen). If the user has to act, `Applic.showProblem(...)` also posts a silent notification while the app is in the background.
+  - *Nothing useful to say* ("cancelled", a switch that visibly moved): no message.
+- **Messages take up room, they never float:** `MessageBar` (`ui/components/`) sits in the layout between the content and the buttons below it. Every window of its own needs one (`SettingsDetailScaffold` and `FullScreenDialog` have it). The classic screens and the scanner cannot make room, so `ClassicMessageHost` (`mobile/`) finds a place without anything to tap or draws the content smaller. Never add a `SnackbarHost`.
+- **One queue for the process** (`messages/MessageQueue`): only time in front of the user counts as shown, so a message survives a rebuilt activity. What nobody saw within two minutes is dropped instead of replayed.
+- **The watch still uses toasts:** `tk.glucodata.MessageDisplay` exists per flavour (`mobile/`, `wear/`, symlinked into `small/`).
+- **Always translated, never raw:** no hardcoded English, no exception text, never what was typed into a password field. Details belong in the log.
+
+---
+
 ## Technical Stack & Architecture
 - **UI Framework:** Jetpack Compose with Material 3 (`androidx.compose.material3`).
 - **Target Modules:** Android Mobile & Wear OS. Code shared across platforms resides primarily in `Common/src/main/java/tk/glucodata/ui/`.
