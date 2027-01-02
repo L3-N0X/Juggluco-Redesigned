@@ -50,7 +50,6 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.Calendar;
 import java.util.Locale;
@@ -1222,7 +1221,7 @@ void search(boolean forward) {
            activity.setonback(this::searchaway);
            }
            else
-        Applic.argToaster(getContext(), getContext().getString(R.string.notfound), Toast.LENGTH_SHORT);
+        Applic.showMessage(R.string.notfound);
         //((MainActivity)getContext()).curve.requestRender();
 }
 

@@ -214,7 +214,7 @@ public final class GarminLibre3 {
         try {
             final String[] sensors = Natives.activeSensors();
             if (sensors == null || sensors.length == 0) {
-                if (reportError) Applic.Toaster(R.string.garmin_libre3_no_active_sensor);
+                if (reportError) Applic.showMessage(R.string.garmin_libre3_no_active_sensor);
                 return null;
             }
 
@@ -223,18 +223,18 @@ public final class GarminLibre3 {
                 final ProvisionableSensor sensor = savedProvisioning(serial);
                 if (sensor == null) continue;
                 if (found != null && !found.serial.equals(sensor.serial)) {
-                    if (reportError) Applic.Toaster(R.string.garmin_libre3_multiple_sensors);
+                    if (reportError) Applic.showMessage(R.string.garmin_libre3_multiple_sensors);
                     return null;
                 }
                 found = sensor;
             }
 
             if (found == null && reportError)
-                Applic.Toaster(R.string.garmin_libre3_not_authorized);
+                Applic.showMessage(R.string.garmin_libre3_not_authorized);
             return found;
         } catch (Throwable th) {
             Log.stack(LOG_ID, "Finding active Libre 3 sensor", th);
-            if (reportError) Applic.Toaster(R.string.garmin_libre3_find_failed);
+            if (reportError) Applic.showMessage(R.string.garmin_libre3_find_failed);
             return null;
         }
     }
@@ -451,31 +451,31 @@ public final class GarminLibre3 {
 
     private static boolean switchSensor(final String serial, final String address, final byte[] secret180) {
         if (activeTransfer != null) {
-            Applic.Toaster(str(R.string.garmin_already_sending));
+            Applic.showMessage(str(R.string.garmin_already_sending));
             return false;
         }
         if (secret180 == null || secret180.length != 180 || address == null) {
-            Applic.Toaster(str(R.string.garmin_auth_unavailable));
+            Applic.showMessage(str(R.string.garmin_auth_unavailable));
             return false;
         }
         if (serial == null) {
-            Applic.Toaster(str(R.string.garmin_identity_unavailable));
+            Applic.showMessage(str(R.string.garmin_identity_unavailable));
             Log.e(LOG_ID,"No sensor serial for Garmin handoff address="+address);
             return false;
         }
         if (!isActiveLibre3Sensor(serial)) {
-            Applic.Toaster(R.string.garmin_libre3_no_active_sensor);
+            Applic.showMessage(R.string.garmin_libre3_no_active_sensor);
             return false;
         }
 
         final AllData all = Applic.app == null ? null : Applic.app.numdata;
         if (all == null) {
-            Applic.Toaster(str(R.string.garmin_comm_unavailable));
+            Applic.showMessage(str(R.string.garmin_comm_unavailable));
             return false;
         }
         final long peerId = all.getLibre3DirectPeerId();
         if (peerId == Long.MIN_VALUE) {
-            Applic.Toaster(str(R.string.garmin_select_direct_first));
+            Applic.showMessage(str(R.string.garmin_select_direct_first));
             return false;
         }
         Log.i(LOG_ID, "handoff start peer=" + peerId + " address=" + address);
@@ -485,7 +485,7 @@ public final class GarminLibre3 {
             message = GarminLibre3Provisioning.makeMessage(address, secret180);
         } catch (Throwable th) {
             Log.stack(LOG_ID, "Making Libre 3 Garmin provisioning data", th);
-            Applic.Toaster(str(R.string.garmin_provisioning_failed));
+            Applic.showMessage(str(R.string.garmin_provisioning_failed));
             return false;
         }
 
@@ -564,16 +564,17 @@ public final class GarminLibre3 {
         void succeed() {
             if (done) return;
             done = true;
-            Applic.Toaster(str(R.string.garmin_transferred));
+            Applic.showMessage(str(R.string.garmin_transferred));
             finished(this);
         }
 
+        /** The text is for the log; what went wrong exactly is nothing the user can act on. */
         void fail(String text, Throwable th) {
             if (done) return;
             done = true;
             if (th != null) Log.stack(LOG_ID, text, th);
             else Log.e(LOG_ID, text);
-            Applic.Toaster(text);
+            Applic.showMessage(R.string.garmin_libre3_send_failed);
             finished(this);
         }
     }

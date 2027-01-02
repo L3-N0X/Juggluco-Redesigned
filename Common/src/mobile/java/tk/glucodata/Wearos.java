@@ -40,7 +40,6 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
@@ -196,7 +195,7 @@ static public void show(MainActivity context,View parent) {
     Help.setOnClickListener(v-> help.helplight(R.string.wearosinfo,context));
    var nodeslistin=getnodeslist();
    if(nodeslistin==null||nodeslistin.size()==0) {
-       Applic.argToaster(context, R.string.nowatchesfound , Toast.LENGTH_LONG);
+       Applic.showMessage(R.string.nowatchesfound);
        if(nodeslistin==null) {
           nodeslistin=new ArrayList<>();
           }

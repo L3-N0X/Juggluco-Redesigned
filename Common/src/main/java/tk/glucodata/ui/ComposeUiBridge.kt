@@ -1,10 +1,10 @@
 package tk.glucodata.ui
 
 import android.content.pm.ActivityInfo
-import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import tk.glucodata.Applic
+import tk.glucodata.Log
 import tk.glucodata.MainActivity
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
@@ -42,15 +42,15 @@ object ComposeUiBridge {
                 repository = repo,
                 onTriggerNfcScan = {
                     try {
-                        val started = activity.setnfc()
-                        if (started) {
-                            Applic.argToaster(activity, activity.getString(R.string.nfc_ready_instruction), Toast.LENGTH_SHORT)
-                        } else {
-                            repo.reportSensorActivationFailure()
+                        // The activation overlay shows what to do, or why it does not work.
+                        val problem = activity.nfcProblem()
+                        when {
+                            problem != 0 -> repo.reportSensorActivationFailure(activity.getString(problem))
+                            !activity.setnfc() -> repo.reportSensorActivationFailure()
                         }
                     } catch (e: Throwable) {
-                        repo.reportSensorActivationFailure(e.message)
-                        Applic.argToaster(activity, activity.getString(R.string.nfc_unavailable_error, e.message), Toast.LENGTH_SHORT)
+                        Log.stack("ComposeUiBridge", "onTriggerNfcScan", e)
+                        repo.reportSensorActivationFailure()
                     }
                 },
                 onTriggerQrScan = {
@@ -59,7 +59,7 @@ object ComposeUiBridge {
                         val scanMethod = photoScan.getMethod("scan", MainActivity::class.java, Int::class.javaPrimitiveType)
                         scanMethod.invoke(null, activity, MainActivity.REQUEST_BARCODE)
                     } catch (e: Throwable) {
-                        Applic.argToaster(activity, activity.getString(R.string.sensor_pairing_compose_nfc_only), Toast.LENGTH_SHORT)
+                        Applic.showMessage(R.string.sensor_pairing_compose_nfc_only)
                     }
                 },
                 onOpenLegacyView = {
@@ -102,7 +102,6 @@ object ComposeUiBridge {
             activity.setContentView(c)
             activity.applyScreenOrientation(activity.resources.configuration)
             c.requestRender()
-            Applic.argToaster(activity, activity.getString(R.string.switched_to_legacy_view), Toast.LENGTH_SHORT)
             MainActivity.setonback {
                 switchToComposeUi(activity)
             }

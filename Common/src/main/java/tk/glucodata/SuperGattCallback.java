@@ -669,10 +669,7 @@ public void searchforDeviceAddress() {
                 tmpgatt.disconnect();
                 tmpgatt.close();
             } catch (Throwable se) {
-                var mess = se.getMessage();
-                mess = mess == null ? "" : mess;
-                String uit = ((Build.VERSION.SDK_INT > 30) ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)  : mess) ;
-                Applic.Toaster(uit);
+                if(!Applic.canBluetooth()) Applic.showBluetoothPermissionProblem();
                 Log.stack(LOG_ID, SerialNumber +" "+ "BluetoothGatt.close()", se);
             }
         }
@@ -740,10 +737,7 @@ public void searchforDeviceAddress() {
                     connectTime= System.currentTimeMillis();
                     }
                 } catch (SecurityException se) {
-                    var mess = se.getMessage();
-                    mess = mess == null ? "" : mess;
-                    String uit = ((Build.VERSION.SDK_INT > 30) ? Applic.getContext().getString(R.string.turn_on_nearby_devices_permission)  : mess) ;
-                    Applic.Toaster(uit);
+                    if(!Applic.canBluetooth()) Applic.showBluetoothPermissionProblem();
 
                     Log.stack(LOG_ID, SerialNumber +" "+ "connectGatt", se);
                 } catch (Throwable e) {

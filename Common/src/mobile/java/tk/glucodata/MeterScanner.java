@@ -110,7 +110,7 @@ class MeterScanner  {
             } catch(Throwable e) {
                 Log.stack(LOG_ID,    "getCallback",e);
                 if(!Applic.canBluetooth())
-                    Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+                    Applic.showBluetoothPermissionProblem();
                 return null;
             }
             }
@@ -152,7 +152,7 @@ class MeterScanner  {
         } catch (Throwable e) {
             Log.stack(LOG_ID, "checkdevice", e);
             if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan())
-                Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+                Applic.showBluetoothPermissionProblem();
             return true;
         }
     }
@@ -274,7 +274,7 @@ public boolean scanStarter()  {
                  } 
              catch (Throwable e) {
                 Log.stack(LOG_ID, e);
-                if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan()) Applic.Toaster(R.string.turn_on_nearby_devices_permission);
+                if (Build.VERSION.SDK_INT > 30 && !Applic.mayscan()) Applic.showBluetoothPermissionProblem();
                 return false;
                 }
            return true;

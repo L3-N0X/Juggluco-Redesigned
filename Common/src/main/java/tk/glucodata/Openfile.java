@@ -168,15 +168,12 @@ static	boolean	reinstall=false;
 				}
 			}
 
-			Applic.Toaster(mess);
+			Applic.showMessage(mess);
 			{if(doLog) {Log.i(LOG_ID,mess);};};
 			return;
 	    } catch (Exception e) {
 			Log.stack(LOG_ID,uri!=null?uri.toString():"",e);
-			mess=e.getMessage();
-			if(mess==null)
-					mess="Exception";
-			Applic.Toaster(mess);
+			Applic.showMessage(R.string.failedbyexception);
 	    }
     	}
     void openlib(Activity context) {

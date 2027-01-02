@@ -62,20 +62,12 @@ object WearComposeUiBridge {
                 onTriggerNfcScan = {
                     try {
                         activity.setnfc()
-                        Applic.argToaster(
-                            activity,
-                            activity.getString(R.string.nfc_ready_instruction),
-                            Toast.LENGTH_SHORT
-                        )
+                        Applic.showMessage(R.string.nfc_ready_instruction)
                     } catch (e: Throwable) {
-                        Applic.argToaster(
-                            activity,
-                            activity.getString(
+                        Applic.showMessage(activity.getString(
                                 R.string.nfc_unavailable_error,
                                 e.message ?: activity.getString(R.string.failed)
-                            ),
-                            Toast.LENGTH_SHORT
-                        )
+                            ))
                     }
                 },
                 onSyncPhone = {

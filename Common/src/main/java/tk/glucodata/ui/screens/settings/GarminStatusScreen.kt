@@ -1,7 +1,6 @@
 package tk.glucodata.ui.screens.settings
 
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +47,7 @@ import androidx.annotation.StringRes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveSegmentedRow
 import tk.glucodata.ui.data.GlucoseRepository
@@ -211,17 +211,13 @@ fun GarminStatusScreen(
                             scope.launch {
                                 val result = repository.requestGarminLibre3Direct(watch.id, direct)
                                 if (result != GarminLibre3Result.APPLIED) {
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(
-                                            if (result == GarminLibre3Result.NO_SENSOR) {
-                                                R.string.garmin_libre3_no_active_sensor
-                                            } else {
-                                                R.string.garmin_select_device
-                                            }
-                                        ),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    Applic.showMessage(
+                                        if (result == GarminLibre3Result.NO_SENSOR) {
+                                            R.string.garmin_libre3_no_active_sensor
+                                        } else {
+                                            R.string.garmin_select_device
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -504,6 +500,7 @@ private fun GarminDetails(watch: GarminWatchState) {
         val text = when (error) {
             "No Kerfstok START acknowledgement" -> stringResource(R.string.garmin_no_start_ack)
             "No glucose acknowledgement" -> stringResource(R.string.garmin_no_glucose_ack)
+            "Invalid message format" -> stringResource(R.string.garmin_invalid_format)
             // Everything else is a diagnostic the transport wrote itself.
             else -> error
         }

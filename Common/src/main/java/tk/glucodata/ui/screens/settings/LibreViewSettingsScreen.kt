@@ -1,7 +1,6 @@
 package tk.glucodata.ui.screens.settings
 
 import android.text.format.DateFormat
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,6 +66,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import tk.glucodata.Applic
 import tk.glucodata.LibreViewStatus
 import tk.glucodata.Natives
 import tk.glucodata.R
@@ -115,6 +115,11 @@ fun LibreViewSettingsScreen(
     var showAccountIdConfirm by rememberSaveable { mutableStateOf(false) }
 
     val manualAccountId = manualAccountIdOverride ?: config.manualAccountId
+    // What the last save turned down; stands at its field until something is changed.
+    var saveError by remember(email, password, manualAccountIdText, manualAccountId) { mutableStateOf(LibreSaveError.NONE) }
+    val emailWrong = saveError == LibreSaveError.EMAIL_TOO_SHORT || saveError == LibreSaveError.EMAIL_TOO_LONG
+    val passwordWrong = saveError == LibreSaveError.PASSWORD_TOO_SHORT || saveError == LibreSaveError.PASSWORD_TOO_LONG
+    val accountIdWrong = saveError == LibreSaveError.ACCOUNT_ID_INVALID || saveError == LibreSaveError.ACCOUNT_ID_MISSING
 
     // Once a hand written id is stored, show it in the field the user can still edit.
     LaunchedEffect(config.manualAccountId, config.accountId) {
@@ -161,6 +166,10 @@ fun LibreViewSettingsScreen(
                     value = email,
                     onValueChange = { email = it },
                     label = { Text(stringResource(R.string.email)) },
+                    isError = emailWrong,
+                    supportingText = if (emailWrong) {
+                        { Text(stringResource(saveError.messageRes).trim()) }
+                    } else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
@@ -172,6 +181,10 @@ fun LibreViewSettingsScreen(
                     value = password,
                     onValueChange = { password = it },
                     label = { Text(stringResource(R.string.password)) },
+                    isError = passwordWrong,
+                    supportingText = if (passwordWrong) {
+                        { Text(stringResource(saveError.messageRes).trim()) }
+                    } else null,
                     singleLine = true,
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
@@ -193,10 +206,12 @@ fun LibreViewSettingsScreen(
                     label = { Text(stringResource(R.string.loc_account_patient_id)) },
                     singleLine = true,
                     readOnly = !manualAccountId,
+                    isError = accountIdWrong,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     supportingText = {
                         Text(
                             text = when {
+                                accountIdWrong -> stringResource(saveError.messageRes).trim()
                                 manualAccountId -> stringResource(R.string.loc_libreview_account_written)
                                 config.hasAccountId -> stringResource(R.string.loc_libreview_account_from_server)
                                 else -> stringResource(R.string.loc_libreview_account_none)
@@ -278,12 +293,10 @@ fun LibreViewSettingsScreen(
                         if (error == LibreSaveError.NONE) {
                             // The stored state is authoritative again from here on.
                             manualAccountIdOverride = null
+                            Applic.showMessage(error.messageRes)
+                        } else {
+                            saveError = error
                         }
-                        Toast.makeText(
-                            context,
-                            context.getString(error.messageRes),
-                            Toast.LENGTH_SHORT
-                        ).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
@@ -338,11 +351,7 @@ fun LibreViewSettingsScreen(
                 enabled = exchanges.libreViewEnabled,
                 onClick = {
                     repository.startLibreViewUpload()
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.loc_libreview_upload_started),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Applic.showMessage(R.string.loc_libreview_upload_started)
                 }
             )
 
@@ -386,11 +395,7 @@ fun LibreViewSettingsScreen(
                 Button(onClick = {
                     showAccountIdConfirm = false
                     repository.requestLibreViewAccountId()
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.loc_libreview_account_requested),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Applic.showMessage(R.string.loc_libreview_account_requested)
                 }) {
                     Text(stringResource(R.string.ok))
                 }
@@ -436,14 +441,9 @@ fun LibreViewSettingsScreen(
                 Button(onClick = {
                     showResendConfirm = false
                     repository.resendLibreViewFrom(resendFrom)
-                    Toast.makeText(
-                        context,
-                        context.getString(
-                            R.string.loc_libreview_resend_done,
-                            formatResendMoment(resendFrom)
-                        ),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Applic.showMessage(
+                        context.getString(R.string.loc_libreview_resend_done, formatResendMoment(resendFrom))
+                    )
                 }) {
                     Text(stringResource(R.string.ok))
                 }

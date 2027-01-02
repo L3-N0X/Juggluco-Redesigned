@@ -12,6 +12,8 @@
 
 <string name="error_nfc_device_not_supported">Digitalização impossível, sem NFC neste dispositivo</string>
 <string name="error_nfc_disabled">O NFC está desativado, você pode ativá-lo nas configurações do dispositivo.</string>
+    <string name="nfc_tag_unsupported">Esta etiqueta NFC não é um sensor compatível</string>
+    <string name="code_scanner_unavailable">O leitor de códigos não está disponível</string>
 
 <string name="kerfstok_missing_title">Kerfstok não está instalado no relógio</string>
 <string name="kerfstok_missing_message">Kerfstok não está instalado no relógio. Pode obtê-lo na loja Garmin connectiq</string>
@@ -33,6 +35,8 @@
 <string name="nobluetooth">Sem bluetooth</string>
 <string name="bluetoothenabled">Bluetooth ativado</string>
 <string name="bluetoothdisabled">Bluetooth desativado</string>
+<string name="enable_bluetooth">Ativar o Bluetooth</string>
+<string name="bluetooth_is_turned_off">O Bluetooth está desativado</string>
 <string name="amountsname">Valores</string>
 <string name="mealsname">Refeições</string>
 <string name="closename">Fechar</string>
@@ -162,6 +166,13 @@
 <string name="savefailed">Falha ao guardar</string>
 <string name="notsaved">Não guardado</string>
 <string name="failedbyexception">Falha por exceção</string>
+    <string name="not_enough_storage">Não há espaço de armazenamento livre suficiente</string>
+    <string name="cant_create_folder">Não é possível criar a pasta %1$s</string>
+    <string name="allow_permission">Permitir</string>
+    <string name="bluetooth_le_unavailable">O Bluetooth não está disponível neste dispositivo</string>
+    <string name="problem_sensor_not_connecting">O sensor não consegue se conectar</string>
+    <string name="problem_channel_title">Problemas de conexão</string>
+    <string name="problem_channel_description">Aviso silencioso quando falta o Bluetooth ou uma permissão e o sensor não consegue se conectar</string>
 <string name="nodata">Sem dados</string>
 <string name="addsensorenddate">Adicionar data de término do sensor à aplicação de calendário</string>
 <string name="enddatesensor">"Sensor de data final "</string>

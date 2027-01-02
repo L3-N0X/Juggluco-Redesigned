@@ -32,7 +32,6 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -86,7 +85,7 @@ public final class WebPageUpload {
         }
         catch(IOException e) {
             Log.stack(LOG_ID,"canonical additions",e);
-            Applic.argToaster(context,context.getString(R.string.webcantaccessdirectory,ADDITIONS),Toast.LENGTH_LONG);
+            Applic.showMessage(context.getString(R.string.webcantaccessdirectory,ADDITIONS));
             return;
         }
 
@@ -310,7 +309,7 @@ public final class WebPageUpload {
         File directory=new File(context.getFilesDir(),ADDITIONS);
         if(directory.isDirectory()||directory.mkdirs())
             return directory;
-        Applic.argToaster(context,context.getString(R.string.webcantcreatedirectory,directory.getAbsolutePath()),Toast.LENGTH_LONG);
+        Applic.showMessage(context.getString(R.string.webcantcreatedirectory,directory.getAbsolutePath()));
         return null;
     }
 
@@ -328,7 +327,7 @@ public final class WebPageUpload {
         }
         catch(Throwable th) {
             Log.stack(LOG_ID,"openFilePicker",th);
-            Applic.argToaster(context,context.getString(R.string.webcantopenfileselector),Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.webcantopenfileselector);
         }
     }
 
@@ -343,7 +342,7 @@ public final class WebPageUpload {
         }
         catch(Throwable th) {
             Log.stack(LOG_ID,"openTreePicker",th);
-            Applic.argToaster(context,context.getString(R.string.webcantopendirectoryselector),Toast.LENGTH_LONG);
+            Applic.showMessage(R.string.webcantopendirectoryselector);
         }
     }
 
@@ -354,7 +353,7 @@ public final class WebPageUpload {
 
         final File destination=validDirectory(pickerDestination)?pickerDestination:currentDirectory;
         if(!validDirectory(destination)) {
-            Applic.argToaster(context,context.getString(R.string.webinvaliddirectory,ADDITIONS),Toast.LENGTH_LONG);
+            Applic.showMessage(context.getString(R.string.webinvaliddirectory,ADDITIONS));
             return;
         }
 
@@ -711,7 +710,6 @@ public final class WebPageUpload {
                 String message=context.getString(success?R.string.webdeleted:R.string.webdeletefailed,entry.getName());
                 setBusy(context,false,message);
                 refresh(context);
-                Applic.argToaster(context,message,success?Toast.LENGTH_SHORT:Toast.LENGTH_LONG);
             });
         },"web-file-delete").start();
     }
@@ -758,7 +756,6 @@ public final class WebPageUpload {
             String text=context.getString(R.string.webuploadresult,result.files,result.directories,result.failed);
             setBusy(context,false,text);
             refresh(context);
-            Applic.argToaster(context,text,result.failed==0?Toast.LENGTH_SHORT:Toast.LENGTH_LONG);
         });
     }
 

@@ -7,6 +7,8 @@
     <string name="garmin_initialization_error">"Falló la inicialización del SDK de conexión de Garmin: "</string>
     <string name="error_nfc_device_not_supported">No es posible escanear: este dispositivo no tiene NFC</string>
     <string name="error_nfc_disabled">NFC está desactivado. Puedes activarlo en los ajustes del dispositivo.</string>
+    <string name="nfc_tag_unsupported">Esta etiqueta NFC no es un sensor compatible</string>
+    <string name="code_scanner_unavailable">El escáner de códigos no está disponible</string>
     <string name="kerfstok_missing_title">Kerfstok no está instalado en el reloj</string>
     <string name="kerfstok_missing_message">Kerfstok no está instalado en el reloj. Puedes obtenerlo en la tienda Garmin Connect IQ</string>
     <string name="alarm_description">Glucosa demasiado baja o demasiado alta</string>
@@ -156,6 +158,8 @@
     <string name="savefailed">Error al guardar</string>
     <string name="notsaved">No guardado</string>
     <string name="failedbyexception">Falló por una excepción</string>
+    <string name="not_enough_storage">No hay suficiente espacio de almacenamiento libre</string>
+    <string name="cant_create_folder">No se puede crear la carpeta %1$s</string>
     <string name="nodata">Sin datos</string>
     <string name="addsensorenddate">Añadir fecha de fin del sensor a la app de calendario</string>
     <string name="enddatesensor">"Fecha de fin del sensor "</string>
@@ -302,9 +306,14 @@
     <string name="too_large">" demasiado grande"</string>
     <string name="can_t_use_specification">No se puede usar la especificación</string>
     <string name="turn_on_nearby_devices_permission">Activa el permiso de DISPOSITIVOS CERCANOS</string>
+    <string name="allow_permission">Permitir</string>
     <string name="enable_bluetooth">Activar Bluetooth</string>
     <string name="turn_on_location_permission">Activa el permiso de ubicación</string>
     <string name="bluetooth_is_turned_off">Bluetooth está desactivado</string>
+    <string name="bluetooth_le_unavailable">Bluetooth no está disponible en este dispositivo</string>
+    <string name="problem_sensor_not_connecting">El sensor no puede conectarse</string>
+    <string name="problem_channel_title">Problemas de conexión</string>
+    <string name="problem_channel_description">Aviso silencioso cuando falta Bluetooth o un permiso y el sensor no puede conectarse</string>
     <string name="allsentnoreceive">Cuando todo se envía a un host, "Recibir de" debe estar desactivado.</string>
     <string name="nomirrorport">El número de puerto debe ser diferente del puerto del clon</string>
     <string name="nohttpport">El número de puerto debe ser diferente del puerto HTTP</string>

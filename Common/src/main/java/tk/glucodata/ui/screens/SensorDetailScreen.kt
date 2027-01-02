@@ -1,7 +1,6 @@
 package tk.glucodata.ui.screens
 
 import android.app.Activity
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -59,6 +58,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.data.GlucoseRepository
@@ -305,11 +305,7 @@ fun SensorDetailScreen(
                     } else {
                         repository.useSensorAgain(sensor.sensorPtr, context as? Activity)
                     }
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.sensor_reconnecting, sensor.name),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    Applic.showMessage(context.getString(R.string.sensor_reconnecting, sensor.name))
                 }
             )
 
@@ -333,11 +329,7 @@ fun SensorDetailScreen(
                         icon = Icons.Default.PlayArrow,
                         onClick = {
                             repository.resumeSensor(sensor)
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.sensor_resumed, sensor.name),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            Applic.showMessage(context.getString(R.string.sensor_resumed, sensor.name))
                         }
                     )
                 } else {
@@ -347,11 +339,10 @@ fun SensorDetailScreen(
                         icon = Icons.Default.PauseCircleOutline,
                         onClick = {
                             repository.pauseSensor(sensor)
-                            Toast.makeText(
-                                context,
+                            Applic.showMessage(
                                 context.getString(R.string.sensor_connection_paused),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                                context.getString(R.string.action_undo)
+                            ) { repository.resumeSensor(sensor) }
                         }
                     )
                 }
@@ -479,11 +470,7 @@ fun SensorDetailScreen(
                     onClick = {
                         showForgetConfirmDialog = false
                         repository.forgetAndRescan(sensor.id)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.sensor_scanning_cgm),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        Applic.showMessage(R.string.sensor_scanning_cgm)
                     }
                 ) {
                     Text(stringResource(R.string.sensor_forget))
@@ -524,7 +511,7 @@ fun SensorDetailScreen(
                     onClick = {
                         showEndConfirmDialog = false
                         repository.endSensorPermanently(sensor)
-                        Toast.makeText(context, context.getString(R.string.sensor_session_ended), Toast.LENGTH_LONG).show()
+                        Applic.showMessage(R.string.sensor_session_ended)
                         onNavigateBack()
                     },
                     colors = ButtonDefaults.buttonColors(

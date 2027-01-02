@@ -64,7 +64,11 @@ import android.os.PowerManager;
 import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.widget.SeekBar;
-import android.widget.Toast;
+import android.widget.EditText;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.content.res.ColorStateList;
+import android.bluetooth.BluetoothManager;
 
 import androidx.annotation.Keep;
 import androidx.annotation.MainThread;
@@ -146,36 +150,70 @@ static public Context getContext() {
         return cont;
       return app;
       }
-static public void Toaster(String mess) {
-    RunOnUiThread(()-> Applic.argToaster(app,mess, Toast.LENGTH_SHORT)) ;
+/**
+ * Tells the user something, from any thread. The phone shows it inside the app (see
+ * MessageDisplay), the watch as a toast. Only for the result of an action: wrong input belongs at
+ * the field, progress into the screen, and what needs a decision into a dialog.
+ */
+public static void showMessage(String message) {
+    showMessage(message,null,null);
     }
-    static public void Toaster(int res) {
-        RunOnUiThread(()-> { Applic.argToaster(app,res, Toast.LENGTH_SHORT);}) ;
+public static void showMessage(int res) {
+    showMessage(getContext().getString(res));
     }
-
-static public void Toast(String mess,int duraction) {
-    RunOnUiThread(()-> { Applic.argToaster(app,mess, duraction);}) ;
+/** With something the user can do about it. The watch shows only the message. */
+public static void showMessage(String message,String actionLabel,Runnable action) {
+    if(message==null||message.trim().isEmpty())
+        return;
+    MessageDisplay.show(message,actionLabel,action);
+    speakMessage(message);
     }
-static public    void argToaster(Context context,int res,int duration) {
-     argToaster(context,context.getString(res), duration);
-}
-static public    void argToaster(Context context,String message,int duration) {
-   // Toast.makeText(context,message, duration).show();
-
-    FullToasts.argToaster(context, message, duration);
-    if(!DontTalk) {
-        if(initproccalled&&Natives.speakmessages()) 
-            speak(message);
+/** Something keeps the app from working. Can happen in the background, where the phone notifies. */
+public static void showProblem(int res) {
+    final String message=getContext().getString(res);
+    MessageDisplay.problem(message);
+    speakMessage(message);
+    }
+static void showBluetoothPermissionProblem() {
+    showProblem(Build.VERSION.SDK_INT>30?R.string.turn_on_nearby_devices_permission:R.string.turn_on_location_permission);
+    }
+/** What keeps sensors from connecting right now, as a text for the user, or 0. */
+public static int bluetoothProblem(Context context) {
+    if(!Nativesloaded||!Natives.getusebluetooth())
+        return 0;
+    refreshBluetoothPermissions(context);
+    if(!canBluetooth())
+        return R.string.turn_on_nearby_devices_permission;
+    if(!mayscan())
+        return R.string.turn_on_location_permission;
+    try {
+        final var manager=(BluetoothManager)context.getSystemService(Context.BLUETOOTH_SERVICE);
+        final var adapter=manager==null?null:manager.getAdapter();
+        return adapter==null||adapter.isEnabled()?0:R.string.bluetooth_is_turned_off;
+        }
+    catch(Throwable th) {
+        Log.stack(LOG_ID,"bluetoothProblem",th);
+        return 0;
         }
     }
-
-
-
-
-public static void argToasterWait(Context context, String message) {
-    FullToasts.argToasterWait(context, message);
+/** Wrong input in a classic screen: marks the field until it is edited and says what is wrong. */
+public static void showFieldError(EditText field,String message) {
+    field.requestFocus();
+    field.setBackgroundTintList(ColorStateList.valueOf(FIELD_ERROR_COLOR));
+    field.addTextChangedListener(new TextWatcher() {
+        @Override public void beforeTextChanged(CharSequence s,int start,int count,int after) { }
+        @Override public void onTextChanged(CharSequence s,int start,int before,int count) { }
+        @Override public void afterTextChanged(Editable s) {
+            field.setBackgroundTintList(null);
+            field.removeTextChangedListener(this);
+            }
+        });
+    showMessage(message);
+    }
+private static final int FIELD_ERROR_COLOR=0xFFD32F2F;
+private static void speakMessage(String message) {
     if(!DontTalk) {
-        if(initproccalled&&Natives.speakmessages()) 
+        if(initproccalled&&Natives.speakmessages())
             speak(message);
         }
     }
@@ -828,6 +866,7 @@ public static    int stopprogram=0;
     public void onCreate() {
         super.onCreate();
 
+    MessageDisplay.init(this);
     supportsRtl = (getContext().getApplicationInfo().flags & ApplicationInfo.FLAG_SUPPORTS_RTL) != 0;
     if(DiskSpace.check(this)) {
         initproc();

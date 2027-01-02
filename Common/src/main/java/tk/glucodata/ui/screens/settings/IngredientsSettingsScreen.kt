@@ -1,6 +1,7 @@
 package tk.glucodata.ui.screens.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -42,6 +43,7 @@ import kotlinx.coroutines.withContext
 import tk.glucodata.R
 import tk.glucodata.ui.components.IngredientEditorDialog
 import tk.glucodata.ui.components.IngredientRow
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.data.MealStore
 import tk.glucodata.ui.model.Ingredient
 import tk.glucodata.ui.screens.ScreenLayout
@@ -91,40 +93,43 @@ fun IngredientsSettingsScreen(onNavigateBack: () -> Unit) {
         },
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(
-                start = ScreenLayout.Gutter,
-                end = ScreenLayout.Gutter,
-                top = ScreenLayout.TopPadding,
-                bottom = 36.dp
-            )
-        ) {
-            item {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.ingredient_search)) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(
+                    start = ScreenLayout.Gutter,
+                    end = ScreenLayout.Gutter,
+                    top = ScreenLayout.TopPadding,
+                    bottom = 36.dp
                 )
-            }
-            items(shown, key = { it.index }) { ingredient ->
-                IngredientRow(ingredient = ingredient, onClick = { editing = ingredient })
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            }
-            if (catalog.isEmpty()) {
+            ) {
                 item {
-                    Text(
-                        text = stringResource(R.string.ingredient_none),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 16.dp)
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = { Text(stringResource(R.string.ingredient_search)) },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                     )
                 }
+                items(shown, key = { it.index }) { ingredient ->
+                    IngredientRow(ingredient = ingredient, onClick = { editing = ingredient })
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+                if (catalog.isEmpty()) {
+                    item {
+                        Text(
+                            text = stringResource(R.string.ingredient_none),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 16.dp)
+                        )
+                    }
+                }
             }
+            MessageBar()
         }
     }
 

@@ -24,7 +24,6 @@ package tk.glucodata.settings;
 import android.app.Activity;
 import android.view.View;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.recyclerview.widget.RecyclerView;
 import tk.glucodata.MainActivity;

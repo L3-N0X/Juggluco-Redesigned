@@ -3,7 +3,6 @@ package tk.glucodata.ui.components
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.view.WindowManager
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -438,19 +437,20 @@ fun LogEntryEditor(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 2.dp
             ) {
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .imePadding()
-                        .padding(horizontal = ScreenLayout.Gutter, vertical = 12.dp)
                 ) {
+                    MessageBar()
                     Button(
                         onClick = ::save,
                         enabled = canSave,
                         shape = CircleShape,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .padding(horizontal = ScreenLayout.Gutter, vertical = 12.dp)
                             .heightIn(min = 54.dp)
                     ) {
                         Text(

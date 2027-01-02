@@ -22,7 +22,6 @@
 package tk.glucodata;
 
 
-import static tk.glucodata.Applic.Toaster;
 import static tk.glucodata.Applic.isWearable;
 import static tk.glucodata.Applic.scheduler;
 import static tk.glucodata.Applic.useZXing;
@@ -49,7 +48,6 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.RadioGroup;
-import android.widget.Toast;
 
 
 //import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
@@ -64,8 +62,18 @@ public class PhotoScan {
 private static final String LOG_ID="PhotoScan";
 
 
-private static void     wrongtag() {
-    Toaster(R.string.wrongcode) ;
+private static void wrongtag(int request) {
+    final var message=Applic.getContext().getString(R.string.wrongcode);
+    // A failed transmitter scan has already ended the sensor, there is nothing to repeat.
+    if(request!=REQUEST_BARCODE) {
+        Applic.showMessage(message);
+        return;
+        }
+    Applic.showMessage(message,Applic.getContext().getString(R.string.sensor_activation_retry),()-> {
+        final var act=MainActivity.thisone;
+        if(act!=null)
+            scan(act,request);
+        });
     }
 
 
@@ -248,7 +256,7 @@ static void connectSensor(final String scantag,MainActivity act,int request,long
                     }
                 }
                 }
-          wrongtag(); 
+          wrongtag(request);
          }
 
 static void transmitterScanCancelled(long sensorptr2) {
@@ -298,21 +306,17 @@ private static void scanGoogle(MainActivity act,int type,long sensorptr) {
                })
            .addOnCanceledListener(
                () -> {
-                    var message="Scan cancelled";
-                    if(doLog) {Log.i(LOG_ID,message);};
-                    Toast.makeText(act, message, Toast.LENGTH_LONG).show();
+                    if(doLog) {Log.i(LOG_ID,"Scan cancelled");};
                     transmitterScanCancelled(sensorptr);
                      // Task canceled
                    })
        .addOnFailureListener(
            e -> {
-            var message=e.getMessage();
-            if(doLog) {Log.i(LOG_ID,message);};
-            Toast.makeText(act, message, Toast.LENGTH_SHORT).show();  
-            if(useZXing) {
-                Toast.makeText(act, act.getString(R.string.move_to_zxing), Toast.LENGTH_SHORT).show();
+            Log.stack(LOG_ID,"startScan",e);
+            if(useZXing)
                 scanZXingAlg(act,type,sensorptr);
-                }
+            else
+                Applic.showMessage(R.string.code_scanner_unavailable);
         
          // Task failed with an exception
            });

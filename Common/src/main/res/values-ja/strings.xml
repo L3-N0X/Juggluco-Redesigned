@@ -11,6 +11,8 @@
 
     <string name="error_nfc_device_not_supported">このデバイスはNFCに対応していないためスキャンできません</string>
     <string name="error_nfc_disabled">NFCが無効です。デバイスの設定で有効にしてください。</string>
+    <string name="nfc_tag_unsupported">このNFCタグは対応しているセンサーではありません</string>
+    <string name="code_scanner_unavailable">コードスキャナーを利用できません</string>
 
    <string name="kerfstok_missing_title">Kerfstokがウォッチにインストールされていません</string>
     <string name="kerfstok_missing_message">Kerfstokがウォッチにインストールされていません。Garmin Connect IQストアから入手できます</string>
@@ -163,6 +165,8 @@
  <string name="savefailed">保存に失敗しました</string>
  <string name="notsaved">保存されていません</string>
  <string name="failedbyexception">例外により失敗</string>
+    <string name="not_enough_storage">ストレージの空き容量が足りません</string>
+    <string name="cant_create_folder">フォルダー %1$s を作成できません</string>
  <string name="nodata">データなし</string>
  <string name="addsensorenddate">センサーの終了日をカレンダーに追加</string>
  <string name="enddatesensor">"センサー終了日 "</string>
@@ -316,9 +320,14 @@
  <string name="too_large">" 大きすぎます"</string>
  <string name="can_t_use_specification">指定を使用できません</string>
  <string name="turn_on_nearby_devices_permission">「付近のデバイス」の権限をオンにしてください</string>
+    <string name="allow_permission">許可</string>
     <string name="enable_bluetooth">Bluetoothを有効化</string>
  <string name="turn_on_location_permission">位置情報の権限をオンにしてください</string>
  <string name="bluetooth_is_turned_off">Bluetoothがオフです</string>
+    <string name="bluetooth_le_unavailable">このデバイスではBluetoothを利用できません</string>
+    <string name="problem_sensor_not_connecting">センサーが接続できません</string>
+    <string name="problem_channel_title">接続の問題</string>
+    <string name="problem_channel_description">Bluetoothまたは権限がオフでセンサーが接続できないときの無音の通知</string>
  <string name="allsentnoreceive">すべてのデータをホストへ送信する場合は「受信元」をオフにしてください。</string>
  <string name="nomirrorport">ポート番号はミラーポートと異なる必要があります</string>
  <string name="nohttpport">ポート番号はhttpポートと異なる必要があります</string>

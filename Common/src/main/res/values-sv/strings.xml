@@ -7,6 +7,8 @@
   <string name="garmin_initialization_error">"Misslyckades med att starta Garmin Connect SDK: "</string>
   <string name="error_nfc_device_not_supported">Det går inte att skanna, då det inte finns någon NFC på den här enheten.</string>
   <string name="error_nfc_disabled">NFC är avstängt, men du kan aktivera det i enhetens inställningar.</string>
+    <string name="nfc_tag_unsupported">Den här NFC-taggen är ingen sensor som stöds</string>
+    <string name="code_scanner_unavailable">Kodläsaren är inte tillgänglig</string>
   <string name="kerfstok_missing_title">Kerfstok är inte installerat på klockan.</string>
   <string name="kerfstok_missing_message">Kerfstok är inte installerat på klockan. Du kan installera det från butiken Garmin Connect IQ.</string>
   <string name="alarm_description">För lågt eller för högt glukosvärde</string>
@@ -156,6 +158,8 @@
   <string name="savefailed">Det gick inte att spara</string>
   <string name="notsaved">Inte sparad</string>
   <string name="failedbyexception">Undantagsfel</string>
+    <string name="not_enough_storage">Inte tillräckligt med ledigt lagringsutrymme</string>
+    <string name="cant_create_folder">Det går inte att skapa mappen %1$s</string>
   <string name="nodata">Inga data</string>
   <string name="addsensorenddate">Lägg till sensorns slutdatum i kalenderappen</string>
   <string name="enddatesensor">"Sensorns slutdatum "</string>
@@ -299,9 +303,14 @@
   <string name="too_large">" för länge"</string>
   <string name="can_t_use_specification">Kan inte använda specifikationen</string>
   <string name="turn_on_nearby_devices_permission">Aktivera behörigheten ENHETER I NÄRHETEN</string>
+    <string name="allow_permission">Tillåt</string>
   <string name="enable_bluetooth">Aktivera Bluetooth</string>
   <string name="turn_on_location_permission">Aktivera behörigheten PLATS</string>
   <string name="bluetooth_is_turned_off">Bluetooth är avstängt</string>
+    <string name="bluetooth_le_unavailable">Bluetooth är inte tillgängligt på den här enheten</string>
+    <string name="problem_sensor_not_connecting">Sensorn kan inte ansluta</string>
+    <string name="problem_channel_title">Anslutningsproblem</string>
+    <string name="problem_channel_description">Tyst avisering när Bluetooth eller en behörighet saknas och sensorn inte kan ansluta</string>
   <string name="allsentnoreceive">När allt skickas till en värd bör \"Ta emot från\" stängas av.</string>
   <string name="nomirrorport">Portnumret bör skilja sig från speglingsporten</string>
   <string name="nohttpport">Portnumret bör skilja sig från http-porten</string>

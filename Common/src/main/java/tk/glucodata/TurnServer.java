@@ -39,7 +39,6 @@ import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
-import android.widget.Toast;
 
 
 
@@ -91,11 +90,11 @@ public static void show(MainActivity context,View parent) {
                     }
             catch(Throwable e) {
                     Log.stack(LOG_ID,"parseInt", e);
-                    Applic.argToaster(context,portstr+context.getString(R.string.invalidport), Toast.LENGTH_LONG);
+                    Applic.showFieldError(portedit,portstr+context.getString(R.string.invalidport));
                     return;
                     };
             if(portnum> 65535) {
-                    Applic.argToaster(context,R.string.portrange,Toast.LENGTH_LONG);
+                    Applic.showFieldError(portedit,context.getString(R.string.portrange));
                     return;
                     }
             Natives.setTurnPort(0,portnum);

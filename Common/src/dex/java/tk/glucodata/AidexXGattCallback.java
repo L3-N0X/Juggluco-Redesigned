@@ -458,7 +458,6 @@ private int refreshiter=0;
                                    final String mess=SerialNumber+Applic.app.getString(R.string.unpairsuccess);
                                    Log.i(LOG_ID,mess);
                                    setUnpairReady(mess,true);
-//                                   Applic.Toast(mess, Toast.LENGTH_LONG);
                                    disconnect();
                                    return;
                                    }
@@ -466,7 +465,6 @@ private int refreshiter=0;
                                    final String mess=SerialNumber+Applic.app.getString(R.string.unpairfailed);
                                    setUnpairReady(mess,false);
                                    Log.i(LOG_ID,mess);
-//                                 Applic.Toast(mess, Toast.LENGTH_LONG);
                                    disconnect();
                                    return;
                                    }
@@ -474,7 +472,6 @@ private int refreshiter=0;
                                    final String mess=SerialNumber+Applic.app.getString(R.string.clearsuccess);
                                    Log.i(LOG_ID,mess);
                                    setUnpairReady(mess,true);
-//                                   Applic.Toast(mess, Toast.LENGTH_LONG);
                                    unbond();
                                    disconnect();
                                    return;
@@ -483,7 +480,6 @@ private int refreshiter=0;
                                    final String mess=SerialNumber+Applic.app.getString(R.string.clearfailed);
                                    setUnpairReady(mess,false);
                                    Log.i(LOG_ID,mess);
-//                                 Applic.Toast(mess, Toast.LENGTH_LONG);
                                    disconnect();
                                    return;
                                    }

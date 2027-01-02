@@ -3,7 +3,6 @@ package tk.glucodata.ui.screens.settings
 import android.content.Context
 import android.net.Uri
 import android.text.format.Formatter
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +49,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tk.glucodata.Applic
+import tk.glucodata.Log
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
@@ -169,6 +170,7 @@ fun WebServerSettingsScreen(
     var showSecret by remember { mutableStateOf(false) }
 
     var httpsOn by remember { mutableStateOf(httpsEnabled()) }
+    var httpsFailed by remember { mutableStateOf(false) }
     var privateKeySize by remember { mutableStateOf(certificateSize(context, PRIVATE_KEY_FILE)) }
     var chainSize by remember { mutableStateOf(certificateSize(context, FULL_CHAIN_FILE)) }
     var pickedCertificate by remember { mutableStateOf(PRIVATE_KEY_FILE) }
@@ -188,9 +190,12 @@ fun WebServerSettingsScreen(
         if (!error.isNullOrEmpty()) {
             try { Natives.setuseSSL(false) } catch (_: Throwable) {}
             httpsOn = false
+            Log.e("WebServerSettings", "HTTPS not started: $error")
+            httpsFailed = true
             return error
         }
         httpsOn = enabled
+        httpsFailed = false
         return null
     }
 
@@ -207,24 +212,49 @@ fun WebServerSettingsScreen(
                 refreshCertificates()
                 // Replacing a file under a running listener only takes effect after a restart.
                 val error = if (httpsOn) applyHttps(true) else null
-                Toast.makeText(
-                    context,
-                    if (error != null) context.getString(R.string.loc_https_start_failed, error)
-                    else context.getString(R.string.loc_cert_imported, name),
-                    Toast.LENGTH_LONG
-                ).show()
+                // A certificate that does not work is reported at the HTTPS switch.
+                if (error == null) Applic.showMessage(context.getString(R.string.loc_cert_imported, name))
             }
             CertificateImport.UNREADABLE, CertificateImport.WRITE_FAILED ->
-                Toast.makeText(context, context.getString(R.string.loc_cert_import_failed), Toast.LENGTH_LONG).show()
+                Applic.showMessage(R.string.loc_cert_import_failed)
             CertificateImport.TOO_SMALL ->
-                Toast.makeText(context, context.getString(R.string.loc_cert_too_small), Toast.LENGTH_LONG).show()
+                Applic.showMessage(R.string.loc_cert_too_small)
             CertificateImport.TOO_LARGE ->
-                Toast.makeText(context, context.getString(R.string.loc_cert_too_large), Toast.LENGTH_LONG).show()
+                Applic.showMessage(R.string.loc_cert_too_large)
         }
     }
 
-    val secretTooLong = apiSecret.length > Natives.WEBSERVER_MAX_APISECRET
-    val secretCharset = apiSecret.any { it.code !in 0x20..0x7E }
+    var mirrorPort by remember { mutableStateOf(mirrorListenPort()) }
+    // What native turned down although it looked fine here; cleared by the next edit.
+    var rejected by remember(httpPort, sslPort, pollInterval, apiSecret) { mutableStateOf(Natives.WEBSERVERCONFIG_OK) }
+
+    fun portError(text: String, other: String): String? {
+        val port = text.toIntOrNull()
+        return when {
+            port == null || port !in Natives.WEBSERVER_MIN_PORT..Natives.WEBSERVER_MAX_PORT ->
+                context.getString(R.string.loc_ports_range)
+            port == other.toIntOrNull() -> context.getString(R.string.loc_ports_identical)
+            mirrorPort != 0 && port == mirrorPort ->
+                context.getString(R.string.loc_ports_mirror_collision, mirrorPort.toString())
+            else -> null
+        }
+    }
+
+    val httpPortError = portError(httpPort, sslPort)
+        ?: context.getString(R.string.loc_ports_range).takeIf { rejected == Natives.WEBSERVERCONFIG_HTTPPORT }
+    val sslPortError = portError(sslPort, httpPort)
+        ?: context.getString(R.string.loc_ports_range).takeIf { rejected == Natives.WEBSERVERCONFIG_SSLPORT }
+    val intervalError = context.getString(R.string.loc_interval_range, Natives.WEBSERVER_MAX_INTERVAL).takeIf {
+        pollInterval.toIntOrNull()?.let { it in 1..Natives.WEBSERVER_MAX_INTERVAL } != true ||
+            rejected == Natives.WEBSERVERCONFIG_INTERVAL
+    }
+    val secretError = when {
+        apiSecret.length > Natives.WEBSERVER_MAX_APISECRET || rejected == Natives.WEBSERVERCONFIG_SECRETLONG ->
+            context.getString(R.string.loc_secret_too_long, Natives.WEBSERVER_MAX_APISECRET)
+        apiSecret.any { it.code !in 0x20..0x7E } || rejected == Natives.WEBSERVERCONFIG_SECRETTYPE ->
+            context.getString(R.string.loc_secret_charset)
+        else -> null
+    }
 
     SettingsDetailScaffold(
         title = stringResource(R.string.settings_title_web_server),
@@ -256,6 +286,8 @@ fun WebServerSettingsScreen(
                         value = httpPort,
                         onValueChange = { httpPort = it },
                         label = { Text(stringResource(R.string.loc_http_port)) },
+                        isError = httpPortError != null,
+                        supportingText = httpPortError?.let { { Text(it) } },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -265,6 +297,8 @@ fun WebServerSettingsScreen(
                         value = sslPort,
                         onValueChange = { sslPort = it },
                         label = { Text(stringResource(R.string.loc_ssl_port)) },
+                        isError = sslPortError != null,
+                        supportingText = sslPortError?.let { { Text(it) } },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
@@ -278,14 +312,8 @@ fun WebServerSettingsScreen(
                     onValueChange = { apiSecret = it },
                     label = { Text(stringResource(R.string.loc_api_secret)) },
                     singleLine = true,
-                    isError = secretTooLong || secretCharset,
-                    supportingText = if (secretTooLong) {
-                        { Text(stringResource(R.string.loc_secret_too_long, Natives.WEBSERVER_MAX_APISECRET)) }
-                    } else if (secretCharset) {
-                        { Text(stringResource(R.string.loc_secret_charset)) }
-                    } else {
-                        null
-                    },
+                    isError = secretError != null,
+                    supportingText = secretError?.let { { Text(it) } },
                     visualTransformation = if (showSecret) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showSecret = !showSecret }) {
@@ -304,6 +332,8 @@ fun WebServerSettingsScreen(
                     value = pollInterval,
                     onValueChange = { pollInterval = it },
                     label = { Text(stringResource(R.string.loc_update_interval)) },
+                    isError = intervalError != null,
+                    supportingText = intervalError?.let { { Text(it) } },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -313,54 +343,23 @@ fun WebServerSettingsScreen(
 
                 Button(
                     onClick = {
+                        mirrorPort = mirrorListenPort()
                         val hp = httpPort.toIntOrNull()
                         val sp = sslPort.toIntOrNull()
                         val iv = pollInterval.toIntOrNull()
-
-                        if (hp == null || hp !in Natives.WEBSERVER_MIN_PORT..Natives.WEBSERVER_MAX_PORT ||
-                            sp == null || sp !in Natives.WEBSERVER_MIN_PORT..Natives.WEBSERVER_MAX_PORT
-                        ) {
-                            Toast.makeText(context, context.getString(R.string.loc_ports_range), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (hp == sp) {
-                            Toast.makeText(context, context.getString(R.string.loc_ports_identical), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (iv == null || iv !in 1..Natives.WEBSERVER_MAX_INTERVAL) {
-                            Toast.makeText(context, context.getString(R.string.loc_interval_range, Natives.WEBSERVER_MAX_INTERVAL), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (secretTooLong) {
-                            Toast.makeText(context, context.getString(R.string.loc_secret_too_long, Natives.WEBSERVER_MAX_APISECRET), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        if (secretCharset) {
-                            Toast.makeText(context, context.getString(R.string.loc_secret_charset), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
-                        val mirrorPort = mirrorListenPort()
-                        if (mirrorPort != 0 && (hp == mirrorPort || sp == mirrorPort)) {
-                            Toast.makeText(context, context.getString(R.string.loc_ports_mirror_collision, mirrorPort.toString()), Toast.LENGTH_SHORT).show()
-                            return@Button
-                        }
+                        // What is wrong is written at the field.
+                        if (hp == null || sp == null || iv == null || secretError != null ||
+                            intervalError != null || portError(httpPort, sslPort) != null || portError(sslPort, httpPort) != null
+                        ) return@Button
 
                         try {
                             val status = Natives.setWebServerConfig(hp, sp, iv, apiSecret)
                             if (status != Natives.WEBSERVERCONFIG_OK) {
-                                val message = when (status) {
-                                    Natives.WEBSERVERCONFIG_HTTPPORT, Natives.WEBSERVERCONFIG_SSLPORT -> context.getString(R.string.loc_ports_range)
-                                    Natives.WEBSERVERCONFIG_IDENTICAL -> context.getString(R.string.loc_ports_identical)
-                                    Natives.WEBSERVERCONFIG_INTERVAL -> context.getString(R.string.loc_interval_range, Natives.WEBSERVER_MAX_INTERVAL)
-                                    Natives.WEBSERVERCONFIG_SECRETLONG -> context.getString(R.string.loc_secret_too_long, Natives.WEBSERVER_MAX_APISECRET)
-                                    Natives.WEBSERVERCONFIG_SECRETTYPE -> context.getString(R.string.loc_secret_charset)
-                                    Natives.WEBSERVERCONFIG_MIRRORPORT -> {
-                                        val live = mirrorListenPort()
-                                        context.getString(R.string.loc_ports_mirror_collision, if (live != 0) live.toString() else "")
-                                    }
-                                    else -> context.getString(R.string.loc_error_saving, status.toString())
-                                }
-                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                rejected = status
+                                // The others have a field that says so.
+                                if (status !in Natives.WEBSERVERCONFIG_HTTPPORT..Natives.WEBSERVERCONFIG_SSLPORT &&
+                                    status !in Natives.WEBSERVERCONFIG_INTERVAL..Natives.WEBSERVERCONFIG_SECRETTYPE
+                                ) Applic.showMessage(R.string.loc_error_saving)
                                 return@Button
                             }
                             if (exchanges.xdripWebServer) {
@@ -370,13 +369,12 @@ fun WebServerSettingsScreen(
                             if (httpsOn && sp != oldSslPort.toIntOrNull()) {
                                 val error = applyHttps(true)
                                 if (error != null) {
-                                    Toast.makeText(context, context.getString(R.string.loc_https_start_failed, error), Toast.LENGTH_LONG).show()
                                     return@Button
                                 }
                             }
-                            Toast.makeText(context, context.getString(R.string.loc_web_server_saved), Toast.LENGTH_SHORT).show()
-                        } catch (e: Throwable) {
-                            Toast.makeText(context, context.getString(R.string.loc_error_saving, e.message), Toast.LENGTH_SHORT).show()
+                            Applic.showMessage(R.string.loc_web_server_saved)
+                        } catch (_: Throwable) {
+                            Applic.showMessage(R.string.loc_error_saving)
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -393,7 +391,9 @@ fun WebServerSettingsScreen(
         SettingsSection(title = stringResource(R.string.loc_https_certificates)) {
             SettingsSwitchRow(
                 title = stringResource(R.string.loc_https_server),
-                subtitle = if (httpsOn) {
+                subtitle = if (httpsFailed) {
+                    stringResource(R.string.loc_https_start_failed)
+                } else if (httpsOn) {
                     stringResource(R.string.loc_https_active, sslPort.ifBlank { oldSslPort })
                 } else {
                     stringResource(R.string.loc_https_inactive)
@@ -402,9 +402,7 @@ fun WebServerSettingsScreen(
                 checked = httpsOn,
                 onCheckedChange = { wanted ->
                     val error = applyHttps(wanted)
-                    if (error != null) {
-                        Toast.makeText(context, context.getString(R.string.loc_https_start_failed, error), Toast.LENGTH_LONG).show()
-                    } else if (wanted && !exchanges.xdripWebServer) {
+                    if (error == null && wanted && !exchanges.xdripWebServer) {
                         repository.setXdripWebServer(true)
                     }
                 }

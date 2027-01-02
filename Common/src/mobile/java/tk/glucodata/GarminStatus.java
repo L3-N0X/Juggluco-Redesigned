@@ -40,7 +40,6 @@ import android.widget.RadioGroup;
 import android.widget.Space;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 import static tk.glucodata.util.getradiobuttonId;
 
 import androidx.appcompat.app.AlertDialog;
@@ -164,6 +163,7 @@ class GarminStatus {
 	private static String lastError(Context context,String error) {
 		if("No Kerfstok START acknowledgement".equals(error)) return context.getString(R.string.garmin_no_start_ack);
 		if("No glucose acknowledgement".equals(error)) return context.getString(R.string.garmin_no_glucose_ack);
+		if("Invalid message format".equals(error)) return context.getString(R.string.garmin_invalid_format);
 		// Other values are detailed transport diagnostics supplied by AllData.
 		return error;
 	}
@@ -263,12 +263,12 @@ class GarminStatus {
 						String id = editid.getText().toString();
 						int idlen = id.length();
 						if (idlen != 32) {
-							Applic.argToaster(context, context.getString(R.string.garmin_id_length,idlen), Toast.LENGTH_SHORT);
+							Applic.showFieldError(editid,context.getString(R.string.garmin_id_length,idlen));
 							return;
 						}
 						if (!garminid.equals(id)) {
 							if (!(changed = Natives.setgarminid(id))) {
-								Applic.argToaster(context, context.getString(R.string.garmin_id_change_failed), Toast.LENGTH_SHORT);
+								Applic.showFieldError(editid,context.getString(R.string.garmin_id_change_failed));
 								return;
 							}
 
@@ -344,7 +344,7 @@ class GarminStatus {
 		glucose.setOnClickListener(v -> {
 			if(!alldata.setGarminGlucose(context,selectedPeerId,glucose.isChecked())) {
 				glucose.setChecked(false);
-				Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.garmin_select_device);
 				}
 			show();
 			});
@@ -374,7 +374,7 @@ class GarminStatus {
          BooleanConsumer  l3switch=enable-> {
 			if(!alldata.setGarminLibre3Direct(context,selectedPeerId,enable)) {
 				l3phone.setChecked(true);
-				Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.garmin_select_device);
 			   }
 			else if(enable && !GarminLibre3.switchCurrentSensor()) {
 				alldata.setGarminLibre3Direct(context,selectedPeerId,false);
@@ -395,7 +395,7 @@ class GarminStatus {
 		active.setOnClickListener(v -> {
 			if(!alldata.setGarminActive(context,selectedPeerId,active.isChecked())) {
 				active.setChecked(false);
-				Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.garmin_select_device);
 				}
 			show();
 			});
@@ -403,12 +403,12 @@ class GarminStatus {
 		numbersDevice.setOnClickListener(v -> {
 			if(selectedPeerId==-1L) {
 				numbersDevice.setChecked(false);
-				Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.garmin_select_device);
 				return;
 			}
 			if(!numbersDevice.isChecked()) {
 				if(!alldata.setNumbersDeviceEnabled(context,selectedPeerId,false))
-					Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+					Applic.showMessage(R.string.garmin_select_device);
 				show();
 				return;
 			}
@@ -422,7 +422,7 @@ class GarminStatus {
 				if(info.id==selectedPeerId) { selected=info; break; }
 			if(selected==null) {
 				numbersDevice.setChecked(false);
-				Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+				Applic.showMessage(R.string.garmin_select_device);
 				return;
 			}
 			final AllData.GarminDeviceInfo target=selected;
@@ -436,7 +436,7 @@ class GarminStatus {
 					})
 					.setPositiveButton(R.string.garmin_change,(dialog,which) -> {
 						if(!alldata.setNumbersDevice(context,target.id))
-							Applic.argToaster(context,context.getString(R.string.garmin_select_device),Toast.LENGTH_SHORT);
+							Applic.showMessage(R.string.garmin_select_device);
 						show();
 					})
 					.setOnCancelListener(dialog -> {

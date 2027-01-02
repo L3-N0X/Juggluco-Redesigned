@@ -96,7 +96,6 @@ import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityManager;
-import android.widget.Toast;
 import tk.glucodata.ui.ComposeUiBridge;
 
 import androidx.activity.EdgeToEdge;
@@ -890,6 +889,24 @@ private static boolean askNFC=true;
 private static    final int nfcflags=NfcAdapter.FLAG_READER_NFC_V | NfcAdapter.FLAG_READER_NFC_A|NfcAdapter.FLAG_READER_NFC_B|NfcAdapter.FLAG_READER_NFC_F|NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK| NfcAdapter.FLAG_READER_NFC_BARCODE; //=415. Activation of sensor was only possible if app not at the foreground, so I add some flags
 //private static    final int nfcflags=NfcAdapter.FLAG_READER_NFC_V | NfcAdapter.FLAG_READER_NFC_A|NfcAdapter.FLAG_READER_NFC_B|NfcAdapter.FLAG_READER_NFC_F| NfcAdapter.FLAG_READER_NFC_BARCODE; // Activation of sensor was only possible if app not at the foreground, so I add some flags
 //private static    final int nfcflags=NfcAdapter.FLAG_READER_NFC_V |NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK; 
+/** Why scanning by NFC is impossible right now, or 0. */
+public int nfcProblem() {
+    final var adapter=NfcAdapter.getDefaultAdapter(this);
+    if(adapter==null)
+        return R.string.error_nfc_device_not_supported;
+    return adapter.isEnabled()?0:R.string.error_nfc_disabled;
+    }
+private static void openNfcSettings() {
+    final var main=thisone;
+    if(main==null)
+        return;
+    try {
+        main.startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
+        }
+    catch(Throwable th) {
+        Log.stack(LOG_ID,"Settings.ACTION_NFC_SETTINGS",th);
+        }
+    }
 public boolean setnfc() {
 try {
     if (mNfcAdapter == null) {
@@ -900,7 +917,9 @@ try {
         if(!isWearable) {
          if(askNFC) {
             {if(doLog) {Log.i(LOG_ID, "No NFC adapter found!");};};
-            Applic.argToaster(this, getResources().getString(R.string.error_nfc_device_not_supported), Toast.LENGTH_SHORT);
+            // The Compose UI says so once someone wants to scan.
+            if(!ComposeUiBridge.isComposeUiActive)
+                Applic.showMessage(R.string.error_nfc_device_not_supported);
              askNFC=false;
              return false;
              }
@@ -909,15 +928,10 @@ try {
         if(!mNfcAdapter.isEnabled()) {
             if(!isWearable) {
             if(askNFC) {
-                Applic.argToaster(this, getResources().getString(R.string.error_nfc_disabled), Toast.LENGTH_LONG);
-                if(Natives.backuphostNr( )==0) {
-                    try {
-                       startActivity(new Intent(Settings.ACTION_NFC_SETTINGS));
-                       }
-                       catch(Throwable th) {
-                           Log.stack(LOG_ID,"Settings.ACTION_NFC_SETTINGS",th);
-                           }
-                       }
+                if(Natives.backuphostNr( )==0)
+                    Applic.showMessage(getString(R.string.error_nfc_disabled),getString(R.string.settings),MainActivity::openNfcSettings);
+                else
+                    Applic.showMessage(R.string.error_nfc_disabled);
                 askNFC=false;
                    }
                   }
@@ -1136,7 +1150,7 @@ synchronized void   startnfc(Tag tag) {
             if(hasTech(techs,"android.nfc.tech.IsoDep")) {
                if(doLog){showbytes("tag", tag.getId());};
                if (ComposeUiBridge.isComposeUiActive) {
-                   ComposeUiBridge.reportSensorActivationFailure("Unsupported NFC tag");
+                   ComposeUiBridge.reportSensorActivationFailure(getString(R.string.nfc_tag_unsupported));
                }
                tk.glucodata.NovoPen.Scan.onTag(this,tag);
                return;
@@ -1155,7 +1169,7 @@ synchronized void   startnfc(Tag tag) {
     if(!isWearable) {
         // Generic NDEF fallback (TagInfo-style readout)
         if (ComposeUiBridge.isComposeUiActive) {
-            ComposeUiBridge.reportSensorActivationFailure("Unsupported NFC tag");
+            ComposeUiBridge.reportSensorActivationFailure(getString(R.string.nfc_tag_unsupported));
         }
         if (Thread.currentThread().equals(Looper.getMainLooper().getThread())) {
             new Thread(() -> Sib3Scan.readNdef(this,tag)).start();
@@ -1170,8 +1184,7 @@ static boolean hasTech(String[] techs, String want) {
     return false;
      }
 private void outofStorageSpace() {
-    String message= "Not enough Storage Space!!";
-    Applic.argToaster(this,message,Toast.LENGTH_SHORT);
+    String message= getString(R.string.not_enough_storage);
     AlertDialog.Builder builder = new AlertDialog.Builder(this);
     builder.setNegativeButton(R.string.ok, (dialog, id) -> { // User cancelled the dialog
         finish();    
@@ -1183,8 +1196,7 @@ private void outofStorageSpace() {
 private void makefilesfailed() {
 File files=getFilesDir();
 String filespath=files.getAbsolutePath();
-    String message= "Can't create directory:\n"+filespath+(files.isFile()?"\nA regular file with that name exists":"\nNot enough storage space?");
-    Applic.argToaster(this,message,Toast.LENGTH_SHORT);
+    String message= getString(R.string.cant_create_folder,filespath)+(files.isFile()?"":"\n"+getString(R.string.not_enough_storage));
     AlertDialog.Builder builder = new AlertDialog.Builder(this);
     Runnable end=()-> {
         finish();    
@@ -1212,8 +1224,7 @@ String filespath=files.getAbsolutePath();
          ComposeUiBridge.reportSensorActivationCommand(res);
          return;
      }
-     String message= "Activation "+(res?"successfull":"failed");
-     Applic.argToaster(this,message,Toast.LENGTH_SHORT);
+     String message= getString(res?R.string.sensor_started_success:R.string.sensor_activation_failed_title);
      AlertDialog.Builder builder = new AlertDialog.Builder(this);
      builder.setNegativeButton(R.string.ok, (dialog, id) -> { // User cancelled the dialog
      requestRender();
@@ -1582,7 +1593,7 @@ public void onRequestPermissionsResult(int requestCode, String[] permissions, in
             } else {
                 {if(doLog) {Log.i(LOG_ID,"denied");};};
                 //setbluetoothmain(false);
-                Applic.argToaster(this,getString(R.string.no_permission_sensor_via_bt_off), Toast.LENGTH_LONG);
+                Applic.showMessage(R.string.no_permission_sensor_via_bt_off);
 
                 if(!gaverational) {
                     bluediag.returntoblue=false;
@@ -1707,7 +1718,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                  case Activity.RESULT_CANCELED:
                      // The user was asked to change settings, but chose not to
                      {if(doLog) {Log.i(LOG_ID,"REQUEST_CHECK_SETTINGS CANCELLED");};};
-                     Applic.Toaster(getString(R.string.location_off_cant_scan));
+                     Applic.showMessage(R.string.location_off_cant_scan);
                      break;
                  default: break;
              }; break; */
@@ -1813,7 +1824,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                         if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                             curve.dialogs.exportlabel.setText(R.string.nodata);
                         } else {
-                            Applic.argToaster(this, getString(R.string.nodata), Toast.LENGTH_SHORT);
+                            Applic.showMessage(R.string.nodata);
                         }
                         return;
                     }
@@ -1825,7 +1836,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                             if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                                 curve.dialogs.exportlabel.setText(getString(R.string.cant_save_null_fd));
                             } else {
-                                Applic.argToaster(this, getString(R.string.cant_save_null_fd), Toast.LENGTH_SHORT);
+                                Applic.showMessage(R.string.cant_save_null_fd);
                             }
                             return;
                         }
@@ -1836,7 +1847,7 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                         if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                             curve.dialogs.exportlabel.setText(R.string.failedbyexception);
                         } else {
-                            Applic.argToaster(this, getString(R.string.failedbyexception), Toast.LENGTH_SHORT);
+                            Applic.showMessage(R.string.failedbyexception);
                         }
                         return;
                     }
@@ -1844,21 +1855,19 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
                         if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                             curve.dialogs.exportlabel.setText(R.string.saved);
                         } else {
-                            Applic.argToaster(this, getString(R.string.saved), Toast.LENGTH_SHORT);
+                            Applic.showMessage(R.string.saved);
                         }
                     } else {
                         if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                             curve.dialogs.exportlabel.setText(R.string.savefailed);
                         } else {
-                            Applic.argToaster(this, getString(R.string.savefailed), Toast.LENGTH_SHORT);
+                            Applic.showMessage(R.string.savefailed);
                         }
                     }
                 } else {
 
                     if (curve != null && curve.dialogs != null && curve.dialogs.exportlabel != null) {
                         curve.dialogs.exportlabel.setText(R.string.notsaved);
-                    } else {
-                        Applic.argToaster(this, getString(R.string.notsaved), Toast.LENGTH_SHORT);
                     }
                 }
 
@@ -2152,7 +2161,7 @@ private static void needsLocation() {
    }).setOnCancelListener(l->enableLocationSettings()).show().setCanceledOnTouchOutside(false);
          }
      else {
-      Applic.Toaster(Applic.getContext().getString(R.string.turn_on_location_in_system_settings)); 
+      Applic.showProblem(R.string.turn_on_location_in_system_settings);
        }
    }
 
@@ -2207,7 +2216,7 @@ private boolean systemlocation() {
                  case LocationSettingsStatusCodes.SETTINGS_CHANGE_UNAVAILABLE:
                      // Location settings are not satisfied. However, we have no way to fix the
                      // settings so we won't show the dialog.
-                     Applic.Toaster(getString(R.string.no_location_unknown_fix));
+                     Applic.showMessage(R.string.no_location_unknown_fix);
                      break;
               }
          }

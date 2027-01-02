@@ -10,6 +10,8 @@
 
     <string name="error_nfc_device_not_supported">Сканаванне немагчымае, на гэтай прыладзе няма NFC</string>
     <string name="error_nfc_disabled">NFC адключаны, вы можаце ўключыць яго ў наладах прылады.</string>
+    <string name="nfc_tag_unsupported">Гэта NFC-метка не з\'яўляецца сенсарам, які падтрымліваецца</string>
+    <string name="code_scanner_unavailable">Сканер кодаў недаступны</string>
 
    <string name="kerfstok_missing_title">Kerfstok не ўсталёўваецца на гадзіннік</string>
     <string name="kerfstok_missing_message">Kerfstok не ўсталёўваецца на гадзіннік. Вы можаце набыць яго ў краме Garmin</string>
@@ -161,6 +163,8 @@
  <string name="savefailed">Не атрымалася захаваць</string>
  <string name="notsaved">Не захоўваць</string>
  <string name="failedbyexception">Збой па выключэнні</string>
+    <string name="not_enough_storage">Недастаткова вольнага месца ў памяці</string>
+    <string name="cant_create_folder">Не ўдалося стварыць папку %1$s</string>
  <string name="nodata">Даных няма</string>
  <string name="addsensorenddate">Дадайце дату заканчэння датчыка ў календар</string>
  <string name="enddatesensor">"Дата заканчэння датчыка "</string>
@@ -311,9 +315,14 @@
  <string name="too_large">" занадта вялікі"</string>
  <string name="can_t_use_specification">Немагчыма выкарыстоўваць спецыфікацыю</string>
  <string name="turn_on_nearby_devices_permission">Уключыце дазвол ПРЫЛАДЫ ПАБЛІЗУ</string>
+    <string name="allow_permission">Дазволіць</string>
  <string name="enable_bluetooth">Уключыць Bluetooth</string>
  <string name="turn_on_location_permission">Уключыце дазвол на вызначэнне месцазнаходжання</string>
  <string name="bluetooth_is_turned_off">Bluetooth адключаны</string>
+    <string name="bluetooth_le_unavailable">Bluetooth недаступны на гэтай прыладзе</string>
+    <string name="problem_sensor_not_connecting">Сенсар не можа падключыцца</string>
+    <string name="problem_channel_title">Праблемы з падключэннем</string>
+    <string name="problem_channel_description">Бязгучнае апавяшчэнне, калі Bluetooth або дазвол выключаны і сенсар не можа падключыцца</string>
  <string name="allsentnoreceive">Калі ўсё адпраўляецца на хост, \"Атрымаць ад\" павінен быць выключаны.</string>
  <string name="nomirrorport">Нумар порта павінен адрознівацца ад люстранога порта</string>
  <string name="nohttpport">Нумар порта павінен адрознівацца ад порта http</string>

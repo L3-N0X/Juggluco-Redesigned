@@ -10,6 +10,8 @@
 
     <string name="error_nfc_device_not_supported">स्कैन करना संभव नहीं, इस डिवाइस पर NFC नहीं है</string>
     <string name="error_nfc_disabled">NFC अक्षम है, आप इसे डिवाइस सेटिंग्स में सक्षम कर सकते हैं।</string>
+    <string name="nfc_tag_unsupported">यह NFC टैग समर्थित सेंसर नहीं है</string>
+    <string name="code_scanner_unavailable">कोड स्कैनर उपलब्ध नहीं है</string>
 
    <string name="kerfstok_missing_title">घड़ी पर Kerfstok इंस्टॉल नहीं है</string>
     <string name="kerfstok_missing_message">घड़ी पर Kerfstok इंस्टॉल नहीं है। Garmin Connect IQ स्टोर में आप इसे प्राप्त कर सकते हैं</string>
@@ -162,6 +164,8 @@
  <string name="savefailed">सहेजना विफल</string>
  <string name="notsaved">सहेजा नहीं गया</string>
  <string name="failedbyexception">एक्सेप्शन के कारण विफल</string>
+    <string name="not_enough_storage">पर्याप्त खाली स्टोरेज नहीं है</string>
+    <string name="cant_create_folder">फ़ोल्डर %1$s नहीं बनाया जा सका</string>
  <string name="nodata">कोई डेटा नहीं</string>
  <string name="addsensorenddate">कैलेंडर ऐप में सेंसर समाप्ति तारीख जोड़ें</string>
  <string name="enddatesensor">"सेंसर की समाप्ति तारीख "</string>
@@ -315,9 +319,14 @@
  <string name="too_large">" बहुत बड़ा"</string>
  <string name="can_t_use_specification">विनिर्देश का उपयोग नहीं कर सकते</string>
  <string name="turn_on_nearby_devices_permission">पास के डिवाइस अनुमति चालू करें</string>
+    <string name="allow_permission">अनुमति दें</string>
     <string name="enable_bluetooth">ब्लूटूथ सक्षम करें</string>
  <string name="turn_on_location_permission">स्थान अनुमति चालू करें</string>
  <string name="bluetooth_is_turned_off">ब्लूटूथ बंद है</string>
+    <string name="bluetooth_le_unavailable">इस डिवाइस पर ब्लूटूथ उपलब्ध नहीं है</string>
+    <string name="problem_sensor_not_connecting">सेंसर कनेक्ट नहीं हो पा रहा है</string>
+    <string name="problem_channel_title">कनेक्शन की समस्याएँ</string>
+    <string name="problem_channel_description">ब्लूटूथ या कोई अनुमति बंद होने से सेंसर कनेक्ट न हो पाने पर मौन सूचना</string>
  <string name="allsentnoreceive">जब सब कुछ एक होस्ट को भेजा जा रहा है, तो \"से प्राप्त करें\" बंद होना चाहिए।</string>
  <string name="nomirrorport">पोर्ट नंबर मिरर पोर्ट से अलग होना चाहिए</string>
  <string name="nohttpport">पोर्ट नंबर http पोर्ट से अलग होना चाहिए</string>

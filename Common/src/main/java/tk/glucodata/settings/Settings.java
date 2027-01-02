@@ -93,7 +93,6 @@ import android.widget.ScrollView;
 import android.widget.Space;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -196,7 +195,7 @@ private class Closerun implements Runnable {
         int unit=mmolL.isChecked()?1:(mgdl.isChecked()?2:0);
         if(unit==0) {
            activity.setonback(this);
-           Applic.argToaster(activity, R.string.setunitfirst,Toast.LENGTH_SHORT);
+           Applic.showMessage(R.string.setunitfirst);
            return;
            }
         hidekeyboard();
@@ -218,7 +217,7 @@ private void makesettingsin(MainActivity act) {
         int unit=mmolL.isChecked()?1:(mgdl.isChecked()?2:0);
         if(unit==0) {
            act.setonback(closerun[0]);
-           Applic.argToaster(act, R.string.setunitfirst,Toast.LENGTH_SHORT);
+           Applic.showMessage(R.string.setunitfirst);
            return;
            }
         hidekeyboard();
@@ -562,7 +561,7 @@ static private void changeProfile(MainActivity act,int wasindex, ProfileSchedule
     if(wasindex<0) {
         index=Natives.nrScheduledProfiles( );
         if(index>=10) {
-                Applic.argToaster(act,act.getString(R.string.too_many_schedules),Toast.LENGTH_LONG);
+                Applic.showMessage(R.string.too_many_schedules);
                 return;
                 }
           }
@@ -624,7 +623,7 @@ static private void changeProfile(MainActivity act,int wasindex, ProfileSchedule
             return;
             }
         else {
-            Applic.argToaster(act,act.getString(R.string.too_many_schedules),Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.too_many_schedules);
             }
     	});
 //    Button help=getbutton(act,R.string.helpname);
@@ -909,12 +908,12 @@ new View[]{isvalue},new View[]{ringisvalue},new View[]{alarmis,alarmtype},new Vi
                         }
                     }
                   else {
-                        Applic.argToaster(context,context.getString(R.string.cantsetminutes)+context.getString(R.string.nothing_suffix),Toast.LENGTH_SHORT);
+                        Applic.showFieldError(losswait,context.getString(R.string.cantsetminutes)+context.getString(R.string.nothing_suffix));
                         return false;
                         }
                 } catch(Throwable e) {
                     Log.stack(LOG_ID,"parseShort",e);
-                    Applic.argToaster(context,context.getString(R.string.cantsetminutes)+str,Toast.LENGTH_SHORT);
+                    Applic.showFieldError(losswait,context.getString(R.string.cantsetminutes)+str);
                     return false;
                 }
             }
@@ -1279,7 +1278,7 @@ Runnable closerun= () -> {
       if(!thresstring.equals(newthreshold)) {
         float thres=str2float(newthreshold);
         if(thres>0.8f||thres<0.0f) {
-          Applic.argToaster(context, context.getString(R.string.threshold_should_be),Toast.LENGTH_LONG);
+          Applic.showMessage(R.string.threshold_should_be);
            }
          else
            setthreshold(thres);
@@ -1400,7 +1399,7 @@ private    void mksettings(MainActivity context) {
         alarmbut.setOnClickListener(v->{
             int unit=mmolL.isChecked()?1:(mgdl.isChecked()?2:0);
             if(unit==0) {
-                Applic.argToaster(context, R.string.setunitfirst,Toast.LENGTH_SHORT);
+                Applic.showMessage(R.string.setunitfirst);
                return;
                }
             alarmsettings(context,settinglayout);
@@ -1411,7 +1410,7 @@ private    void mksettings(MainActivity context) {
     close.setOnClickListener(v->{
             int unit=mmolL.isChecked()?1:(mgdl.isChecked()?2:0);
             if(unit==0) {
-            Applic.argToaster(context, R.string.setunitfirst,Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.setunitfirst);
                return;
             }
            context.poponback();
@@ -1623,7 +1622,7 @@ private    void mksettings(MainActivity context) {
     displayview.setOnClickListener(v-> {
         int unit=mmolL.isChecked()?1:(mgdl.isChecked()?2:0);
         if(unit==0) {
-            Applic.argToaster(context, R.string.setunitfirst,Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.setunitfirst);
            return;
            }
          displaysettings(context,this);
@@ -1753,7 +1752,6 @@ static private void exchanges(MainActivity context, View parent) {
                     if (!xdripdonthing[0]) {
                         xdripdonthing[0] = true;
                         librelinkbroadcast.setChecked(!isChecked);
-        //                Applic.argToaster(context,R.string.nolibrelink,Toast.LENGTH_LONG);
                         Broadcasts.setlibrereceivers(context, thelayout[0], librelinkbroadcast, xdripdonthing);
                     }
                 });

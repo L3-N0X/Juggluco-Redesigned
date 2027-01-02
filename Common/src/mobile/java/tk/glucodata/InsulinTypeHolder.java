@@ -32,7 +32,6 @@ import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.recyclerview.widget.RecyclerView;
 import tk.glucodata.Applic;
 import tk.glucodata.GlucoseCurve;

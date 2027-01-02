@@ -1,6 +1,5 @@
 package tk.glucodata.ui.screens
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.Applic
 import tk.glucodata.Dialogs
+import tk.glucodata.Log
 import tk.glucodata.MainActivity
 import tk.glucodata.Natives
 import tk.glucodata.R
@@ -380,22 +380,9 @@ fun ExportScreen(
                             try {
                                 Dialogs.runExport(activity, selectedTypeIndex, isCalibrated, effectiveDays)
                             } catch (e: Throwable) {
-                                Applic.argToaster(
-                                    activity,
-                                    context.getString(R.string.export_error, e.message),
-                                    Toast.LENGTH_SHORT
-                                )
+                                Log.stack("ExportScreen", "runExport", e)
+                                Applic.showMessage(R.string.export_error)
                             }
-                        } else {
-                            val dayCount = effectiveDays.toInt()
-                            Toast.makeText(
-                                context,
-                                context.getString(
-                                    R.string.export_initialized_days,
-                                    context.resources.getQuantityString(R.plurals.day_count, dayCount, dayCount)
-                                ),
-                                Toast.LENGTH_SHORT
-                            ).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),

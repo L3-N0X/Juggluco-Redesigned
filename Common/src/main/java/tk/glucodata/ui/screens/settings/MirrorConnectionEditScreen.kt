@@ -2,7 +2,6 @@ package tk.glucodata.ui.screens.settings
 
 import android.app.Activity
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +72,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -165,6 +167,8 @@ fun MirrorConnectionEditScreen(
 
     val state = editor
     val draft = state?.draft
+    // Goes away with the next change.
+    var saveError by remember(draft) { mutableStateOf<Int?>(null) }
     val snapshotStatus = connections
         .firstOrNull { it.index == connectionIndex }
         ?.status
@@ -680,11 +684,7 @@ fun MirrorConnectionEditScreen(
                                 Button(
                                     onClick = {
                                         repository.deleteMirrorConnection(connectionIndex)
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.loc_connection_deleted),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        Applic.showMessage(R.string.loc_connection_deleted)
                                         onNavigateBack()
                                     },
                                     colors = ButtonDefaults.buttonColors(
@@ -697,6 +697,16 @@ fun MirrorConnectionEditScreen(
                         }
                     }
                 } else {
+                    saveError?.let { error ->
+                        Text(
+                            text = stringResource(error),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .padding(bottom = 10.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                    }
                     AdaptiveButtonRow(modifier = Modifier.fillMaxWidth()) {
                         if (isEditing) {
                             OutlinedButton(
@@ -741,11 +751,7 @@ fun MirrorConnectionEditScreen(
                                         onMirrorSaved(context, result)
                                         onNavigateBack()
                                     } else {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(result.error.messageRes),
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        saveError = result.error.messageRes
                                     }
                                 }
                             },
@@ -784,11 +790,7 @@ fun MirrorConnectionEditScreen(
                     onClick = {
                         showResendConfirm = false
                         repository.resetMirrorConnection(connectionIndex)
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.loc_mirror_resend_done),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        Applic.showMessage(R.string.loc_mirror_resend_done)
                     }
                 ) {
                     Text(stringResource(R.string.ok))
@@ -924,14 +926,8 @@ private fun onMirrorSaved(context: Context, result: MirrorSaveResult) {
     }
     val warning = result.blocker?.takeIf { it.isNotBlank() }
         ?: context.getString(R.string.loc_mirror_data_not_all).takeIf { result.partialData }
-    warning?.let {
-        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
-    }
-    Toast.makeText(
-        context,
-        context.getString(R.string.loc_connection_saved),
-        Toast.LENGTH_SHORT
-    ).show()
+    Applic.showMessage(R.string.loc_connection_saved)
+    Applic.showMessage(warning)
 }
 
 /** One of the mutually exclusive options, e.g. the connection method. */

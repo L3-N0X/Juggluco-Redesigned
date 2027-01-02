@@ -599,7 +599,11 @@ internal fun FullScreenDialog(onDismiss: () -> Unit, content: @Composable () -> 
     ) {
         EditorWindowSetup()
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            Box { content() }
+            // Handled here, so the message sits above the system bars and the keyboard as well.
+            Column(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                Box(modifier = Modifier.weight(1f)) { content() }
+                MessageBar()
+            }
         }
     }
 }

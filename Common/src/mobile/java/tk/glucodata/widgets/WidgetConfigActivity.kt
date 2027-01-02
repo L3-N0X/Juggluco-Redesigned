@@ -100,6 +100,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveSegmentedRow
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.components.SpreadRow
 import tk.glucodata.ui.screens.ScreenLayout
 import tk.glucodata.ui.screens.settings.ColorPickerDialog
@@ -309,7 +310,10 @@ private fun WidgetScaffold(
         bottomBar = bottomBar,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) { content() }
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            Box(modifier = Modifier.weight(1f)) { content() }
+            MessageBar()
+        }
     }
 }
 

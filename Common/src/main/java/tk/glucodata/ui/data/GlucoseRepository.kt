@@ -122,7 +122,6 @@ sealed interface SensorActivationState {
         val warmupMinutes: Int = 60
     ) : SensorActivationState
     data class Failure(val reason: String? = null) : SensorActivationState
-    data object Cancelled : SensorActivationState
 }
 
 class GlucoseRepository(
@@ -915,9 +914,10 @@ class GlucoseRepository(
         _sensorActivationState.value = SensorActivationState.Failure(reason)
     }
 
+    /** Closes the sheet, unless the sensor was activated just before the user could cancel. */
     fun cancelSensorActivation() {
         if (_sensorActivationState.value is SensorActivationState.Success) return
-        _sensorActivationState.value = SensorActivationState.Cancelled
+        _sensorActivationState.value = SensorActivationState.Idle
     }
 
     fun resetSensorActivation() {

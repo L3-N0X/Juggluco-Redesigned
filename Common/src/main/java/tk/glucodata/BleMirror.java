@@ -80,6 +80,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class BleMirror {
     private static final String LOG_ID="BleMirror";
+    private static final String LABEL_NOT_UNIQUE="Bluetooth mirror labels must be unique";
     // v15 introduced the d20 token-addressed UUID namespace.  Use that same
     // token-addressed ATT database on Android 5: this is the layout that was
     // demonstrably working on XA1 -> J5 before the v24 regression.  d30 below is
@@ -545,7 +546,7 @@ public final class BleMirror {
         }
         for(Config config:configurations) {
             if(labelCounts.getOrDefault(config.normalizedLabel,0)>1)
-                config.invalidate("Bluetooth mirror labels must be unique");
+                config.invalidate(LABEL_NOT_UNIQUE);
             config.finishSecurity();
             Log.i(LOG_ID,"Bluetooth discovery identity: index="+config.hostIndex+
                     " label="+config.label+" token="+tokenFingerprint(config.discoveryToken)+
@@ -649,15 +650,28 @@ public final class BleMirror {
         }
     }
 
+    /** What the user has to sort out before this connection can work, in their language. */
     public static String blockingStatusForConnection(int index) {
+        final int message;
         synchronized(lock) {
             final Link link=linksByIndex.get(index);
             if(link==null)
                 return null;
             if(link.configError!=null)
-                return link.configError;
-            return operationBlockerLocked(link);
+                message=LABEL_NOT_UNIQUE.equals(link.configError)?R.string.loc_mirror_label_in_use:
+                        R.string.loc_mirror_invalid_transport;
+            else if(operationBlockerLocked(link)==null)
+                return null;
+            else if(adapter==null||bluetoothManager==null)
+                message=R.string.bluetooth_le_unavailable;
+            else if(!Applic.canBluetooth())
+                message=R.string.turn_on_nearby_devices_permission;
+            else if(Build.VERSION.SDK_INT<31&&!Applic.mayscan())
+                message=R.string.turn_on_location_permission;
+            else
+                message=R.string.bluetooth_is_turned_off;
         }
+        return Applic.getContext().getString(message);
     }
 
     public static boolean isReady() {

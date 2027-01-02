@@ -10,6 +10,8 @@
 
 <string name="error_nfc_device_not_supported">Impossible de scanner: pas de NFC sur cet appareil</string>
 <string name="error_nfc_disabled">NFC est désactivé, vous pouvez l\'activer dans les paramètres de l\'appareil.</string>
+    <string name="nfc_tag_unsupported">Ce tag NFC n\'est pas un capteur pris en charge</string>
+    <string name="code_scanner_unavailable">Le lecteur de codes n\'est pas disponible</string>
 
 <string name="kerfstok_missing_title">Kerfstok n\'est pas installé sur la montre</string>
 <string name="kerfstok_missing_message">Kerfstok n\'est pas installé sur la montre. Vous pouvez l\'obtenir dans le Garmin connectiq store</string>
@@ -31,6 +33,8 @@
 <string name="nobluetooth">Pas de bluetooth</string>
 <string name="bluetoothenabled">Bluetooth Activé</string>
 <string name="bluetoothdisabled">Bluetooth Désactivé</string>
+<string name="enable_bluetooth">Activer le Bluetooth</string>
+<string name="bluetooth_is_turned_off">Le Bluetooth est désactivé</string>
 <string name="amountsname">Quantités</string>
 <string name="mealsname">Repas</string>
 <string name="closename">Fermer</string>
@@ -161,6 +165,13 @@
 <string name="savefailed">Erreur lors de la sauvegarde</string>
 <string name="notsaved">Non sauvegardé</string>
 <string name="failedbyexception">Echec par exception</string>
+    <string name="not_enough_storage">Espace de stockage libre insuffisant</string>
+    <string name="cant_create_folder">Impossible de créer le dossier %1$s</string>
+    <string name="allow_permission">Autoriser</string>
+    <string name="bluetooth_le_unavailable">Le Bluetooth n\'est pas disponible sur cet appareil</string>
+    <string name="problem_sensor_not_connecting">Le capteur ne peut pas se connecter</string>
+    <string name="problem_channel_title">Problèmes de connexion</string>
+    <string name="problem_channel_description">Avis silencieux quand le Bluetooth ou une autorisation manque et que le capteur ne peut pas se connecter</string>
 <string name="nodata">Pas de données</string>
 <string name="addsensorenddate">Ajouter date de fin de capteur dans le calendrier par l\'appli</string>
 <string name="enddatesensor">"Date de fin du capteur "</string>

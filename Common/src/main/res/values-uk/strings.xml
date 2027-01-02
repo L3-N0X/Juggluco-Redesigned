@@ -7,6 +7,7 @@
     <string name="garmin_initialization_error">"Помилка ініціалізації Garmin connect SDK: "</string>
     <string name="error_nfc_device_not_supported">Сканування неможливо, на цьому пристрої немає NFC</string>
     <string name="error_nfc_disabled">NFC вимкнено, ви можете ввімкнути його в налаштуваннях пристрою.</string>
+    <string name="nfc_tag_unsupported">Ця NFC-мітка не є підтримуваним сенсором</string>
     <string name="kerfstok_missing_title">Kerfstok не встановлено на годинник</string>
     <string name="kerfstok_missing_message">Kerfstok не встановлено на годинник. Ви можете придбати його в магазині Garmin</string>
     <string name="alarm_description">Занадто низький або занадто високий рівень глюкози</string>
@@ -156,6 +157,8 @@
     <string name="savefailed">Не вдалося зберегти</string>
     <string name="notsaved">Не збережено</string>
     <string name="failedbyexception">Не вдалося через виняток</string>
+    <string name="not_enough_storage">Недостатньо вільного місця в пам\'яті</string>
+    <string name="cant_create_folder">Не вдалося створити папку %1$s</string>
     <string name="nodata">Немає даних</string>
     <string name="addsensorenddate">Додайте кінцеву дату датчика до календаря</string>
     <string name="enddatesensor">"Датчик кінцевої дати "</string>
@@ -300,9 +303,14 @@
     <string name="too_large">" занадто великий"</string>
     <string name="can_t_use_specification">Неможливо використати специфікацію</string>
     <string name="turn_on_nearby_devices_permission">Увімкнути дозвіл ПРИСТРОЇ ПОБЛИЗУ</string>
+    <string name="allow_permission">Дозволити</string>
     <string name="enable_bluetooth">Увімкніть Bluetooth</string>
     <string name="turn_on_location_permission">Увімкніть дозвіл на місцезнаходження</string>
     <string name="bluetooth_is_turned_off">Bluetooth вимкнено</string>
+    <string name="bluetooth_le_unavailable">Bluetooth недоступний на цьому пристрої</string>
+    <string name="problem_sensor_not_connecting">Сенсор не може підключитися</string>
+    <string name="problem_channel_title">Проблеми з підключенням</string>
+    <string name="problem_channel_description">Беззвучне сповіщення, коли Bluetooth або дозвіл вимкнено і сенсор не може підключитися</string>
     <string name="allsentnoreceive">Коли все надсилається на хост, \"Отримати від\" має бути вимкнено.</string>
     <string name="nomirrorport">Номер порту має відрізнятися від дзеркального порту</string>
     <string name="nohttpport">Номер порту має відрізнятися від порту http</string>
@@ -462,6 +470,7 @@
     <string name="jugglucoupdate">Вік показання</string>
     <string name="retrieve">Отримати із сервера</string>
     <string name="wrongcode">Неправильний QR-код</string>
+    <string name="code_scanner_unavailable">Сканер кодів недоступний</string>
     <string name="leave">Вийти?</string>
     <string name="id0message">Ідентифікатор має відрізнятися від 0</string>
     <string name="emailnotused">Комбінація електронної пошти й пароля не використовується та не буде збережена.</string>

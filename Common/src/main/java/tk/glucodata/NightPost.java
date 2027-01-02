@@ -55,7 +55,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import android.widget.Space;
-import android.widget.Toast;
 
 import androidx.annotation.Keep;
 
@@ -452,7 +451,7 @@ public static void  config(MainActivity act, View settingsview) {
         treatments.setOnCheckedChangeListener( (buttonView,  isChecked) -> {
               if(isChecked) {
                 if(!Natives.canSendNumbers(1)) {
-                    Toast.makeText(act, R.string.libresetalllabels, Toast.LENGTH_LONG).show();
+                    Applic.showMessage(R.string.libresetalllabels);
                     treatments.setChecked(false);
                     return;
                     }

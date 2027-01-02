@@ -44,7 +44,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Random;
@@ -591,12 +590,12 @@ static void menuitem(MainActivity act, NumberView numb, int mealptr, int pos, In
         });});
     Save.setOnClickListener(v-> {
         if(ingred[0]==-1) {
-            Applic.argToaster(act, R.string.specifyingredient, Toast.LENGTH_SHORT);
+            Applic.showMessage(R.string.specifyingredient);
             return;
             }
          float am=str2float( amount.getText().toString());
          if(am==0.0f) {
-            Applic.argToaster(act, R.string.specifyhowmuch, Toast.LENGTH_SHORT);
+            Applic.showFieldError(amount,act.getString(R.string.specifyhowmuch));
             return;
              }    
         int newmealptr=Natives.changemealitem(mealptr,pos,ingred[0],am);
@@ -695,7 +694,7 @@ static private void doSearchIngr(MainActivity act,View view,IngredientViewAdapte
                     doonback();
                     }
                  else {
-                    Applic.argToaster(act, act.getString(R.string.regex_error_try_again), Toast.LENGTH_LONG);
+                    Applic.showFieldError(searchstr,act.getString(R.string.regex_error_try_again));
                     }
                     };
     searchstr.setOnEditorActionListener(new TextView.OnEditorActionListener() {

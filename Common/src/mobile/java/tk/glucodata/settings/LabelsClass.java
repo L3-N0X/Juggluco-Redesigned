@@ -51,7 +51,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -141,10 +140,10 @@ void mkchangelabel(MainActivity context,Runnable onsave,View parent) {
             String name=label.getText().toString();
             int pos=(labelpos>=0) ? labelpos:labels.size()-1;
             if(wei>0.0)  {
-                  Toast.makeText(context,String.format(Applic.usedlocale,context.getString(R.string.usedweight),wei), Toast.LENGTH_LONG).show();
+                  Applic.showMessage(String.format(Applic.usedlocale,context.getString(R.string.usedweight),wei));
                 }
             if(!Natives.setlabel(pos,name,pr,wei)) {
-                Applic.argToaster(context, name+context.getString(R.string.toolarg), Toast.LENGTH_SHORT);
+                Applic.showFieldError(label,name+context.getString(R.string.toolarg));
                 return;
                 }
             if(labelpos>=0) {

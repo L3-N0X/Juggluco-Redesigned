@@ -33,7 +33,6 @@ import android.widget.Button;
 
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 //import com.judemanutd.autostarter.AutoStartPermissionHelper;
 

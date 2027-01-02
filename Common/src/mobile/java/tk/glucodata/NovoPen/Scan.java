@@ -97,7 +97,7 @@ public class Scan {
         }
 
         final var failread =act.getString(R.string.penfailed);
-        Applic.Toaster(failread);
+        Applic.showMessage(failread);
     }
     private static void earlytimeconfirmation(MainActivity act) {
         AlertDialog.Builder builder = new AlertDialog.Builder(act);
@@ -225,14 +225,14 @@ static void setInsulin(MainActivity context, OpContext op) {
                     var dose=doses.get(d);
                     int back=savenovopen(dose.referencetime,serial,ty,dose.rawdoses,d==lastdose);
                     if(back<0)  {
-                        Applic.Toaster(context.getString(R.string.wentwrong));
+                        Applic.showMessage(R.string.wentwrong);
                         context.doonback();
                         return;
                         }
                     else
                         nr+=back;
                     }
-                Applic.Toaster(nr+(nr==1?context.getString(R.string.dosis):context.getString(R.string.doses))+context.getString(R.string.saved));
+                Applic.showMessage(nr+(nr==1?context.getString(R.string.dosis):context.getString(R.string.doses))+context.getString(R.string.saved));
                 if(nr>0) context.requestRender();
                 context.doonback();
                 };

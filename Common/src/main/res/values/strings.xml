@@ -10,6 +10,7 @@
 
     <string name="error_nfc_device_not_supported">Scanning impossible, no NFC on this device</string>
     <string name="error_nfc_disabled">NFC is disabled, you can enable it in device settings.</string>
+    <string name="nfc_tag_unsupported">This NFC tag is not a supported sensor</string>
 
    <string name="kerfstok_missing_title">Kerfstok is not installed on watch</string>
     <string name="kerfstok_missing_message">Kerfstok is not installed on watch. In Garmin Connect IQ store you can get it</string>
@@ -162,6 +163,8 @@
  <string name="savefailed">Save failed</string>
  <string name="notsaved">Not saved</string>
  <string name="failedbyexception">Failed (exception)</string>
+    <string name="not_enough_storage">Not enough free storage space</string>
+    <string name="cant_create_folder">Can\'t create the folder %1$s</string>
  <string name="nodata">No data</string>
  <string name="addsensorenddate">Add sensor end date to calendar app</string>
  <string name="enddatesensor">"End date sensor "</string>
@@ -314,9 +317,14 @@
  <string name="too_large">" too large"</string>
  <string name="can_t_use_specification">Can\'t use specification</string>
  <string name="turn_on_nearby_devices_permission">Turn on NEARBY DEVICES permission</string>
+    <string name="allow_permission">Allow</string>
     <string name="enable_bluetooth">Enable Bluetooth</string>
  <string name="turn_on_location_permission">Turn on Location permission</string>
  <string name="bluetooth_is_turned_off">Bluetooth is turned off</string>
+    <string name="bluetooth_le_unavailable">Bluetooth is not available on this device</string>
+    <string name="problem_sensor_not_connecting">Sensor can\'t connect</string>
+    <string name="problem_channel_title">Connection problems</string>
+    <string name="problem_channel_description">Silent notice when Bluetooth or a permission is off and the sensor can\'t connect</string>
  <string name="allsentnoreceive">When everything is sent to a host, \"Receive from\" should be turned off.</string>
  <string name="nomirrorport">The port number should be different from the mirror port</string>
  <string name="nohttpport">The port number should be different from the http port</string>
@@ -513,6 +521,7 @@
 
      <string name="retrieve">Retrieve from server</string>
      <string name="wrongcode">Wrong QR code</string>
+    <string name="code_scanner_unavailable">The code scanner is not available</string>
      <string name="leave">Leave?</string>
      <string name="id0message">ID should be different from 0</string>
      <string name="emailnotused">Email password combination not used and will not be saved.</string>
@@ -621,6 +630,7 @@
     <string name="garmin_libre3_multiple_sensors">More than one Libre 3 sensor is active</string>
     <string name="garmin_libre3_not_authorized">Libre 3 is not fully authorized yet</string>
     <string name="garmin_libre3_find_failed">Can\'t find the active Libre 3 sensor</string>
+    <string name="garmin_libre3_send_failed">Can\'t transfer the Libre 3 sensor to the Garmin watch</string>
    
     <string name="garmin_libre3_backfill_send_failed">Can\'t send Libre 3 backfill position to Garmin</string>
 
@@ -1162,15 +1172,13 @@
     <string name="app_log_saved">Logged %1$s: %2$s</string>
     <string name="nfc_ready_instruction">NFC ready: Hold the back of the phone to the sensor</string>
     <string name="nfc_unavailable_error">NFC not available: %1$s</string>
-    <string name="switched_to_legacy_view">Switched to Legacy OpenGL View. Press Back to return.</string>
 
     <string name="export_glucose_data_description">Export Glucose Data: %1$s</string>
     <plurals name="day_count"><item quantity="one">%d Day</item><item quantity="other">%d Days</item></plurals>
     <string name="export_summary_section">Summary &amp; export</string>
     <string name="export_summary">Summary: %1$s (%2$s) • %3$s</string>
     <string name="export_summary_calibrated">%1$s • %2$s</string>
-    <string name="export_error">Export error: %1$s</string>
-    <string name="export_initialized_days">Export initialized for %1$s</string>
+    <string name="export_error">The export could not be started</string>
 
     <string name="settings_summary_unit">Unit</string>
     <string name="settings_summary_target_range">Target Range</string>
@@ -1237,7 +1245,7 @@
     <string name="sensor_pairing_bluetooth">Bluetooth Pairing</string>
     <string name="sensor_pairing_qr_ble">QR Code / BLE</string>
     <string name="sensor_pairing_compose_nfc_only">This pairing method is available from the sensor device list. Choose an NFC sensor to scan here.</string>
-    <string name="sensor_expiry_calendar_failed">Unable to open calendar: %1$s</string>
+    <string name="sensor_expiry_calendar_failed">Unable to open the calendar</string>
     <string name="sensor_step_clean_title">Clean &amp; Apply</string>
     <string name="sensor_step_clean_desc">Wipe the back of your upper arm with an alcohol pad. Allow it to dry thoroughly, then apply the sensor firmly.</string>
     <string name="sensor_step_position_title">Position Phone</string>
@@ -1255,7 +1263,6 @@
     <string name="sensor_activation_second_scan_title">Scan sensor again</string>
     <string name="sensor_activation_verifying_title">Confirming sensor</string>
     <string name="sensor_activation_failed_title">Sensor not activated</string>
-    <string name="sensor_activation_cancelled_title">Sensor scan cancelled</string>
     <string name="sensor_activation_waiting_desc">Hold the back of your phone over the selected sensor.</string>
     <string name="sensor_activation_reading_desc">Reading the sensor and checking its activation status…</string>
     <string name="sensor_activation_activating_desc">The sensor accepted the activation request. Keep it in place while setup finishes…</string>
@@ -1263,8 +1270,7 @@
     <string name="sensor_activation_verifying_desc">Checking that the sensor is registered and ready for warmup…</string>
     <string name="sensor_activation_failed_desc">The sensor could not be activated.</string>
     <string name="sensor_activation_failed_retry_desc">Check that the correct sensor is selected and in range, then try again.</string>
-    <string name="sensor_activation_cancelled_desc">The scan was cancelled before the sensor was activated.</string>
-    <string name="sensor_activation_cancelled_retry_desc">You can start another scan with the same sensor model.</string>
+    <string name="sensor_activation_failed_code">The sensor could not be activated (code %1$d). Hold the phone to it and try again.</string>
     <string name="sensor_activation_retry">Try again</string>
     <string name="sensor_end_session_title">End Sensor Session?</string>
     <string name="sensor_end_session_confirm">Are you sure you want to end %1$s (Serial: %2$s)?\n\nFreeStyle Libre and CGM sensors cannot be restarted once permanently ended.</string>
@@ -1349,7 +1355,7 @@
     <string name="trend_falling_rapidly">Falling rapidly</string>
     <string name="trend_unknown">No trend available</string>
 
-    <string name="report_error">Report error: %1$s</string>
+    <string name="report_error">The report could not be opened</string>
     <string name="custom_stats_period_title">Custom Stats Period</string>
     <string name="custom_stats_period_desc">Select the time interval for clinical stats, TIR, and AGP profile analysis</string>
     <string name="stats_days_analyzed">Days Analyzed</string>
@@ -1369,7 +1375,6 @@
     <string name="search_results">Results</string>
     <plurals name="search_matches_found"><item quantity="one">Found %d match</item><item quantity="other">Found %d matches</item></plurals>
     <string name="search_no_matches">No matching readings or events found</string>
-    <string name="date_navigated">Navigated to %1$s</string>
     <string name="jumped_to_last_scan">Jumped to last scan: %1$s</string>
     <string name="no_nfc_scans_recorded">No NFC scans recorded yet</string>
     <string name="previous_match">Previous match</string>
@@ -1461,9 +1466,9 @@
     <string name="loc_common_upload_now">Upload now</string>
     <string name="loc_common_connected_watches">Connected watches (%1$d)</string>
     <plurals name="loc_connected_watches"><item quantity="one">Connected watch (%d)</item><item quantity="other">Connected watches (%d)</item></plurals>
-    <string name="loc_error_with_detail">Error: %1$s</string>
-    <string name="loc_sync_error_with_detail">Sync: %1$s</string>
-    <string name="loc_reinit_error_with_detail">Reinitialization: %1$s</string>
+    <string name="loc_action_failed">That did not work</string>
+    <string name="loc_sync_failed">Syncing did not work</string>
+    <string name="loc_reinit_failed">Reinitializing did not work</string>
 
     <string name="loc_alert_default_name">Alert</string>
     <string name="loc_alert_on">Alert on</string>
@@ -1718,8 +1723,6 @@
     <string name="loc_vibration_custom">Custom</string>
 
     <string name="loc_wear_integration">Wear OS Integration</string>
-    <string name="loc_wear_service_enabled">Wear OS service enabled</string>
-    <string name="loc_wear_service_disabled">Wear OS service disabled</string>
     <string name="loc_wear_scan_desc">Scan for connected Wear OS watches via Google Play Services and BLE</string>
     <string name="loc_scanning_watches">Scanning for watches…</string>
     <string name="loc_wear_connect_instructions">To connect your Wear OS watch:\n1. Install and launch Juggluco Wear OS on your watch.\n2. Make sure Bluetooth is connected in the watch companion app.\n3. Important: Watch and phone apps must have matching build types and package names (see diagnostics below).\n4. In the watch companion app, enable “Allow background activity” for Juggluco.\n5. Tap “Search for Watches” above once the watch app is open.</string>
@@ -1788,7 +1791,7 @@
     <string name="loc_account_patient_id">Account / Patient ID (optional)</string>
     <string name="loc_upload_amounts_desc">Upload logged carbs and insulin doses along with the glucose Stream</string>
     <string name="loc_libreview_saved">LibreView credentials saved</string>
-    <string name="loc_error_saving">Error saving: %1$s</string>
+    <string name="loc_error_saving">Saving did not work</string>
     <string name="loc_libreview_upload_started">LibreView upload started in the background</string>
     <string name="loc_upload_failed">Upload failed: %1$s</string>
     <string name="loc_libreview_info">LibreView is Abbott\'s official diabetes cloud platform. Syncing transmits Libre 2 and Libre 3 glucose records so your clinical care team can view your ambulatory glucose profile (AGP).</string>
@@ -1862,7 +1865,7 @@
     <string name="about_hardware_abbott">Abbott FreeStyle Libre</string>
     <string name="about_hardware_dexcom">Dexcom CGM</string>
     <string name="about_hardware_sibionics">SiBionics CGM</string>
-    <!-- Legacy Java UI: toasts, dialogs and buttons -->
+    <!-- Legacy Java UI: messages, dialogs and buttons -->
     <string name="too_many_schedules">Too many schedules</string>
     <string name="threshold_should_be">A threshold should 0.0 - 0.8</string>
     <string name="hostname_is_slow">hostname is slow</string>
@@ -1878,15 +1881,11 @@
     <string name="adding_meter_failed">Adding meter %1$s failed</string>
     <string name="regex_error_try_again">Regex error, try again</string>
     <string name="glucose_meter_not_used">Glucose meter will not be used</string>
-    <string name="app_is_already_running">APP_IS_ALREADY_RUNNING</string>
-    <string name="open_app">Open App</string>
     <string name="index_too_large">index %1$d too large</string>
     <string name="label_too_long">%1$s too long</string>
     <string name="invalid_value">%1$s invalid</string>
     <string name="nothing_suffix">" nothing"</string>
     <string name="to_get_older_values_scan_again">To get older values you have to scan again</string>
-    <string name="move_to_zxing">Move to zXing</string>
-    <string name="cancelled">Cancelled</string>
     <string name="iob">IOB</string>
     <string name="intro">Intro</string>
     <string name="qr">QR</string>
@@ -1953,10 +1952,10 @@
     <string name="loc_test_voice">Test voice synthesis</string>
     <string name="loc_test_voice_desc">Speak a test phrase using the current rate and pitch</string>
     <string name="loc_test_phrase">Glucose 105, trending stable</string>
-    <string name="loc_voice_test_triggered">Voice test triggered</string>
     <string name="loc_reset_voice">Reset default voice settings</string>
     <string name="loc_reset_voice_desc">Reset speech speed (1.0×) and pitch (1.0×) to normal</string>
     <string name="loc_voice_reset">Voice reset to defaults</string>
+    <string name="loc_voice_unavailable">Voice output is not available on this device</string>
     <string name="loc_voice_info">Juggluco uses Android\'s built-in Text-to-Speech (TTS) engine. Readings are pronounced whenever a new glucose point arrives via Bluetooth Stream or NFC scan.</string>
 
     <string name="loc_turn_endpoint">Relay server endpoint</string>
@@ -2005,7 +2004,7 @@
     <string name="loc_cert_import_failed">Could not read the selected file</string>
     <string name="loc_cert_too_small">The selected file is too small to be a certificate</string>
     <string name="loc_cert_too_large">The selected file is too large to be a certificate</string>
-    <string name="loc_https_start_failed">HTTPS was not started: %1$s</string>
+    <string name="loc_https_start_failed">HTTPS was not started. Check the private key and the certificate chain.</string>
 
     <string name="loc_target_range">Target range</string>
     <string name="loc_example_value">e.g. %1$s</string>

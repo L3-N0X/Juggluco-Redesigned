@@ -40,7 +40,6 @@ import android.widget.Button;
 
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.Arrays;
 
@@ -387,7 +386,7 @@ static public synchronized void scan(GlucoseCurve curve,Tag tag) {
             }
     if(value==0) {
         if (ComposeUiBridge.isComposeUiActive && ret != 0) {
-            ComposeUiBridge.reportSensorActivationFailure("Sensor activation failed (" + ret + ")");
+            ComposeUiBridge.reportSensorActivationFailure(main.getString(R.string.sensor_activation_failed_code, ret));
         }
         curve.render.badscan = ret;
         failure(vibrator);
@@ -509,10 +508,8 @@ private static void insertcalendar(MainActivity act,String name,long endtime) {
         askcalendar=false;
         } 
     catch(Throwable error) {
-            String mess=error.getMessage();
-            if(mess==null) mess="Exception";
-            Log.stack(LOG_ID,mess,error);
-            Toast.makeText(act,mess, Toast.LENGTH_LONG).show();
+            Log.stack(LOG_ID,"insertcalendar",error);
+            Applic.showMessage(R.string.sensor_expiry_calendar_failed);
             }
     }
 }

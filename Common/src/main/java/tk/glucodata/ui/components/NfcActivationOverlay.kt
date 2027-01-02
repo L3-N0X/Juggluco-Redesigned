@@ -2,7 +2,6 @@ package tk.glucodata.ui.components
 
 import android.content.Intent
 import android.provider.CalendarContract
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Nfc
-import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import tk.glucodata.Applic
 import tk.glucodata.R
 import tk.glucodata.ui.data.SensorActivationState
 import java.text.DateFormat
@@ -99,7 +98,6 @@ fun NfcActivationOverlay(
                 val icon = when (activationState) {
                     is SensorActivationState.Success -> Icons.Default.CheckCircle
                     is SensorActivationState.Failure -> Icons.Default.ErrorOutline
-                    SensorActivationState.Cancelled -> Icons.Default.Sensors
                     else -> Icons.Default.Nfc
                 }
                 val iconContainer = when (activationState) {
@@ -135,7 +133,6 @@ fun NfcActivationOverlay(
                         SensorActivationState.Verifying -> stringResource(R.string.sensor_activation_verifying_title)
                         is SensorActivationState.Success -> stringResource(R.string.sensor_started_success)
                         is SensorActivationState.Failure -> stringResource(R.string.sensor_activation_failed_title)
-                        SensorActivationState.Cancelled -> stringResource(R.string.sensor_activation_cancelled_title)
                     },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
@@ -217,15 +214,7 @@ fun NfcActivationOverlay(
                     }
                     is SensorActivationState.Failure -> {
                         Text(
-                            text = stringResource(R.string.sensor_activation_failed_retry_desc),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                    SensorActivationState.Cancelled -> {
-                        Text(
-                            text = stringResource(R.string.sensor_activation_cancelled_retry_desc),
+                            text = activationState.reason ?: stringResource(R.string.sensor_activation_failed_retry_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -234,6 +223,7 @@ fun NfcActivationOverlay(
                     SensorActivationState.Idle -> Unit
                 }
 
+                MessageBar()
                 Spacer(modifier = Modifier.height(4.dp))
 
                 when {
@@ -267,12 +257,8 @@ fun NfcActivationOverlay(
                                                 .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, activationState.endTime)
                                                 .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, activationState.endTime + 1000L)
                                         )
-                                    } catch (error: Throwable) {
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(R.string.sensor_expiry_calendar_failed, error.message ?: ""),
-                                            Toast.LENGTH_LONG
-                                        ).show()
+                                    } catch (_: Throwable) {
+                                        Applic.showMessage(R.string.sensor_expiry_calendar_failed)
                                     }
                                 }
                                 onDismiss()

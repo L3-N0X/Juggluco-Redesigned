@@ -71,7 +71,7 @@ public class DeviceList {
                             MeterConfig.config((MainActivity)view.getContext(),meterIndex,parent,device,null);
                             }
                          else {
-                            Applic.Toaster(view.getContext().getString(R.string.adding_meter_failed, deviceName));
+                            Applic.showMessage(view.getContext().getString(R.string.adding_meter_failed, deviceName));
                             }
                          }
                      }
