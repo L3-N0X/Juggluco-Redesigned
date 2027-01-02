@@ -18,6 +18,7 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.currentBackStackEntryAsState
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import tk.glucodata.ui.components.SwipeToLeave
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.screens.WearAlertEditScreen
 import tk.glucodata.ui.screens.WearAlertsScreen
@@ -109,79 +110,81 @@ fun WearApp(
     }
 
     WearJugglucoTheme {
-        AppScaffold {
-            SwipeDismissableNavHost(
-                navController = navController,
-                startDestination = WearNavRoutes.HOME
-            ) {
-                composable(WearNavRoutes.HOME) {
-                    WearHomeScreen(
-                        repository = repository,
-                        onNavigateToGraph = { navigateSingleTop(WearNavRoutes.GRAPH) },
-                        onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") },
-                        onLogOther = { navigateSingleTop(WearNavRoutes.LOG) },
-                        onNavigateToSensors = { navigateSingleTop(WearNavRoutes.SENSORS) },
-                        onNavigateToSettings = { navigateSingleTop(WearNavRoutes.SETTINGS) },
-                        onNavigateToAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) }
-                    )
-                }
+        SwipeToLeave(enabled = currentEntry?.destination?.route == WearNavRoutes.HOME) {
+            AppScaffold {
+                SwipeDismissableNavHost(
+                    navController = navController,
+                    startDestination = WearNavRoutes.HOME
+                ) {
+                    composable(WearNavRoutes.HOME) {
+                        WearHomeScreen(
+                            repository = repository,
+                            onNavigateToGraph = { navigateSingleTop(WearNavRoutes.GRAPH) },
+                            onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") },
+                            onLogOther = { navigateSingleTop(WearNavRoutes.LOG) },
+                            onNavigateToSensors = { navigateSingleTop(WearNavRoutes.SENSORS) },
+                            onNavigateToSettings = { navigateSingleTop(WearNavRoutes.SETTINGS) },
+                            onNavigateToAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) }
+                        )
+                    }
 
-                composable(WearNavRoutes.GRAPH) {
-                    WearGraphScreen(
-                        repository = repository,
-                        onBack = { navController.popBackStack() }
-                    )
-                }
+                    composable(WearNavRoutes.GRAPH) {
+                        WearGraphScreen(
+                            repository = repository,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
 
-                composable(WearNavRoutes.LOG) {
-                    WearQuickLogScreen(
-                        repository = repository,
-                        onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") }
-                    )
-                }
+                    composable(WearNavRoutes.LOG) {
+                        WearQuickLogScreen(
+                            repository = repository,
+                            onLog = { label -> navigateSingleTop("${WearNavRoutes.LOG}/$label") }
+                        )
+                    }
 
-                composable("${WearNavRoutes.LOG}/{label}") { entry ->
-                    WearQuickLogDialScreen(
-                        repository = repository,
-                        labelIndex = entry.arguments?.getString("label")?.toIntOrNull() ?: -1,
-                        onDone = { returnToHome() }
-                    )
-                }
+                    composable("${WearNavRoutes.LOG}/{label}") { entry ->
+                        WearQuickLogDialScreen(
+                            repository = repository,
+                            labelIndex = entry.arguments?.getString("label")?.toIntOrNull() ?: -1,
+                            onDone = { returnToHome() }
+                        )
+                    }
 
-                composable(WearNavRoutes.SENSORS) {
-                    WearSensorsScreen(
-                        repository = repository,
-                        onTriggerNfcScan = onTriggerNfcScan,
-                        onSyncPhone = onSyncPhone
-                    )
-                }
+                    composable(WearNavRoutes.SENSORS) {
+                        WearSensorsScreen(
+                            repository = repository,
+                            onTriggerNfcScan = onTriggerNfcScan,
+                            onSyncPhone = onSyncPhone
+                        )
+                    }
 
-                composable(WearNavRoutes.SETTINGS) {
-                    WearSettingsScreen(
-                        repository = repository,
-                        onOpenAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) },
-                        onOpenAppearance = { navigateSingleTop(WearNavRoutes.APPEARANCE) }
-                    )
-                }
+                    composable(WearNavRoutes.SETTINGS) {
+                        WearSettingsScreen(
+                            repository = repository,
+                            onOpenAlerts = { navigateSingleTop(WearNavRoutes.ALERTS) },
+                            onOpenAppearance = { navigateSingleTop(WearNavRoutes.APPEARANCE) }
+                        )
+                    }
 
-                composable(WearNavRoutes.APPEARANCE) {
-                    WearAppearanceScreen()
-                }
+                    composable(WearNavRoutes.APPEARANCE) {
+                        WearAppearanceScreen()
+                    }
 
-                composable(WearNavRoutes.ALERTS) {
-                    WearAlertsScreen(
-                        repository = repository,
-                        onEditRule = { id -> navigateSingleTop("${WearNavRoutes.ALERT_EDIT}/$id") }
-                    )
-                }
+                    composable(WearNavRoutes.ALERTS) {
+                        WearAlertsScreen(
+                            repository = repository,
+                            onEditRule = { id -> navigateSingleTop("${WearNavRoutes.ALERT_EDIT}/$id") }
+                        )
+                    }
 
-                composable("${WearNavRoutes.ALERT_EDIT}/{id}") { entry ->
-                    val unit by repository.unit.collectAsState()
-                    WearAlertEditScreen(
-                        ruleId = entry.arguments?.getString("id").orEmpty(),
-                        unit = unit,
-                        onBack = { navController.popBackStack() }
-                    )
+                    composable("${WearNavRoutes.ALERT_EDIT}/{id}") { entry ->
+                        val unit by repository.unit.collectAsState()
+                        WearAlertEditScreen(
+                            ruleId = entry.arguments?.getString("id").orEmpty(),
+                            unit = unit,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
         }

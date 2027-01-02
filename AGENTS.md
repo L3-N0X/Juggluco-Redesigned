@@ -98,6 +98,13 @@
 
 ---
 
+## Leaving the Watch App
+- **The swipe on the home screen leaves, and the activity stays:** every way out ends in `moveTaskToBack`, never in `finish()`, so coming back is immediate.
+- **Android 14+:** the system draws the swipe. `enableOnBackInvokedCallback` is set on the watch's `MainActivity` only (the theme's `windowSwipeToDismiss=false` would switch the gesture off), and `MainActivity`'s back callback is enabled only while `backrun` holds something, because any enabled callback replaces the system's animation. Up to Android 13 `SwipeToLeave` does the same in Compose.
+- **Android 16 takes sub screen swipes from the app too**, so anything on the watch that is dragged sideways needs `Modifier.systemGestureExclusion` next to its `pointerInput` (graph, dial).
+
+---
+
 ## Stale Readings
 - **One rule, told the time:** a reading is current while there is one and it is younger than `Notify.glucosetimeout`; past that the last value stays, greyed and struck through (`StaleReading.isStale(timestamp, now)`), without arrow or change. Every surface goes by it: the Compose hero cards, the widgets, the notification.
 - **Compose derives, it never remembers the verdict:** `rememberReadingAge(timestamp)` (`ui/components/StaleReadingState.kt`) returns the minutes and the verdict off a clock that is itself keyed on the timestamp, and wakes itself at the next minute and at the aging-out deadline. Nothing may cache "is stale" in a `produceState`/`remember`: a key change restarts the producer but keeps its old value, so a verdict set once latched for the rest of the composition - a value that had aged out stayed struck through right next to a "just now" that did keep up. The clock is also what the "x min ago" line reads, so age and strike-through can never disagree.
