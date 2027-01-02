@@ -1670,7 +1670,7 @@
     <string name="loc_cert_import_failed">Die ausgewählte Datei konnte nicht gelesen werden</string>
     <string name="loc_cert_too_small">Die ausgewählte Datei ist zu klein für ein Zertifikat</string>
     <string name="loc_cert_too_large">Die ausgewählte Datei ist zu groß für ein Zertifikat</string>
-    <string name="loc_https_start_failed">HTTPS wurde nicht gestartet: %1$s</string>
+    <string name="loc_https_start_failed">HTTPS wurde nicht gestartet. Prüfe den privaten Schlüssel und die Zertifikatskette.</string>
 
     <string name="loc_target_range">Zielbereich</string>
     <string name="loc_example_value">z. B. %1$s</string>

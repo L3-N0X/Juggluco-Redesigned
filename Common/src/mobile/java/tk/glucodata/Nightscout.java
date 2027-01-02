@@ -283,7 +283,8 @@ public static void show(MainActivity context,View parent) {
 				enabled[0]=false;
 				sslbox.setChecked(!isChecked);
 				enabled[0]=true;
-				Applic.showMessage(context.getString(R.string.loc_https_start_failed,res));
+				Log.e(LOG_ID,"HTTPS not started: "+res);
+				Applic.showMessage(R.string.loc_https_start_failed);
 				}
 			else {
 				if(isChecked)

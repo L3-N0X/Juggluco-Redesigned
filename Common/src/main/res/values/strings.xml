@@ -2007,7 +2007,7 @@
     <string name="loc_cert_import_failed">Could not read the selected file</string>
     <string name="loc_cert_too_small">The selected file is too small to be a certificate</string>
     <string name="loc_cert_too_large">The selected file is too large to be a certificate</string>
-    <string name="loc_https_start_failed">HTTPS was not started: %1$s</string>
+    <string name="loc_https_start_failed">HTTPS was not started. Check the private key and the certificate chain.</string>
 
     <string name="loc_target_range">Target range</string>
     <string name="loc_example_value">e.g. %1$s</string>

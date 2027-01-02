@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.Applic
+import tk.glucodata.Log
 import tk.glucodata.Natives
 import tk.glucodata.R
 import tk.glucodata.ui.data.GlucoseRepository
@@ -169,8 +170,7 @@ fun WebServerSettingsScreen(
     var showSecret by remember { mutableStateOf(false) }
 
     var httpsOn by remember { mutableStateOf(httpsEnabled()) }
-    /** Why HTTPS could not start, as the server puts it. */
-    var httpsProblem by remember { mutableStateOf<String?>(null) }
+    var httpsFailed by remember { mutableStateOf(false) }
     var privateKeySize by remember { mutableStateOf(certificateSize(context, PRIVATE_KEY_FILE)) }
     var chainSize by remember { mutableStateOf(certificateSize(context, FULL_CHAIN_FILE)) }
     var pickedCertificate by remember { mutableStateOf(PRIVATE_KEY_FILE) }
@@ -190,11 +190,12 @@ fun WebServerSettingsScreen(
         if (!error.isNullOrEmpty()) {
             try { Natives.setuseSSL(false) } catch (_: Throwable) {}
             httpsOn = false
-            httpsProblem = error
+            Log.e("WebServerSettings", "HTTPS not started: $error")
+            httpsFailed = true
             return error
         }
         httpsOn = enabled
-        httpsProblem = null
+        httpsFailed = false
         return null
     }
 
@@ -390,7 +391,9 @@ fun WebServerSettingsScreen(
         SettingsSection(title = stringResource(R.string.loc_https_certificates)) {
             SettingsSwitchRow(
                 title = stringResource(R.string.loc_https_server),
-                subtitle = httpsProblem?.let { stringResource(R.string.loc_https_start_failed, it) } ?: if (httpsOn) {
+                subtitle = if (httpsFailed) {
+                    stringResource(R.string.loc_https_start_failed)
+                } else if (httpsOn) {
                     stringResource(R.string.loc_https_active, sslPort.ifBlank { oldSslPort })
                 } else {
                     stringResource(R.string.loc_https_inactive)
