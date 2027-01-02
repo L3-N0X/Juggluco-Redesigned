@@ -50,6 +50,7 @@ import tk.glucodata.ui.components.WearSeries
 import tk.glucodata.ui.components.WearTimeRangeSelector
 import tk.glucodata.ui.components.rememberWearSeriesTail
 import tk.glucodata.ui.data.GlucoseRepository
+import tk.glucodata.ui.model.GlucoseStatus
 import tk.glucodata.ui.theme.LocalClinicalColors
 import kotlin.math.abs
 
@@ -138,7 +139,6 @@ fun WearGraphScreen(
     val graphGridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     val graphSurfaceColor = MaterialTheme.colorScheme.surfaceContainer
     val graphCrosshairColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-    val graphHighlightColor = MaterialTheme.colorScheme.primary
     val renderer = remember(density, axisTextColor, clinicalColors) {
         WearGraphChartRenderer(
             density = density,
@@ -300,9 +300,9 @@ fun WearGraphScreen(
                     chartSpec.gridColor = graphGridColor
                     chartSpec.surfaceColor = graphSurfaceColor
                     chartSpec.crosshairColor = graphCrosshairColor
-                    chartSpec.highlightColor = graphHighlightColor
                     chartSpec.selectedTime = inspectedPoint?.timestamp ?: 0L
                     chartSpec.selectedValue = inspectedPoint?.valueMgDl ?: 0f
+                    chartSpec.selectedStatus = inspectedPoint?.status ?: GlucoseStatus.IN_RANGE
                     chartSpec.axisMax = renderer.axisCeiling(
                         data.maxValueBetween(windowStart, windowEnd).coerceAtLeast(glucoseRange.veryHighMgDl)
                     )
