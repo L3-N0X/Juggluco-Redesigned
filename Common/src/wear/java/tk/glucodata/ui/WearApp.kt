@@ -47,6 +47,14 @@ object WearNavRoutes {
     const val QUICK_LOG_SETTINGS = "quickLogSettings"
 }
 
+/** What goes around every screen: the theme, and on the home screen the swipe that leaves the app. */
+@Composable
+private fun WearAppFrame(atHome: Boolean, content: @Composable () -> Unit) {
+    WearJugglucoTheme {
+        SwipeToLeave(enabled = atHome, content = content)
+    }
+}
+
 @Composable
 fun WearApp(
     repository: GlucoseRepository,
@@ -118,7 +126,7 @@ fun WearApp(
         navController.popBackStack()
     }
 
-    WearJugglucoTheme {
+    WearAppFrame(atHome = currentEntry?.destination?.route == WearNavRoutes.HOME) {
         AppScaffold {
             SwipeDismissableNavHost(
                 navController = navController,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -22,6 +23,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -30,6 +32,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +42,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.wear.compose.material3.MaterialTheme
 import kotlin.math.PI
 import kotlin.math.abs
@@ -105,6 +109,9 @@ private class DialGeometry(size: Size, density: Density) {
     val radius = minOf(size.width, size.height) / 2f - knobRadius - with(density) { 2.dp.toPx() }
     private val bandStart = radius - with(density) { 24.dp.toPx() }
     private val grabRadius = with(density) { 32.dp.toPx() }
+
+    /** The top of the ring, down to where it runs at 45°: turning the dial is a sideways drag there. */
+    val sidewaysPart = Rect(0f, 0f, size.width, (center.y - bandStart * 0.7f).coerceAtLeast(0f))
 
     fun pointAt(fraction: Float, radius: Float = this.radius): Offset {
         val angle = (START + SWEEP * fraction) * PI.toFloat() / 180f
@@ -200,6 +207,7 @@ fun WearQuickLogDial(
     content: @Composable BoxScope.() -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
@@ -232,6 +240,8 @@ fun WearQuickLogDial(
             }
             .focusRequester(focusRequester)
             .focusable()
+            // Where the back swipe belongs to the system (Android 16), it must not take the dial's drag.
+            .systemGestureExclusion { DialGeometry(it.size.toSize(), density).sidewaysPart }
             .pointerInput(state) {
                 val slop = 8.dp.toPx()
                 val stepDistance = 12.dp.toPx()

@@ -427,10 +427,37 @@ private boolean isLightTheme=false;
 
 
 
+/*
+ * From Android 16 on the back swipe of a watch belongs to the system. It only draws its animation
+ * to the watch face while the app has no callback of its own, so there the callback is enabled
+ * only as long as there is something in the app to go back to.
+ */
+private static final boolean systemBackSwipe = Build.VERSION.SDK_INT >= 36 && "wear".equals(BuildConfig.FLAVOR_wearos);
+private OnBackPressedCallback backCallback = null;
+
+private static void updateBackCallback() {
+    final MainActivity act = thisone;
+    if (!systemBackSwipe || act == null)
+        return;
+    act.runOnUiThread(() -> {
+        if (act.backCallback != null)
+            act.backCallback.setEnabled(!backrun.isEmpty());
+    });
+}
+
+/*
+ * What the system does on a back nobody handled, unless the app was started from the launcher.
+ * Leaving keeps the activity, as it does everywhere else, so coming back is immediate.
+ */
+@Override
+public void finishAfterTransition() {
+    if (systemBackSwipe && moveTaskToBack(true))
+        return;
+    super.finishAfterTransition();
+}
+
 private void setBackPress() {
-    getOnBackPressedDispatcher().addCallback(
-            this,
-            new OnBackPressedCallback(true) {
+    backCallback = new OnBackPressedCallback(!systemBackSwipe || !backrun.isEmpty()) {
                 @Override
                 public void handleOnBackPressed() {
                     if (doLog) {
@@ -459,8 +486,9 @@ private void setBackPress() {
                         setEnabled(true);
                     }
                 }
-            });
-        }
+            };
+    getOnBackPressedDispatcher().addCallback(this, backCallback);
+    }
 
 static public boolean canRotate=true;
 
@@ -1920,11 +1948,13 @@ static public int onbacknr() {
 static public void setonback(Runnable run) {
     {if(doLog) {Log.i(LOG_ID,"setonback");};};
     backrun.addFirst(run);
+    updateBackCallback();
     }
 static public boolean doonback() {
     {if(doLog) {Log.i(LOG_ID,"doonback");};};
     if(!backrun.isEmpty()) {
         Runnable wasback=backrun.removeFirst();
+        updateBackCallback();
         wasback.run();
         return true;
         }
@@ -1933,9 +1963,11 @@ static public boolean doonback() {
 static public void poponback() {
     if(!backrun.isEmpty()) 
         backrun.removeFirst();
+    updateBackCallback();
     }
 static public void clearonback() {
     backrun.clear();
+    updateBackCallback();
     }
 boolean backinapp()  {
     {if(doLog) {Log.d(LOG_ID,"backinapp");};};
