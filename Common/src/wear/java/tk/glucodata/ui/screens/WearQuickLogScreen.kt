@@ -1,8 +1,11 @@
 package tk.glucodata.ui.screens
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -30,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -100,7 +106,9 @@ fun WearQuickLogRow(
                 text = target.label.shortDisplayName(),
                 container = type.container,
                 content = type.primary,
-                onClick = { onLog(target.label.index) }
+                onClick = { onLog(target.label.index) },
+                // Shares what "More" leaves over, so that long names can't push a button out of the row.
+                modifier = Modifier.weight(1f, fill = false)
             )
         }
         QuickLogButton(
@@ -114,34 +122,60 @@ fun WearQuickLogRow(
 }
 
 @Composable
-private fun QuickLogButton(icon: ImageVector, text: String, container: Color, content: Color, onClick: () -> Unit) {
-    // The name below belongs to the button too, it is where a thumb often lands.
+private fun QuickLogButton(
+    icon: ImageVector,
+    text: String,
+    container: Color,
+    content: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    // The name below belongs to the button too, it is where a thumb often lands. Only the circle
+    // shows the press: clipping the whole button to a rounded shape would cut into the name.
     Column(
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.large)
-            .clickable(role = Role.Button, onClick = onClick),
+        modifier = modifier.clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            role = Role.Button,
+            onClick = onClick
+        ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
                 .size(IconButtonDefaults.DefaultButtonSize)
-                .background(container, CircleShape),
+                .clip(CircleShape)
+                .background(container)
+                .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(26.dp))
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .size(width = 62.dp, height = 18.dp)
-                .padding(top = 2.dp)
-        )
+        QuickLogName(text, modifier = Modifier.padding(start = 2.dp, top = 2.dp, end = 2.dp))
     }
+}
+
+/**
+ * One line that gives up some of its size before it gives up letters: a large system font grows a
+ * name only as far as there is room. What is still too long at [MIN_NAME_SIZE] ends in "…".
+ */
+@Composable
+private fun QuickLogName(text: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.labelSmall
+    // In dp, so that the smallest size doesn't grow along with the system font.
+    val minSize = with(LocalDensity.current) { MIN_NAME_SIZE.toSp() }
+    BasicText(
+        text = text,
+        style = style.copy(color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(
+            minFontSize = if (minSize < style.fontSize) minSize else style.fontSize,
+            maxFontSize = style.fontSize
+        ),
+        modifier = modifier
+    )
 }
 
 /** How long ago an entry was made, or its date once that is more than a day. */
@@ -324,6 +358,8 @@ private fun DialAmount(state: DialState) {
         maxLines = 1
     )
 }
+
+private val MIN_NAME_SIZE = 11.dp
 
 /** Long enough to read the amount, short enough not to wait for it. */
 private const val CONFIRMATION_MILLIS = 1500L
