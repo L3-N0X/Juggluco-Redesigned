@@ -60,7 +60,9 @@ import tk.glucodata.R
 import tk.glucodata.StaleReading
 import tk.glucodata.ui.components.DialState
 import tk.glucodata.ui.components.WearQuickLogDial
+import tk.glucodata.ui.components.WearQuickLogPreferences
 import tk.glucodata.ui.components.dialSpec
+import tk.glucodata.ui.components.homeTargets
 import tk.glucodata.ui.components.icon
 import tk.glucodata.ui.components.rememberDialState
 import tk.glucodata.ui.components.rememberQuickLogTargets
@@ -72,13 +74,14 @@ import tk.glucodata.ui.model.toStoredLogValue
 import tk.glucodata.ui.theme.LocalLogbookColors
 
 @Composable
-private fun LogLabel.displayName(): String = name.ifBlank { stringResource(type.shortLabelRes) }
+internal fun LogLabel.displayName(): String = name.ifBlank { stringResource(type.shortLabelRes) }
 
 @Composable
 private fun LogLabel.shortDisplayName(): String = shortName.ifBlank { displayName() }
 
 /**
- * The two labels logged most, one tap away from the home screen, and the way to all the others.
+ * Two labels one tap away from the home screen, the ones logged most or the user's favorites, and
+ * the way to all the others.
  */
 @Composable
 fun WearQuickLogRow(
@@ -90,10 +93,12 @@ fun WearQuickLogRow(
     val labels by repository.labelConfig.collectAsState()
     val logs by repository.logs.collectAsState()
     val targets by rememberQuickLogTargets(labels, logs)
+    val choice by WearQuickLogPreferences.choice.collectAsState()
+    val shown = remember(targets, choice) { choice.homeTargets(targets.orEmpty()) }
     val colors = LocalLogbookColors.current
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        targets?.take(2)?.forEach { target ->
+        shown.forEach { target ->
             val type = colors.forType(target.label.type)
             QuickLogButton(
                 icon = target.label.type.icon,

@@ -45,6 +45,7 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.annotation.StringRes
 import tk.glucodata.R
+import tk.glucodata.ui.components.WearQuickLogPreferences
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.model.DeltaCalculation
 import tk.glucodata.ui.model.GlucoseUnit
@@ -282,7 +283,8 @@ private fun ScalingLazyListScope.wearPresetStepper(
 fun WearSettingsScreen(
     repository: GlucoseRepository,
     onOpenAlerts: () -> Unit,
-    onOpenAppearance: () -> Unit
+    onOpenAppearance: () -> Unit,
+    onOpenQuickLog: () -> Unit
 ) {
     val unit by repository.unit.collectAsState()
     val voiceAnnounce by repository.voiceAnnounce.collectAsState()
@@ -290,6 +292,7 @@ fun WearSettingsScreen(
     val displayConfig by repository.displayConfig.collectAsState()
     val hardwareConfig by repository.hardwareConfig.collectAsState()
     val insulinOnboardOn by repository.insulinOnboardEnabled.collectAsState()
+    val quickLogChoice by WearQuickLogPreferences.choice.collectAsState()
     val colorPreset by WearThemePreferences.colorPreset.collectAsState()
 
     val haptic = LocalHapticFeedback.current
@@ -376,6 +379,21 @@ fun WearSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     label = { Text(stringResource(R.string.wear_ui_color)) },
                     secondaryLabel = { Text(stringResource(colorPreset.labelRes)) }
+                )
+            }
+            item {
+                FilledTonalButton(
+                    onClick = onOpenQuickLog,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.wear_ui_quick_log)) },
+                    secondaryLabel = {
+                        Text(
+                            stringResource(
+                                if (quickLogChoice.useFavorites) R.string.wear_ui_quick_log_favorites
+                                else R.string.wear_ui_quick_log_automatic
+                            )
+                        )
+                    }
                 )
             }
             wearAlarmToggle(
