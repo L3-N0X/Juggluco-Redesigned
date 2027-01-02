@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -32,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -58,9 +56,6 @@ import kotlin.math.abs
 
 /** How far back the graph can be scrolled, which is all the watch loads. */
 private const val HISTORY_HOURS = 48
-
-/** A drag starting this close to the left edge goes back instead of moving the graph. */
-private val EDGE_BACK = 40.dp
 
 /** The header follows a pan in steps of this, rather than on every frame. */
 private const val HEADER_STEP_MILLIS = 5 * 60_000L
@@ -207,15 +202,11 @@ fun WearGraphScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    // Where the back swipe belongs to the system (Android 16), it gets the same edge.
-                    .systemGestureExclusion { plot ->
-                        Rect(with(density) { EDGE_BACK.toPx() }, 0f, plot.size.width.toFloat(), plot.size.height.toFloat())
-                    }
                     .pointerInput(Unit) {
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val touchSlopPx = with(density) { 12.dp.toPx() }
-                            val edgeBackPx = with(density) { EDGE_BACK.toPx() }
+                            val edgeBackPx = with(density) { 40.dp.toPx() }
                             if (down.position.x < edgeBackPx) return@awaitEachGesture
                             glide?.cancel()
                             val velocity = VelocityTracker()
