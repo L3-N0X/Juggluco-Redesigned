@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import androidx.core.text.HtmlCompat
 import tk.glucodata.R
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.screens.ScreenLayout
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,20 +115,23 @@ fun SettingsDetailScaffold(
             WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
         )
     ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    start = ScreenLayout.Gutter,
-                    end = ScreenLayout.Gutter,
-                    top = ScreenLayout.TopPadding,
-                    bottom = 36.dp
-                ),
-            verticalArrangement = Arrangement.spacedBy(ScreenLayout.SectionSpacing)
-        ) {
-            content()
+        Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = ScreenLayout.Gutter,
+                        end = ScreenLayout.Gutter,
+                        top = ScreenLayout.TopPadding,
+                        bottom = 36.dp
+                    ),
+                verticalArrangement = Arrangement.spacedBy(ScreenLayout.SectionSpacing)
+            ) {
+                content()
+            }
+            MessageBar()
         }
     }
 }

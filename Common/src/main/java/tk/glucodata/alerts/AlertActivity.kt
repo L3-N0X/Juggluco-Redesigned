@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import tk.glucodata.R
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.screens.ScreenLayout
 import tk.glucodata.ui.theme.JugglucoTheme
 import tk.glucodata.ui.theme.LocalClinicalColors
@@ -229,6 +230,8 @@ private fun AlertScreen(
                 )
             }
 
+            // Above the buttons: they must not move while someone reaches for them.
+            MessageBar()
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ScreenLayout.SectionSpacing)
@@ -361,6 +364,8 @@ private fun ReminderScreen(
                 )
             }
 
+            // Above the buttons: they must not move while someone reaches for them.
+            MessageBar()
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(ScreenLayout.SectionSpacing)

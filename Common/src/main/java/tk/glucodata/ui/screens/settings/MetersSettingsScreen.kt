@@ -60,6 +60,7 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 import tk.glucodata.Natives
 import tk.glucodata.R
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.data.GlucoseRepository
 import tk.glucodata.ui.meters.MeterFound
 import tk.glucodata.ui.meters.MeterInfo
@@ -697,6 +698,7 @@ private fun MeterDiscoveryDialog(
                     }
                 }
 
+                MessageBar()
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),

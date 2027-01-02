@@ -113,6 +113,7 @@ import tk.glucodata.Natives
 import tk.glucodata.Notify
 import tk.glucodata.R
 import tk.glucodata.ui.components.AdaptiveSegmentedRow
+import tk.glucodata.ui.components.MessageBar
 import tk.glucodata.ui.screens.ScreenLayout
 import tk.glucodata.ui.screens.settings.SettingsActionRow
 import tk.glucodata.ui.screens.settings.SettingsSection
@@ -219,7 +220,8 @@ private fun NotificationSettings(onBack: () -> Unit) {
             }
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(start = ScreenLayout.Gutter, end = ScreenLayout.Gutter, top = 8.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(ScreenLayout.SectionSpacing)
@@ -232,6 +234,7 @@ private fun NotificationSettings(onBack: () -> Unit) {
                 ExpandedSection(config, update)
                 StatusIconSection(config, update)
             }
+            MessageBar()
         }
     }
 }
